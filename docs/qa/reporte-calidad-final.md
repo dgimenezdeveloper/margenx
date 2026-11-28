@@ -1,9 +1,10 @@
 # Reporte de Calidad Final — v1.0.0 (issue #399)
 
-**Estado: regresión automática corrida el 28/11/2026 sobre `develop`
-congelado (`f152b45`); queda pendiente la parte manual (§9).** Las pruebas
-automáticas, el CI y las 13 colecciones de Postman dan 0 fallas. No se
-encontraron defectos del producto (§6). Este reporte bloquea al
+**Estado: regresión completa el 28/11/2026 sobre `develop` congelado
+(`f152b45`): la parte automática y la manual (escritorio, mails y los dos
+celulares).** Las pruebas automáticas, el CI y las 13 colecciones de Postman
+dan 0 fallas. No hay defectos graves; el único importante es RNF-01 en frío
+(§6). Este reporte bloquea al
 release (#400): todo defecto grave abierto lo posterga (§8).
 
 ## 1. Objetivo
@@ -111,24 +112,25 @@ La base es el [checklist del Sprint 5](checklist-roles-sprint5.md) y la
 [guía de dispositivos](guia-dispositivos-sprint5.md). Se suman las pantallas
 nuevas desde entonces:
 
-- [ ] **Menú del celular** (#437): 4 pestañas y **Más**, el panel con el
+- [x] **Menú del celular** (#437): 4 pestañas y **Más**, el panel con el
   arrastre, y el colaborador sin **Más**.
-- [ ] **Impacto en el margen** (`/compras`): confirmar una alternativa como
+- [x] **Impacto en el margen** (`/compras`): confirmar una alternativa como
   administrador, y que el colaborador vuelva a `/productos`.
-- [ ] **Reporte semanal:** la descarga del PDF desde el panel y el mail del
+- [x] **Reporte semanal:** la descarga del PDF desde el panel y el mail del
   reporte del lunes (contenido, enlaces y que se lea en el celular).
-- [ ] **Ventas, caja y ganancia real** (si el módulo está prendido en la
+- [x] **Ventas, caja y ganancia real** (si el módulo está prendido en la
   Demo): abrir turno, vender, ver el ticket, anular y cerrar. Como
   colaborador, el ticket sin costos.
-- [ ] **Colaboradores desde Perfil:** invitar con un correo del equipo, ver
+- [x] **Colaboradores desde Perfil:** invitar con un correo del equipo, ver
   el 409 de invitación pendiente y revocarla. No se usa un correo ficticio:
   el mail de invitación sale por n8n y Brevo (una sola instancia de n8n para
   staging y producción, `docs/process/revision-de-prs.md` §5), y un rebote
   perjudica la reputación del remitente.
-- [ ] **`/api/docs`:** la documentación interactiva carga y lista los
+- [x] **`/api/docs`:** la documentación interactiva carga y lista los
   módulos.
-- [ ] **Mail de alerta de margen:** llega, se lee en el celular y el enlace
-  **Ajustar** abre la app instalada.
+- [x] **Mail de alerta de margen:** llega, se lee en el celular y el enlace
+  **Ajustar** abre la app instalada. En el iPhone abre Safari: iOS no abre
+  una app web instalada desde un enlace de otra app (§4.4).
 
 **Mediciones manuales:**
 
@@ -224,9 +226,9 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 | Rol | Android (Chrome) | iPhone (Safari) | Chrome escritorio | Firefox escritorio | Edge escritorio |
 |---|---|---|---|---|---|
-| Administrador | Pendiente | Pendiente | ✅ | ✅ | ✅ |
-| Colaborador | Pendiente | Pendiente | ✅ | ✅ | ✅ |
-| Visitante | Pendiente | Pendiente | ✅ | ✅ | ✅ |
+| Administrador | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Colaborador | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Visitante | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 **Escritorio (28/11):**
 - **Cómo:** Playwright sobre staging, con la cuenta Demo y en modo solo lectura, en Chrome 159 (Chromium), Firefox 159 y Edge 158.
@@ -237,7 +239,14 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 - **Límite:** se probó una versión por navegador, no las dos últimas.
 - **Detalle y capturas:** [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md).
 
-**Celulares:** Android e iPhone los recorre Leandro con `.defensa/recorrido-celular-leandro.md`.
+**Celulares (28/11, staging):**
+- **Cómo:** Leandro recorrió los 14 ítems de la lista del Scrum Master con la app instalada: en un Android con Chrome, de 09:55 a 10:44, y en un iPhone con Safari, de 12:01 a 12:22.
+- **Administrador:** panel y PDF, menú, Insumos, simulador, Cuarentena, Impacto en el margen, el día completo de ventas, la alerta de margen, Colaboradores y `/api/docs`.
+- **Colaborador:** el panel y los productos sin costos ni márgenes, las rutas del administrador que vuelven a Productos, y una venta con su cierre.
+- **Visitante:** la portada, en claro y en oscuro, y la instalación.
+- **Resultado:** los 14 ítems ✅ en los dos celulares. Los números de cada pantalla cierran con el cálculo: márgenes, precios sugeridos del PDF, arqueos y cascada. No apareció ningún defecto grave ni importante, solo observaciones menores (§6).
+- **Diferencia del iPhone:** **Ajustar** del mail de alerta abre el producto en Safari, no en la app instalada, porque iOS no abre una app web instalada desde un enlace de otra app. No es un defecto de MargenX.
+- **Detalle y capturas:** [18-celulares.md](evidencias/399/18-celulares.md). El correo personal de las capturas de Colaboradores está tapado.
 
 **Mails (28/11, 11:49 a 11:56, staging):** los hizo el Tech Lead con Demo Admin, en un Android.
 
@@ -352,17 +361,23 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 |---|---|---|---|---|---|---|---|
 | 28/11 | La colección Colaboradores (09) espera el módulo de ventas apagado para Panadería Central y Ventas (12) lo necesita prendido: en una misma corrida, una de las dos falla (5 aserciones en la 09) | Menor (herramienta de QA, no del producto) | `backend/tests/postman/run-regresion.sh` | Correr las 13 con Ventas prendido, como pide la precondición §3.1 | Primera corrida del 28/11 | #399 | Corregido: el script apaga el módulo antes de la 09 y lo prende antes de la 12, solo contra la base local |
 | 28/11 | El wrapper de Estrés no pasaba `INTERNAL_WEBHOOK_SECRET` a Newman: 37 aserciones en 401 | Menor (herramienta de QA) | `backend/tests/postman/run-tests-ingesta-estres.sh` | `INTERNAL_WEBHOOK_SECRET=<secreto> ./run-regresion.sh <carpeta>` | Primera corrida del 28/11 | #399 | Corregido: el wrapper lo toma del entorno, como Webhooks y Cuarentena |
-
 | 28/11 | La política de seguridad (CSP, en modo "solo reporte") que sirve la VPS no es la del repositorio: le falta `worker-src 'self' blob:` (la consola de staging avisa que Clerk crea *workers* desde `blob:`), y `margenx.tech` sirve la de staging (`*.clerk.accounts.dev`). El repositorio ya tiene la correcta desde #473; en la VPS no se copió | Menor: es solo reporte, no bloquea nada | `infra/vps/nginx/margenx.conf` en la VPS | `curl -sI https://margenx.tech/` y la consola de `dev.margenx.tech` | Log de la consola del 28/11 | #400 | **Corregido el 28/11:** el archivo del repositorio se copió a la VPS (con respaldo del anterior), pasó `nginx -t` y se recargó. Desde afuera: `margenx.tech` sirve su política con `clerk.margenx.tech` y `worker-src 'self' blob:`, `dev.margenx.tech` la suya, los cuatro sitios responden 200 y `/api/internal/` sigue en 403. Con el archivo se sumaron también `listen [::]` y las cabeceras `Upgrade`/`Connection` de los frontends, que la VPS no tenía |
-
 | 28/11 | RNF-01 en frío: en la primera visita (sin caché ni *service worker*), con 20 Mbps y la CPU 4× más lenta, las vistas con sesión tardan de 1,7 a 2,9 s, con picos de 5,7 a 7,0 s en `/insumos`, `/compras` y `/ventas`. Solo 9 de 28 mediciones bajan de 2 s. En caliente, que es el uso normal con la app instalada, las 12 bajan de 2 s | Importante: no impide usar la app y en el uso habitual se cumple, pero el requisito no distingue primera visita | Carga inicial de las vistas con sesión | [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md#rnf-01) | [16-rnf01-lcp.json](evidencias/399/16-rnf01-lcp.json) | A crear | Abierto: el Tech Lead decide si entra o va a la v1.1. Propuesta: investigar los picos de unos 6 s, que se repiten en las mismas vistas, y que el contenido principal no espere a la API para pintarse |
-
 | 28/11 | Al abrir el enlace de una invitación revocada, el formulario de alta muestra "The invitation was revoked." en inglés. El código de error de Clerk no está entre los que `frontend/src/lib/clerkLocalization.ts` traduce | Menor: el alta se bloquea bien; solo el texto no está en español | Alta por invitación (`/login`, ADR-008) | Invitar, revocar y abrir el enlace del mail | `17-invitacion-revocada.png` | A crear | Abierto. Arreglo propuesto: leer el código en la respuesta de Clerk (DevTools → Network, `errors[0].code`) y sumarlo a `ERRORES_SIN_TIPO` con "Esta invitación ya no es válida. Pedile una nueva al administrador del comercio." |
+| 28/11 | El mail de alerta y el PDF escriben "26,47%" y "$ 3.823,50"; la app, "26,5 %" y "$3.823,50" | Menor | Mail de alerta y reporte PDF | Bajar el costo de un insumo hasta una alerta y comparar el mail con la ficha del producto | [18-celulares.md](evidencias/399/18-celulares.md), ítems 3 y 10 | A crear | Abierto |
+| 28/11 | Cuarentena muestra "Aumento > 50%" sin espacio, al lado de "+75,0 %" | Menor | Cuarentena | Abrir la pestaña Cuarentena de la Demo | `18-iphone-07-cuarentena-cacao.png`; texto fijo en `QuarantineList.tsx:89` | A crear | Abierto |
+| 28/11 | Impacto en el margen muestra "51 pp" sin decimal, al lado de "34,5 pp" | Menor | Impacto en el margen | Abrir el detalle del aceite de girasol con Lácteos y Frescos del Oeste | `18-android-08b-impacto-aceite-4-productos.png` | A crear | Abierto |
+| 28/11 | En el detalle de Impacto en el margen, Cancelar y Confirmar quedan después de la lista: con 27 productos no se ven sin bajar todo el diálogo | Menor | Impacto en el margen | Abrir el detalle de Manteca El Trébol en la Demo | `18-iphone-08b-impacto-detalle-manteca.png`; `MarginImpactDialog.tsx:64` hace scroll del diálogo entero | A crear | Abierto |
+| 28/11 | Los montos del turno de caja no muestran "$" ni el punto de mil mientras se escriben, y "Escribí el monto inicial…" sigue en rojo después de escribir un monto válido, hasta el siguiente envío | Menor | Ventas, abrir y cerrar turno | Tocar **Abrir turno** con el campo vacío y después escribir el monto | `18-android-09a-abrir-turno-error-monto.png`; `cash-shift-panel.tsx:45` | A crear | Abierto |
+| 28/11 | El arqueo y el cierre del turno muestran el correo de quien lo abrió y lo cerró, en lugar del nombre | Menor | Ventas, cierre de caja | Cerrar un turno | `18-iphone-09d-cierre.png` | #501 | Ya registrado (v1.1) |
 
 **Datos de prueba viejos en staging (no es un defecto del producto):** el PDF de la Demo de staging muestra "Medialunas rellenas de dulce de leche — media docena" a $13 (−84.768 %). Es un resto de las pruebas del 21/11 que sigue en el volumen de prueba, porque `seed-remoto.sh dev todo` resiembra la Demo pero no el volumen. Antes de que la gente use staging en la defensa (el QR lleva a `dev.margenx.tech`): `seed-remoto.sh dev volumen-limpiar` y después `ventas` de la Demo (#400).
 
-En el producto no apareció ningún defecto grave en la parte automática. Los de la
-parte manual se agregan acá cuando se haga (§9).
+En el producto no apareció ningún defecto grave, ni en la parte automática ni en la
+manual. El recorrido en celulares (§4.4) sumó solo observaciones menores. También
+quedan en staging otros restos de pruebas: "Alfajores de chocolate" a $58 y a
+$38.333, "CAJADEBONOBON", "Sandwich de Miga" y el margen mínimo sugerido de la Demo
+en 80 % (el de fábrica es 30 %).
 
 **Severidades:**
 - **Grave:** bloquea el release y se convierte en issue.
@@ -406,10 +421,10 @@ navegadores de escritorio con los tres roles ✅ (§4.4) y RNF-01 medido. RNF-01
 se cumple en caliente pero no en la primera visita: es un defecto importante,
 no grave (§6). Su decisión, que entre o vaya a la v1.1, no bloquea el release.
 
-**Recomendación: publicar v1.0.0 si el recorrido en Android e iPhone no
-encuentra un defecto grave.** Si no se hace antes del release, el Tech Lead
-registra acá que se hace sobre producción después de publicar, con la vuelta a
-la imagen anterior del runbook (`docs/runbook-release.md`) como plan B.
+**Celulares (28/11):** Android e iPhone con los tres roles ✅, sin defectos
+graves ni importantes; solo observaciones menores (§4.4 y §6).
+
+**Recomendación: publicar v1.0.0.** No queda ningún defecto grave abierto.
 
 ## 9. Lo no cubierto
 
@@ -417,9 +432,8 @@ Pendiente al cerrar la parte automática (28/11):
 
 - **`[RV371-I3]` en producción** (§3.4): después del release, el mismo script
   en `margenx.tech` hace solo el conteo. En staging ya pasó (§4.3).
-- **Recorrido en celulares** (§3.5): los tres roles en Android e iPhone. Los
-  mails ya se probaron en staging (§4.4). En producción falta el reporte
-  semanal real del lunes 30/11.
+- **Reporte semanal real en producción:** el mail del lunes 30/11. Los mails
+  y el recorrido en Android e iPhone ya se hicieron en staging (§4.4).
 - **E2E en Firefox y WebKit:** no se corrió el E2E completo en esos motores,
   porque el entorno de desarrollo no tiene las credenciales de E2E de Clerk;
   están solo como secretos del CI. Firefox y Edge se cubrieron con el recorrido
@@ -433,5 +447,5 @@ Pendiente al cerrar la parte automática (28/11):
 - [x] 100 % de las colecciones corridas, cada una con su evidencia (§4.1).
 - [x] Matriz de trazabilidad completa (§5): cada RF y RNF tiene sus pruebas y
   su resultado.
-- [ ] 0 defectos graves abiertos, o el release se posterga con su causa
+- [x] 0 defectos graves abiertos, o el release se posterga con su causa
   registrada (§6 y §8).
