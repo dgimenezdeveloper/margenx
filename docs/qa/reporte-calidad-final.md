@@ -217,7 +217,7 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 | Ambiente | Conteo por unidad | Unidades fuera de `kg`, `l` y `u` | Alta, `PUT`, lectura y baja | Resultado |
 |---|---|---|---|---|
-| Staging | | | | Pendiente: lo corre el Tech Lead o QA con la sesión del administrador de la Demo (§9) |
+| Staging (28/11, 09:52 ART) | kg 185, l 32, u 9: 226 de 226 | Ninguna | Alta 201, `PUT` 200 sin productos afectados, costo guardado `1250`, baja 200 y después 404 | ✅ [14-rv371-i3-staging.json](evidencias/399/14-rv371-i3-staging.json) |
 | Producción (después del release) | | | No aplica: solo conteo | Pendiente |
 
 ### 4.4 Recorrido manual
@@ -321,6 +321,8 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 | 28/11 | La colección Colaboradores (09) espera el módulo de ventas apagado para Panadería Central y Ventas (12) lo necesita prendido: en una misma corrida, una de las dos falla (5 aserciones en la 09) | Menor (herramienta de QA, no del producto) | `backend/tests/postman/run-regresion.sh` | Correr las 13 con Ventas prendido, como pide la precondición §3.1 | Primera corrida del 28/11 | #399 | Corregido: el script apaga el módulo antes de la 09 y lo prende antes de la 12, solo contra la base local |
 | 28/11 | El wrapper de Estrés no pasaba `INTERNAL_WEBHOOK_SECRET` a Newman: 37 aserciones en 401 | Menor (herramienta de QA) | `backend/tests/postman/run-tests-ingesta-estres.sh` | `INTERNAL_WEBHOOK_SECRET=<secreto> ./run-regresion.sh <carpeta>` | Primera corrida del 28/11 | #399 | Corregido: el wrapper lo toma del entorno, como Webhooks y Cuarentena |
 
+| 28/11 | La política de seguridad (CSP, en modo "solo reporte") que sirve la VPS no es la del repositorio: le falta `worker-src 'self' blob:` (la consola de staging avisa que Clerk crea *workers* desde `blob:`), y `margenx.tech` sirve la de staging (`*.clerk.accounts.dev`). El repositorio ya tiene la correcta desde #473; en la VPS no se copió | Menor: es solo reporte, no bloquea nada | `infra/vps/nginx/margenx.conf` en la VPS | `curl -sI https://margenx.tech/` y la consola de `dev.margenx.tech` | Log de la consola del 28/11 | #400 | Abierto: copiar el archivo a la VPS con `nginx -t` antes de recargar (`infra/vps/README.md`). El bloqueo de `/api/internal/` sí está aplicado: 403 en `api.margenx.tech` y `api-dev.margenx.tech` |
+
 En el producto no apareció ningún defecto en la parte automática. Los de la
 parte manual se agregan acá cuando se haga (§9).
 
@@ -371,10 +373,8 @@ después de publicar, con la vuelta a la imagen anterior del runbook
 
 Pendiente al cerrar la parte automática (28/11):
 
-- **`[RV371-I3]` en staging** (§3.4): pegar
-  `backend/tests/regresion/verificar-unidades-y-costo.js` en la consola de
-  `dev.margenx.tech` con la sesión del administrador de la Demo, y después del
-  release el conteo en producción.
+- **`[RV371-I3]` en producción** (§3.4): después del release, el mismo script
+  en `margenx.tech` hace solo el conteo. En staging ya pasó (§4.3).
 - **Recorrido manual** (§3.5): los tres roles en Android, iPhone, Chrome,
   Firefox y Edge (cubre RNF-07, O-4), los mails de alerta, de invitación y del
   reporte semanal, y la medición de RNF-01 a 20 Mbps.
