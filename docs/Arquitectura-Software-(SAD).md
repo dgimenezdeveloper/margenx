@@ -593,7 +593,7 @@ graph TB
 6. **Job 5 — Migraciones:** ejecuta `docker compose run --rm <servicio-backend> npx prisma migrate deploy` contra la base de datos del entorno correspondiente (`margenx_dev` o `margenx_prod`), con mecanismo de fallo seguro, como paso previo al reinicio de contenedores.
 7. **Job 6 — Reinicio de contenedores:** ejecuta `docker compose up -d --no-deps` sobre los servicios de frontend y backend del entorno correspondiente, sin afectar los contenedores de PostgreSQL ni n8n.
 
-**Regla de DevOps:** ningún cambio llega a `main` sin pasar por Pull Request con al menos una aprobación y el pipeline de Lint & Test en verde (ver Sección 7).
+**Regla de DevOps:** ningún cambio llega a `main` sin pasar por Pull Request desde `develop` y con el pipeline de Lint & Test en verde (ver Sección 7). El ruleset de `main` no pide aprobaciones: el PR de release reúne cambios que ya se aprobaron uno por uno en `develop`.
 
 ### Confinamiento de Recursos y Memoria en la VPS
 
@@ -883,14 +883,14 @@ El proyecto está organizado bajo la modalidad de monorepositorio ordenado, sepa
 
 Para garantizar la estabilidad del código en producción y permitir integración continua sin bloqueos, se adopta un flujo GitFlow simplificado con ramas protegidas:
 
-* **main:** Rama de producción. Es inmutable mediante push directo; solo recibe código a través de Pull Requests aprobados desde develop o ramas de release. Cada merge exitoso dispara el despliegue automático hacia producción en la VPS Donweb (`margenx.tech`).
+* **main:** Rama de producción. No acepta push directo: solo recibe código por Pull Request desde develop o ramas de release (el rol de administrador tiene bypass en el ruleset, `docs/politica-proteccion-main.md` §1.1). Cada merge exitoso dispara el despliegue automático hacia producción en la VPS Donweb (`margenx.tech`).
 * **develop:** Rama de integración continua del equipo. Es la base de trabajo diaria donde convergen todas las funcionalidades finalizadas y verificadas por CI. Cada merge dispara el despliegue automático hacia staging (`dev.margenx.tech`).
 * **`N-slug` (ramas de trabajo):** Una rama aislada por cada issue del tablero de GitHub Projects, sea funcionalidad, corrección de defectos o documentación. Se crea desde la issue con el botón **Create a branch** de GitHub, con base `develop`, y se reintegra exclusivamente hacia `develop` mediante Pull Request. `N` es el número de la issue y `slug` su título en minúsculas ASCII con guiones (ej. `31-fe-maquetado-insumos`); si el título tiene tildes o eñes, se editan en el diálogo del botón. El número de la issue debe ser el primer número del nombre, porque es el que usa la automatización del tablero (ver `docs/definition-of-done.md` §1).
 
 ### 7.3. Reglas de Pull Requests
 
-1. **Prohibición de Push Directo:** Ningún integrante del equipo (incluidos administradores) puede realizar push directo a main o develop. Todo cambio ingresa por Pull Request.
-2. **Revisión por Pares Obligatoria (Peer Review):** Todo Pull Request requiere la aprobación formal de al menos un compañero de equipo antes de habilitar su fusión (no se permite la autoaprobación).
+1. **Prohibición de Push Directo:** Nadie hace push directo a main o develop: todo cambio ingresa por Pull Request. Los rulesets tienen como bypass al rol de administrador y GitHub no se lo impide (`docs/politica-proteccion-main.md` §1.1), así que para ese rol es una regla del equipo, no un bloqueo.
+2. **Revisión por Pares Obligatoria (Peer Review):** Todo Pull Request hacia develop requiere la aprobación formal de al menos un compañero de equipo antes de habilitar su fusión (no se permite la autoaprobación). El Pull Request de release hacia main no pide aprobaciones en el ruleset: reúne cambios que ya se aprobaron uno por uno y lo controla la lista de verificación de `docs/runbook-release.md`.
 3. **Integración Continua Obligatoria (CI en Verde):** El pipeline automatizado de GitHub Actions (linters, typecheck estricto de TypeScript y compilación de producción) debe finalizar con éxito. El botón de merge permanece bloqueado si el CI falla.
 4. **Trazabilidad con el Backlog:** Todo Pull Request debe utilizar la plantilla estándar (`.github/PULL_REQUEST_TEMPLATE.md`) y vincular explícitamente el número de issue correspondiente mediante palabras clave de cierre (ej. `Closes #<numero-issue>`). El Pull Request de release (`develop` → `main`) usa `Refs #<numero-issue>` por cada issue incluida, porque esas issues ya se cerraron al integrarse en develop (`CONTRIBUTING.md` §3).
 5. **Método de Merge según la Rama Destino:** Hacia develop se usa obligatoriamente Squash and Merge, que condensa los commits intermedios de trabajo en un único commit descriptivo. Hacia main (release) se usa únicamente "Create a merge commit", sin squash ni rebase, para que main y develop conserven la misma historia (`docs/politica-proteccion-main.md` §2.4). El procedimiento completo del release está en `docs/runbook-release.md`.

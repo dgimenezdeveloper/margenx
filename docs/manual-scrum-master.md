@@ -204,7 +204,7 @@ En la raíz del repositorio, actualizar `CHANGELOG.md` siguiendo el estándar [K
 El procedimiento completo, con los comandos, está en `docs/runbook-release.md`. Este resumen no lo reemplaza.
 
 > ⚠️ **Reglas que no se negocian:**
-> - `main` no acepta push directo: el código entra solo por Pull Request desde `develop` (`docs/politica-proteccion-main.md` §1).
+> - Nadie hace push directo a `main`: el código entra solo por Pull Request desde `develop` (`docs/politica-proteccion-main.md` §1). El ruleset no se lo impide al rol de administrador, que tiene bypass (§1.1), así que para ese rol es una regla del equipo.
 > - El PR de release se mergea con **"Create a merge commit"**, nunca con Squash and Merge ni Rebase (`docs/politica-proteccion-main.md` §2.4 y `CONTRIBUTING.md` §4). Los releases v0.1.0 a v0.4.0 se publicaron con squash y dejaron `develop` desfasada; desde v0.5.0 se usa merge commit.
 > - El despliegue a producción lo dispara el **merge** a `main` (`.github/workflows/deploy.yml`), no la etiqueta ni la Release.
 
