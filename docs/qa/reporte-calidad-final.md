@@ -224,13 +224,24 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 | Rol | Android (Chrome) | iPhone (Safari) | Chrome escritorio | Firefox escritorio | Edge escritorio |
 |---|---|---|---|---|---|
-| Administrador | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| Colaborador | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| Visitante | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+| Administrador | Pendiente | Pendiente | ✅ | ✅ | ✅ |
+| Colaborador | Pendiente | Pendiente | ✅ | ✅ | ✅ |
+| Visitante | Pendiente | Pendiente | ✅ | ✅ | ✅ |
+
+**Escritorio (28/11):**
+- **Cómo:** Playwright sobre staging, con la cuenta Demo y en modo solo lectura, en Chrome 159 (Chromium), Firefox 159 y Edge 158.
+- **Administrador:** 8 pantallas.
+- **Colaborador:** 4 pantallas, incluidas las redirecciones, y sin costo ni margen.
+- **Visitante:** la portada, `/instalar` y `/dashboard` sin sesión.
+- **Resultado:** sin errores de la app. Solo aparecieron los avisos de la CSP (§6).
+- **Límite:** se probó una versión por navegador, no las dos últimas.
+- **Detalle y capturas:** [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md).
+
+**Celulares:** Android e iPhone los recorre Leandro con `.defensa/recorrido-celular-leandro.md`.
 
 | Medición | Resultado |
 |---|---|
-| RNF-01, LCP a 20 Mbps | Pendiente (manual, §9) |
+| RNF-01, LCP a 20 Mbps y CPU 4× | ⚠️ **En caliente, ✅:** las 12 mediciones de las vistas con sesión, con la app ya visitada, dan entre 0,9 y 1,6 s. **En frío, ❌:** en la primera visita, sin caché ni *service worker*, 9 de 28 mediciones bajan de 2 s. La portada da 1,5 a 1,7 s, y las vistas con sesión, 1,7 a 2,9 s, con picos de 5,7 a 7,0 s en `/insumos`, `/compras` y `/ventas`. El FCP de 0,45 a 0,8 s muestra que el LCP espera a Clerk y a la API. Ver [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md#rnf-01) y [16-rnf01-lcp.json](evidencias/399/16-rnf01-lcp.json) |
 | RNF-04, recálculo | ✅ `PUT /api/ingredients/:id` de "Azúcar común tipo A", el insumo que más productos usa en el seed: 5 cambios de costo entre **20 y 29 ms**, con `affectedProductsCount` 9. En la base local, con el backend de desarrollo; el seed no tiene 50 productos con un mismo insumo, así que el tope de 50 no se midió. El costo quedó como estaba (`1198.14`). Que la tarjeta cambie sin recargar lo prueba el E2E TC-CASCADA-01 |
 
 ## 5. Matriz de trazabilidad
@@ -276,13 +287,13 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 
 | Requisito | Pruebas asociadas | Resultado (28/11) | Evidencia |
 |---|---|---|---|
-| **RNF-01** El 90 % de las vistas, en menos de 2 s a 20 Mbps y en gama media | Lighthouse en el CI (no bloquea) y [Sprint 7 §3](reporte-calidad-sprint7.md#3-lighthouse-a-360-px-issue-398): LCP de 0,9 a 3,5 s con el perfil móvil de Lighthouse, más lento que 20 Mbps. [Sprint 7 §4](reporte-calidad-sprint7.md#4-tiempo-de-respuesta-con-y-sin-búsqueda-issue-444): la API responde en unos 55 ms. Manual: medición a 20 Mbps (§3.5). Ver O-3 | ⚠️ Lighthouse ✅; medición a 20 Mbps pendiente | §4.1 y §4.2 |
+| **RNF-01** El 90 % de las vistas, en menos de 2 s a 20 Mbps y en gama media | Lighthouse en el CI (no bloquea) y [Sprint 7 §3](reporte-calidad-sprint7.md#3-lighthouse-a-360-px-issue-398): LCP de 0,9 a 3,5 s con el perfil móvil de Lighthouse, más lento que 20 Mbps. [Sprint 7 §4](reporte-calidad-sprint7.md#4-tiempo-de-respuesta-con-y-sin-búsqueda-issue-444): la API responde en unos 55 ms. Manual: medición a 20 Mbps (§3.5). Ver O-3 | ⚠️ En caliente ✅ (12 de 12 por debajo de 2 s); en frío ❌ (9 de 28) | §4.4 y §6 |
 | **RNF-02** Usable desde 360 px | E2E: TC-LAYOUT-01 a TC-LAYOUT-04; axe a 360 px (TC-AXE). Vitest F: `__tests__/ios-safe-area.test.tsx`, `bottom-nav-alto.test.tsx`, `menu-movil.test.tsx`. Manual: Android e iPhone | ✅ Automáticas; dispositivos reales pendientes | §4.1 y §4.2 |
 | **RNF-03** Autenticación externa (Clerk); una cuenta no ve los datos de otra | Vitest B: `middlewares/auth.test.ts` (401 sin token o con un token inválido), `lib/clerk.test.ts`. Vitest F: `protected-route.test.tsx`. E2E: `auth.setup.ts`, `smoke.spec.ts`, TC-SEC-01 | ✅ | §4.1 y §4.2 |
 | **RNF-04** Recálculo sin recargar, en menos de 1 s con hasta 50 productos | E2E: TC-CASCADA-01 (sin recargar; su umbral es de 15 s para todo el flujo). Vitest B: `applyBatchIngredientCostChanges`. Manual: medición del `PUT` (§3.5). Ver O-2 | ✅ 20 a 29 ms con 9 productos (§4.4) | §4.1 y §4.2 |
 | **RNF-05** Costos, cantidades y precios, numéricos y positivos | Vitest F: `schemas/__tests__/ingredientSchema.test.ts`, `productSchema.test.ts`, `supplierPresentationSchema.test.ts`, `components/NumericInput.test.tsx`. Vitest B: `routes/ingredients.test.ts` (400 con costo negativo). Postman: Insumos API, Productos API | ✅ | §4.1 y §4.2 |
 | **RNF-06** Errores comprensibles, sin detalles técnicos | Vitest B: `middlewares/errorHandler.test.ts`. Vitest F: `components/error-state.test.tsx`, `toast-alert.test.tsx`. E2E: `smoke.spec.ts` (error con botón de reintentar) | ✅ | §4.1 y §4.2 |
-| **RNF-07** Chrome, Firefox y Edge, últimas dos versiones | Manual: recorrido en los tres navegadores (§3.5). El CI corre solo Chromium (`ci.yml`); `playwright.config.ts` define Firefox y WebKit, pero el CI no los corre. Ver O-4 | Pendiente: recorrido manual en Firefox y Edge | §4.1 y §4.2 |
+| **RNF-07** Chrome, Firefox y Edge, últimas dos versiones | Manual: recorrido en los tres navegadores (§3.5). El CI corre solo Chromium (`ci.yml`); `playwright.config.ts` define Firefox y WebKit, pero el CI no los corre. Ver O-4 | ✅ Chrome 159, Firefox 159 y Edge 158, los tres roles; una versión por navegador | §4.4 |
 | **RNF-08** Integridad referencial: no borrar un insumo usado sin advertir | Vitest B: `routes/ingredients.test.ts` (DELETE con 409 si está en una receta), `routes/products.test.ts` (schema y migración), `routes/suppliers.test.ts` (DELETE). Postman: Insumos API (409 al cambiar la unidad de un insumo en uso) | ✅ | §4.1 y §4.2 |
 | **RNF-09** (especificación §8) El colaborador no llega ni por URL a las vistas o datos de margen | E2E: TC-RBAC-02, TC-RBAC-04 a TC-RBAC-08. Vitest F: `admin-only-route.test.tsx`. Vitest B: `middlewares/rbac.test.ts`, `routes/products.test.ts` ("RNF-09: el COLLABORATOR no puede ordenar…", agregado en esta issue). Postman: Colaborador RBAC API | ✅ | §4.1 y §4.2 |
 | **RNF-10** Alertas por correo | Vitest B: `services/marginAlertDispatcher.test.ts`, `services/invitationMailDispatcher.test.ts`. n8n: `alertas-nodos.test.mjs`, `reporte-nodos.test.mjs`, `invitacion-nodos.test.mjs`. Manual: mail de alerta y mail del reporte semanal | ✅ Automáticas; mails pendientes (manual) | §4.1 y §4.2 |
@@ -323,7 +334,9 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 
 | 28/11 | La política de seguridad (CSP, en modo "solo reporte") que sirve la VPS no es la del repositorio: le falta `worker-src 'self' blob:` (la consola de staging avisa que Clerk crea *workers* desde `blob:`), y `margenx.tech` sirve la de staging (`*.clerk.accounts.dev`). El repositorio ya tiene la correcta desde #473; en la VPS no se copió | Menor: es solo reporte, no bloquea nada | `infra/vps/nginx/margenx.conf` en la VPS | `curl -sI https://margenx.tech/` y la consola de `dev.margenx.tech` | Log de la consola del 28/11 | #400 | Abierto: copiar el archivo a la VPS con `nginx -t` antes de recargar (`infra/vps/README.md`). El bloqueo de `/api/internal/` sí está aplicado: 403 en `api.margenx.tech` y `api-dev.margenx.tech` |
 
-En el producto no apareció ningún defecto en la parte automática. Los de la
+| 28/11 | RNF-01 en frío: en la primera visita (sin caché ni *service worker*), con 20 Mbps y la CPU 4× más lenta, las vistas con sesión tardan de 1,7 a 2,9 s, con picos de 5,7 a 7,0 s en `/insumos`, `/compras` y `/ventas`. Solo 9 de 28 mediciones bajan de 2 s. En caliente, que es el uso normal con la app instalada, las 12 bajan de 2 s | Importante: no impide usar la app y en el uso habitual se cumple, pero el requisito no distingue primera visita | Carga inicial de las vistas con sesión | [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md#rnf-01) | [16-rnf01-lcp.json](evidencias/399/16-rnf01-lcp.json) | A crear | Abierto: el Tech Lead decide si entra o va a la v1.1. Propuesta: investigar los picos de unos 6 s, que se repiten en las mismas vistas, y que el contenido principal no espere a la API para pintarse |
+
+En el producto no apareció ningún defecto grave en la parte automática. Los de la
 parte manual se agregan acá cuando se haga (§9).
 
 **Severidades:**
@@ -363,11 +376,15 @@ con la causa registrada.
 Vitest del backend y del frontend con más del 90 % de líneas, las 4 suites de
 n8n, el E2E y las 13 colecciones de Postman están en verde.
 
-**Recomendación: publicar v1.0.0 si el recorrido manual y `[RV371-I3]` (§9)
-no encuentran un defecto grave.** Esos dos puntos los decide el Tech Lead: o se
-hacen antes del release, o se registra acá que se hacen sobre producción
-después de publicar, con la vuelta a la imagen anterior del runbook
-(`docs/runbook-release.md`) como plan B.
+**Parte manual hecha (28/11):** `[RV371-I3]` en staging ✅ (§4.3), los tres
+navegadores de escritorio con los tres roles ✅ (§4.4) y RNF-01 medido. RNF-01
+se cumple en caliente pero no en la primera visita: es un defecto importante,
+no grave (§6). Su decisión, que entre o vaya a la v1.1, no bloquea el release.
+
+**Recomendación: publicar v1.0.0 si el recorrido en Android e iPhone no
+encuentra un defecto grave.** Si no se hace antes del release, el Tech Lead
+registra acá que se hace sobre producción después de publicar, con la vuelta a
+la imagen anterior del runbook (`docs/runbook-release.md`) como plan B.
 
 ## 9. Lo no cubierto
 
@@ -375,12 +392,14 @@ Pendiente al cerrar la parte automática (28/11):
 
 - **`[RV371-I3]` en producción** (§3.4): después del release, el mismo script
   en `margenx.tech` hace solo el conteo. En staging ya pasó (§4.3).
-- **Recorrido manual** (§3.5): los tres roles en Android, iPhone, Chrome,
-  Firefox y Edge (cubre RNF-07, O-4), los mails de alerta, de invitación y del
-  reporte semanal, y la medición de RNF-01 a 20 Mbps.
-- **E2E local en Firefox y WebKit:** no se pudo correr. El entorno de
-  desarrollo no tiene las credenciales de E2E de Clerk (están solo como
-  secretos del CI), y WebKit necesita dependencias del sistema.
+- **Recorrido en celulares** (§3.5): los tres roles en Android e iPhone, y los
+  mails de alerta y de invitación. El mail del reporte semanal sale el lunes.
+- **E2E en Firefox y WebKit:** no se corrió el E2E completo en esos motores,
+  porque el entorno de desarrollo no tiene las credenciales de E2E de Clerk;
+  están solo como secretos del CI. Firefox y Edge se cubrieron con el recorrido
+  de escritorio (§4.4); Safari, con el iPhone.
+- **Las dos últimas versiones de cada navegador** (RNF-07): se probó solo la
+  actual.
 - **`docker stats` en la VPS** (RNF-11): lo corre el Tech Lead.
 
 ## 10. Definition of Done de #399
