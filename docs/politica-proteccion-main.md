@@ -6,7 +6,7 @@ Este documento describe la configuración de seguridad, validación automática 
 
 ## 1. Reglas de Protección Activas (Ruleset)
 
-Para evitar despliegues accidentales o código defectuoso en producción, la rama `main` cuenta con las siguientes restricciones obligatorias (ruleset "Protección de Producción (main)"). La rama `develop` tiene su propio ruleset, "Protección de Ramas Principales", con los mismos status checks requeridos:
+Para evitar despliegues accidentales o código defectuoso en producción, la rama `main` cuenta con las siguientes restricciones obligatorias (ruleset "Protección de Producción (main)"). La rama `develop` tiene su propio ruleset, "Protección de Ramas Principales", con los mismos status checks requeridos y también *Restrict updates* y *Restrict creations*: los PRs hacia `develop` también los mergea el rol de administrador, que tiene bypass (§1.1). Las reglas de `main` son:
 
 1. **Pull Request Obligatorio:** todo cambio a `main` ingresa vía Pull Request desde `develop`. Además, la regla *Restrict updates* hace que solo quien tiene bypass (el rol de administrador) pueda actualizar `main`, también al mergear el PR: por eso el merge del release lo hace el Tech Lead. El administrador saltea el ruleset (ver §1.1).
 2. **Bloqueo de Force Push, Deletion y Creation:** protección contra la sobreescritura del historial (`git push --force`), el borrado y la creación de la rama. Valen para todos salvo el rol de administrador, que tiene bypass (§1.1).
