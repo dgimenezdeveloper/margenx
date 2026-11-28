@@ -239,6 +239,27 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 **Celulares:** Android e iPhone los recorre Leandro con `.defensa/recorrido-celular-leandro.md`.
 
+**Mails (28/11, 11:49 a 11:56, staging):** los hizo el Tech Lead con Demo Admin, en un Android.
+
+| Mail | Resultado | Evidencia |
+|---|---|---|
+| Alerta de margen | ✅ Ver el detalle debajo de la tabla | `17-alerta-01` a `17-alerta-05` |
+| Invitación de colaborador | ✅ Ver el detalle debajo. El aviso de la invitación revocada sale en inglés (§6) | `17-invitacion-revocada.png`. Las capturas de Perfil no se suben porque muestran un correo personal |
+| Descarga del reporte (PDF) | ✅ Ver el detalle debajo | `17-reporte-01-pdf-descargado.png` |
+| Mail del reporte semanal | ✅ Ver el detalle debajo. En producción falta verlo el lunes 30/11 con el nodo `Lunes 08:00` reactivado (#400) | `17-reporte-02-mail-semanal.png`, `17-reporte-03-bandeja.png` |
+
+- **Alerta de margen:**
+  - "Manteca (demo)" pasó de 9.500 a 10.450 por kg, y se actualizaron 3 recetas.
+  - Los alfajores bajaron a 26,5 %, debajo del mínimo de 28 %, con costo $3.823,50.
+  - El mail "1 producto quedó debajo de su margen mínimo" llegó en menos de un minuto. Tiene remitente MargenX, la tabla con 26,47 % y el mínimo de 28,00 %, el botón "Ajustar", y se lee bien en el celular.
+  - La manteca volvió a 9.500 con el diálogo de la presentación predeterminada.
+- **Invitación de colaborador:**
+  - La invitación quedó pendiente.
+  - Repetirla dio "Ya hay una invitación pendiente para ese correo" (409).
+  - Se revocó, y el enlace del mail ya no permite el alta.
+- **Descarga del reporte:** "Descargar reporte (PDF)" bajó `margenx-reporte-2026-11-28.pdf`, que muestra "Para revisar" con los productos debajo del mínimo. Muestra 20 de 118 y remite al resto en la app.
+- **Mail del reporte semanal:** "Prueba Manual (Staging)" de n8n mandó "MargenX · Reporte semanal · Demo MargenX" (y el de Panadería Central) con el PDF adjunto. El resumen incluye la ganancia real de la semana, el margen mediano, los productos del catálogo, los cambios de costo, las oportunidades de ahorro y el botón "Abrir MargenX".
+
 | Medición | Resultado |
 |---|---|
 | RNF-01, LCP a 20 Mbps y CPU 4× | ⚠️ **En caliente, ✅:** las 12 mediciones de las vistas con sesión, con la app ya visitada, dan entre 0,9 y 1,6 s. **En frío, ❌:** en la primera visita, sin caché ni *service worker*, 9 de 28 mediciones bajan de 2 s. La portada da 1,5 a 1,7 s, y las vistas con sesión, 1,7 a 2,9 s, con picos de 5,7 a 7,0 s en `/insumos`, `/compras` y `/ventas`. El FCP de 0,45 a 0,8 s muestra que el LCP espera a Clerk y a la API. Ver [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md#rnf-01) y [16-rnf01-lcp.json](evidencias/399/16-rnf01-lcp.json) |
@@ -296,7 +317,7 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 | **RNF-07** Chrome, Firefox y Edge, últimas dos versiones | Manual: recorrido en los tres navegadores (§3.5). El CI corre solo Chromium (`ci.yml`); `playwright.config.ts` define Firefox y WebKit, pero el CI no los corre. Ver O-4 | ✅ Chrome 159, Firefox 159 y Edge 158, los tres roles; una versión por navegador | §4.4 |
 | **RNF-08** Integridad referencial: no borrar un insumo usado sin advertir | Vitest B: `routes/ingredients.test.ts` (DELETE con 409 si está en una receta), `routes/products.test.ts` (schema y migración), `routes/suppliers.test.ts` (DELETE). Postman: Insumos API (409 al cambiar la unidad de un insumo en uso) | ✅ | §4.1 y §4.2 |
 | **RNF-09** (especificación §8) El colaborador no llega ni por URL a las vistas o datos de margen | E2E: TC-RBAC-02, TC-RBAC-04 a TC-RBAC-08. Vitest F: `admin-only-route.test.tsx`. Vitest B: `middlewares/rbac.test.ts`, `routes/products.test.ts` ("RNF-09: el COLLABORATOR no puede ordenar…", agregado en esta issue). Postman: Colaborador RBAC API | ✅ | §4.1 y §4.2 |
-| **RNF-10** Alertas por correo | Vitest B: `services/marginAlertDispatcher.test.ts`, `services/invitationMailDispatcher.test.ts`. n8n: `alertas-nodos.test.mjs`, `reporte-nodos.test.mjs`, `invitacion-nodos.test.mjs`. Manual: mail de alerta y mail del reporte semanal | ✅ Automáticas; mails pendientes (manual) | §4.1 y §4.2 |
+| **RNF-10** Alertas por correo | Vitest B: `services/marginAlertDispatcher.test.ts`, `services/invitationMailDispatcher.test.ts`. n8n: `alertas-nodos.test.mjs`, `reporte-nodos.test.mjs`, `invitacion-nodos.test.mjs`. Manual: mail de alerta y mail del reporte semanal | ✅ Automáticas y los cuatro mails en staging (alerta, invitación, PDF y reporte semanal) | §4.4 |
 | **RNF-11** Memoria de los contenedores acotada en la VPS (entregas de los Sprints 4 y 5) | Revisión de la configuración: los límites `deploy.resources` de `infra/vps/docker-compose.prod.yml`. `docker stats` en la VPS: lo corre el Tech Lead (QA no tiene acceso). El SAD le asigna RNF-11 a la PWA, con sus pruebas: Vitest F `__tests__/pwa.test.ts`, `__tests__/service-worker.test.ts` y `app/instalar/page.test.tsx`, y la instalación en el recorrido manual. Ver O-5 | ✅ Configuración y pruebas de la PWA; `docker stats` pendiente (Tech Lead) | §4.1 y §4.2 |
 
 ### 5.3 Observaciones de la matriz
@@ -335,6 +356,10 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 | 28/11 | La política de seguridad (CSP, en modo "solo reporte") que sirve la VPS no es la del repositorio: le falta `worker-src 'self' blob:` (la consola de staging avisa que Clerk crea *workers* desde `blob:`), y `margenx.tech` sirve la de staging (`*.clerk.accounts.dev`). El repositorio ya tiene la correcta desde #473; en la VPS no se copió | Menor: es solo reporte, no bloquea nada | `infra/vps/nginx/margenx.conf` en la VPS | `curl -sI https://margenx.tech/` y la consola de `dev.margenx.tech` | Log de la consola del 28/11 | #400 | **Corregido el 28/11:** el archivo del repositorio se copió a la VPS (con respaldo del anterior), pasó `nginx -t` y se recargó. Desde afuera: `margenx.tech` sirve su política con `clerk.margenx.tech` y `worker-src 'self' blob:`, `dev.margenx.tech` la suya, los cuatro sitios responden 200 y `/api/internal/` sigue en 403. Con el archivo se sumaron también `listen [::]` y las cabeceras `Upgrade`/`Connection` de los frontends, que la VPS no tenía |
 
 | 28/11 | RNF-01 en frío: en la primera visita (sin caché ni *service worker*), con 20 Mbps y la CPU 4× más lenta, las vistas con sesión tardan de 1,7 a 2,9 s, con picos de 5,7 a 7,0 s en `/insumos`, `/compras` y `/ventas`. Solo 9 de 28 mediciones bajan de 2 s. En caliente, que es el uso normal con la app instalada, las 12 bajan de 2 s | Importante: no impide usar la app y en el uso habitual se cumple, pero el requisito no distingue primera visita | Carga inicial de las vistas con sesión | [15-navegadores-escritorio.md](evidencias/399/15-navegadores-escritorio.md#rnf-01) | [16-rnf01-lcp.json](evidencias/399/16-rnf01-lcp.json) | A crear | Abierto: el Tech Lead decide si entra o va a la v1.1. Propuesta: investigar los picos de unos 6 s, que se repiten en las mismas vistas, y que el contenido principal no espere a la API para pintarse |
+
+| 28/11 | Al abrir el enlace de una invitación revocada, el formulario de alta muestra "The invitation was revoked." en inglés. El código de error de Clerk no está entre los que `frontend/src/lib/clerkLocalization.ts` traduce | Menor: el alta se bloquea bien; solo el texto no está en español | Alta por invitación (`/login`, ADR-008) | Invitar, revocar y abrir el enlace del mail | `17-invitacion-revocada.png` | A crear | Abierto. Arreglo propuesto: leer el código en la respuesta de Clerk (DevTools → Network, `errors[0].code`) y sumarlo a `ERRORES_SIN_TIPO` con "Esta invitación ya no es válida. Pedile una nueva al administrador del comercio." |
+
+**Datos de prueba viejos en staging (no es un defecto del producto):** el PDF de la Demo de staging muestra "Medialunas rellenas de dulce de leche — media docena" a $13 (−84.768 %). Es un resto de las pruebas del 21/11 que sigue en el volumen de prueba, porque `seed-remoto.sh dev todo` resiembra la Demo pero no el volumen. Antes de que la gente use staging en la defensa (el QR lleva a `dev.margenx.tech`): `seed-remoto.sh dev volumen-limpiar` y después `ventas` de la Demo (#400).
 
 En el producto no apareció ningún defecto grave en la parte automática. Los de la
 parte manual se agregan acá cuando se haga (§9).
@@ -392,8 +417,9 @@ Pendiente al cerrar la parte automática (28/11):
 
 - **`[RV371-I3]` en producción** (§3.4): después del release, el mismo script
   en `margenx.tech` hace solo el conteo. En staging ya pasó (§4.3).
-- **Recorrido en celulares** (§3.5): los tres roles en Android e iPhone, y los
-  mails de alerta y de invitación. El mail del reporte semanal sale el lunes.
+- **Recorrido en celulares** (§3.5): los tres roles en Android e iPhone. Los
+  mails ya se probaron en staging (§4.4). En producción falta el reporte
+  semanal real del lunes 30/11.
 - **E2E en Firefox y WebKit:** no se corrió el E2E completo en esos motores,
   porque el entorno de desarrollo no tiene las credenciales de E2E de Clerk;
   están solo como secretos del CI. Firefox y Edge se cubrieron con el recorrido
