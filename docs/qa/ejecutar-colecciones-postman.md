@@ -74,6 +74,8 @@ INTERNAL_WEBHOOK_SECRET=<el del .env del backend> ./run-regresion.sh <carpeta de
 - **Limpieza:** tapa los tokens y el secreto del webhook con `[TOKEN]` y `[SECRETO]`, y saca los códigos de color.
 - **Si algo falla:** sigue con las demás y sale con 1 si alguna falló o no se pudo correr.
 - **Repetir solo algunas:** con `SOLO="03 11"`. El resumen de esa corrida queda en `00-resumen-parcial.md`.
+- **Módulo de ventas:** Colaboradores prueba el 404 con el módulo apagado y Ventas lo necesita prendido, así que el script lo apaga antes de la 09 y lo prende antes de la 12 (la sentencia de `README-Ventas.md`). Solo lo hace si `DATABASE_URL` del `.env` del backend apunta a `localhost`; si no, avisa y no toca la base. Al terminar queda prendido.
+- **Newman:** si no está instalado, `npm install -g newman`, o instalalo en una carpeta propia y agregá su `node_modules/.bin` al `PATH`. Estrés no necesita `htmlextra` cuando lo llama este script.
 
 Para la regresión final, la carpeta es `../../../docs/qa/evidencias/399`. Antes de subirla, revisá que no tenga correos fuera de los permitidos (`docs/qa/evidencias/README.md`).
 
