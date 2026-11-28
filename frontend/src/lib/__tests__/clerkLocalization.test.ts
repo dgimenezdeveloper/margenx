@@ -48,6 +48,14 @@ describe('Clerk en español rioplatense (#436)', () => {
     )
   })
 
+  it('el enlace de una invitación revocada avisa en español (regresión del 28/11, #399)', () => {
+    // Clerk responde 400 con "code": "revoked_invitation" y "The invitation was revoked." al abrir
+    // el enlace del mail de una invitación que el administrador revocó desde Perfil (ADR-008).
+    expect(textos['unstable__errors.revoked_invitation']).toBe(
+      'Esta invitación ya no es válida. Pedile una nueva al administrador del comercio.'
+    )
+  })
+
   it('ningún texto del login queda en inglés', () => {
     expect(clavesDelLogin.length).toBeGreaterThan(50)
     const enIngles = clavesDelLogin.filter((clave) => textos[clave] === undefined || textos[clave] === ingles[clave])

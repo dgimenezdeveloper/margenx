@@ -16,6 +16,8 @@ const DEMASIADOS_INTENTOS = 'Hiciste demasiados intentos. Esperá un momento y p
 // recuperación de la contraseña (429, "Too many verification code requests").
 const ERRORES_SIN_TIPO: Record<string, string> = {
   verification_code_rate_limit_exceeded: 'Pediste demasiados códigos. Esperá un momento y probá de nuevo.',
+  // Enlace del mail de una invitación que el administrador revocó desde Perfil (regresión del 28/11).
+  revoked_invitation: 'Esta invitación ya no es válida. Pedile una nueva al administrador del comercio.',
 }
 
 export const clerkLocalization = {
