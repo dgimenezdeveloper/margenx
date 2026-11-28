@@ -74,7 +74,7 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    diff <(git show origin/develop:infra/vps/.env.example | grep -oE '^[A-Z0-9_]+=' | sort) \
         <(ssh vps-donweb "grep -oE '^[A-Z0-9_]+=' /opt/margenx-infra/.env | sort")
    ```
-   El segundo `diff` compara solo los nombres (el patrón admite dígitos: sin ellos no ve `N8N_INVITATION_WEBHOOK_URL` ni `N8N_REPORT_PDF_WEBHOOK_URL`). Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
+   El segundo `diff` compara solo los nombres (el patrón admite dígitos: sin ellos no ve `N8N_INVITATION_WEBHOOK_URL` ni `N8N_REPORT_PDF_WEBHOOK_URL`). El `.env` de la VPS es de root con permisos `600` y `deploy` no lo puede leer: si el `grep` remoto dice `Permission denied`, todas las líneas salen con `<` y la comparación no vale. En ese caso, en la VPS como root: `grep -oE '^[A-Z0-9_]+=' /opt/margenx-infra/.env | sort`, y se compara con la lista de la plantilla. Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
 
 2. **Conservar la imagen anterior.** Etiqueta local con el ID de la imagen que corre hoy en producción:
    ```bash
