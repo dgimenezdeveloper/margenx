@@ -29,6 +29,34 @@ describe('demoId', () => {
     expect(demoId('sale', 42)).toBe('33b00000-0000-4000-8000-000000000042');
     expect(demoId('item', 1234)).toBe('33c00000-0000-4000-8000-000000001234');
   });
+
+  it('con otro rango, cada cuenta tiene sus propios IDs: Panadería 34 y Química 35', () => {
+    expect(demoId('shift', 1, '34')).toBe('34a00000-0000-4000-8000-000000000001');
+    expect(demoId('sale', 42, '35')).toBe('35b00000-0000-4000-8000-000000000042');
+  });
+});
+
+describe('buildDemoSales en varias cuentas', () => {
+  it('las ventas de dos cuentas no comparten ningún ID', () => {
+    const demo = build();
+    const panaderia = buildDemoSales({
+      products: PRODUCTS,
+      users: USERS,
+      firstDay: FIRST_DAY,
+      days: 21,
+      rng: createRng(20261122),
+      idSpace: '34',
+    });
+    const ids = (data: ReturnType<typeof build>) => [
+      ...data.shifts.map((row) => row.id),
+      ...data.sales.map((row) => row.id),
+      ...data.items.map((row) => row.id),
+    ];
+    const demoIds = new Set(ids(demo));
+    expect(ids(panaderia).some((id) => demoIds.has(id))).toBe(false);
+    expect(panaderia.shifts.every((row) => row.id.startsWith('34a'))).toBe(true);
+    expect(panaderia.items.every((row) => panaderia.sales.some((sale) => sale.id === row.saleId))).toBe(true);
+  });
 });
 
 describe('buildDemoSales', () => {
@@ -121,7 +149,7 @@ describe('buildDemoSales', () => {
 
   it('rechaza una lista de productos vacía', () => {
     expect(() => buildDemoSales({ products: [], users: USERS, firstDay: FIRST_DAY, days: 1, rng: createRng(1) })).toThrow(
-      'La cuenta Demo no tiene productos con receta y precio para vender.'
+      'La cuenta no tiene productos con receta y precio para vender.'
     );
   });
 });

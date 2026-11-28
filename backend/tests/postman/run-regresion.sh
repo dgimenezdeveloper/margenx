@@ -85,6 +85,25 @@ fila_newman() {
   fi
 }
 
+# Colaboradores (09) prueba el 404 de Ventas con el módulo apagado para Panadería Central, y
+# Ventas (12) necesita el módulo prendido: se cambia entre las dos con la sentencia de
+# README-Ventas.md, solo contra la base local (#399).
+modulo_ventas() {
+  local url host
+  url="$(cd "$BACKEND_DIR" && node -e 'require("dotenv").config({ quiet: true }); process.stdout.write(process.env.DATABASE_URL || "")')"
+  host="$(node -e 'try { process.stdout.write(new URL(process.argv[1]).hostname) } catch { }' "$url")"
+  if [ "$host" != "localhost" ] && [ "$host" != "127.0.0.1" ]; then
+    echo "   DATABASE_URL no apunta a la base local: no se cambia el módulo de ventas." >&2
+    return 1
+  fi
+  (cd "$BACKEND_DIR" && npx prisma db execute --schema prisma/schema.prisma --stdin >/dev/null) <<SQL
+INSERT INTO "AccountFeature" ("id", "accountId", "feature", "enabled", "updatedAt")
+SELECT gen_random_uuid(), "id", 'sales', $1, now() FROM "Account" WHERE "slug" = 'panaderia-central'
+ON CONFLICT ("accountId", "feature") DO UPDATE SET "enabled" = $1, "updatedAt" = now();
+SQL
+  echo "   Módulo de ventas de Panadería Central: $1."
+}
+
 # correr <NN> <archivo> <colección> <script> [usuario del seed para cada token, en orden]
 correr() {
   local nn="$1" archivo="$2" coleccion="$3" script="$4"
@@ -152,9 +171,11 @@ correr 05 rbac-colaborador    "Colaborador RBAC API"         run-tests-rbac-cola
 correr 06 alertas-margen      "Alertas de margen (Insumos)"  run-tests-alertas-margen.sh   panaderia-admin panaderia-colab
 correr 07 cuarentena          "Cuarentena API"               run-tests-cuarentena.sh       panaderia-admin
 correr 08 dashboard           "Dashboard API"                run-tests-dashboard.sh        panaderia-admin panaderia-colab
+modulo_ventas false
 correr 09 colaboradores       "Colaboradores API"            run-tests-colaboradores.sh    panaderia-admin panaderia-colab
 correr 10 compras             "Compras API"                  run-tests-compras.sh          panaderia-admin panaderia-colab
 correr 11 reportes            "Reportes API"                 run-tests-reportes.sh         panaderia-admin panaderia-colab
+modulo_ventas true
 correr 12 ventas              "Ventas API"                   run-tests-ventas.sh           panaderia-admin panaderia-colab
 # Última: cambia precios del seed (README-IngestaEstres.md).
 correr 13 ingesta-estres      "Estrés de ingesta"            run-tests-ingesta-estres.sh   panaderia-admin

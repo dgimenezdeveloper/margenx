@@ -14,7 +14,7 @@ La issue #176 pide 10 `supplierCode` reales, pero el seed de #178 solo había ca
 ## Requisitos previos
 
 1. Backend corriendo localmente (`npm run dev` en `backend/`) con la base de datos migrada y **re-seedeada** después de este cambio (`npx prisma migrate deploy && npx prisma db seed`, desde `backend/`) — necesario para que los 3 códigos de Don Roque existan.
-2. `INTERNAL_WEBHOOK_SECRET` del `.env` del backend copiado al valor `internalWebhookSecret` del environment (o pasado por `--env-var` al correr Newman).
+2. `INTERNAL_WEBHOOK_SECRET` del `.env` del backend: delante del comando (`INTERNAL_WEBHOOK_SECRET=<secreto> ./run-tests-ingesta-estres.sh <token>`, que es como lo pasa `run-regresion.sh`), copiado al valor `internalWebhookSecret` del environment, o pasado por `--env-var` al correr Newman.
 3. Newman y el reporter HTML instalados:
    ```bash
    npm install -g newman newman-reporter-htmlextra

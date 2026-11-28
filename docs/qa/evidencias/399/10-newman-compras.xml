@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Compras API" tests="19" time="0.149">
+  <testsuite name="01 - GET /api/purchasing/suggestions sin token (401)" id="06d5a2ce-5006-4837-9520-7cbc7450df11" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.019">
+    <testcase name="Status 401 Unauthorized" time="0.019" classname="01GetApiPurchasingSuggestionsSinToken401"/>
+    <testcase name="Mensaje uniforme de autenticación" time="0.019" classname="01GetApiPurchasingSuggestionsSinToken401"/>
+  </testsuite>
+  <testsuite name="02 - GET /api/purchasing/suggestions como COLLABORATOR (403)" id="a9a86a4f-6e7d-46ef-af54-0bf142aace9b" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 403 Forbidden" time="0.006" classname="02GetApiPurchasingSuggestionsComoCollaborator403"/>
+    <testcase name="Mensaje RBAC de rol ADMIN requerido" time="0.006" classname="02GetApiPurchasingSuggestionsComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="03 - GET /api/purchasing/suggestions como ADMIN (200)" id="76d3ae58-a17f-4956-8c16-29a86d68a043" timestamp="2026-11-28T12:04:19.936Z" tests="3" failures="0" errors="0" time="0.012">
+    <testcase name="Status 200 OK" time="0.012" classname="03GetApiPurchasingSuggestionsComoAdmin200"/>
+    <testcase name="Contiene estructura completa de sugerencias y resumen" time="0.012" classname="03GetApiPurchasingSuggestionsComoAdmin200"/>
+    <testcase name="Harina 000 del seed muestra ahorro con Distribuidora Mayorista Molinera" time="0.012" classname="03GetApiPurchasingSuggestionsComoAdmin200"/>
+  </testsuite>
+  <testsuite name="04 - GET /api/ingredients/:id confirma que el costo vigente no cambió (200)" id="6924d766-d5c8-458e-8290-51038d11f3b7" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 200 OK" time="0.008" classname="04GetApiIngredientsIdConfirmaQueElCostoVigenteNoCambio200"/>
+    <testcase name="El costo vigente de Harina 000 sigue en 736.25" time="0.008" classname="04GetApiIngredientsIdConfirmaQueElCostoVigenteNoCambio200"/>
+  </testsuite>
+  <testsuite name="05 - POST /api/purchasing/order-preview sin token (401)" id="496d68e8-0653-4016-84e6-07f0305f228d" timestamp="2026-11-28T12:04:19.936Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="05PostApiPurchasingOrderPreviewSinToken401"/>
+  </testsuite>
+  <testsuite name="06 - POST /api/purchasing/order-preview como COLLABORATOR (403)" id="d9564913-3a1d-4922-8e33-04806ea9a089" timestamp="2026-11-28T12:04:19.936Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="Status 403 Forbidden" time="0.004" classname="06PostApiPurchasingOrderPreviewComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="07 - POST /api/purchasing/order-preview con bultos inválidos (400)" id="b9a9b4f9-388a-43f4-a4f6-aac0508ac7d9" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 400 Bad Request" time="0.006" classname="07PostApiPurchasingOrderPreviewConBultosInvalidos400"/>
+    <testcase name="Error uniforme de validación" time="0.006" classname="07PostApiPurchasingOrderPreviewConBultosInvalidos400"/>
+  </testsuite>
+  <testsuite name="08 - POST /api/purchasing/order-preview con presentación inexistente (404)" id="0d7e47bb-ebfa-4fc0-8e13-4df728799339" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 404 Not Found" time="0.008" classname="08PostApiPurchasingOrderPreviewConPresentacionInexistente404"/>
+    <testcase name="No expone si pertenece a otra cuenta" time="0.008" classname="08PostApiPurchasingOrderPreviewConPresentacionInexistente404"/>
+  </testsuite>
+  <testsuite name="09 - POST /api/purchasing/order-preview pedido válido (200)" id="271b76f2-6351-4f91-8ecb-00dacc079b97" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Status 200 OK" time="0.012" classname="09PostApiPurchasingOrderPreviewPedidoValido200"/>
+    <testcase name="Calcula subtotal, total y ahorro exactos para 2 bultos de Harina Molinera" time="0.012" classname="09PostApiPurchasingOrderPreviewPedidoValido200"/>
+  </testsuite>
+  <testsuite name="10 - POST /api/purchasing/order-preview supera tope de bultos (400)" id="ec1c34a9-9d49-4fb9-ac78-45e9f734a06b" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 400 Bad Request" time="0.006" classname="10PostApiPurchasingOrderPreviewSuperaTopeDeBultos400"/>
+    <testcase name="Informa el límite máximo de 100.000 bultos" time="0.006" classname="10PostApiPurchasingOrderPreviewSuperaTopeDeBultos400"/>
+  </testsuite>
+  <testsuite name="11 - GET /api/purchasing/margin-impact sin token (401)" id="753b44db-5da4-4ca6-8b14-585b62c4d831" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="11GetApiPurchasingMarginImpactSinToken401"/>
+    <testcase name="Mensaje uniforme de autenticación" time="0.003" classname="11GetApiPurchasingMarginImpactSinToken401"/>
+  </testsuite>
+  <testsuite name="12 - GET /api/purchasing/margin-impact como COLLABORATOR (403)" id="fea86a69-1c0f-4a90-8383-c09454c569c9" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 403 Forbidden" time="0.003" classname="12GetApiPurchasingMarginImpactComoCollaborator403"/>
+    <testcase name="Mensaje RBAC de rol ADMIN requerido" time="0.003" classname="12GetApiPurchasingMarginImpactComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="13 - GET /api/purchasing/margin-impact como ADMIN (200)" id="e28468da-a807-4e8c-b4d7-084f453c7dea" timestamp="2026-11-28T12:04:19.936Z" tests="3" failures="0" errors="0" time="0.017">
+    <testcase name="Status 200 OK" time="0.017" classname="13GetApiPurchasingMarginImpactComoAdmin200"/>
+    <testcase name="Estructura summary y byIngredient completa" time="0.017" classname="13GetApiPurchasingMarginImpactComoAdmin200"/>
+    <testcase name="Harina 000 proyecta ahorro unitario de 16.25 e impacto en Pan flauta" time="0.017" classname="13GetApiPurchasingMarginImpactComoAdmin200"/>
+  </testsuite>
+  <testsuite name="14 - GET /api/purchasing/margin-impact/:id sin token (401)" id="c6d68033-4210-4cb8-a8c0-33d69e9faac7" timestamp="2026-11-28T12:04:19.936Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="14GetApiPurchasingMarginImpactIdSinToken401"/>
+  </testsuite>
+  <testsuite name="15 - GET /api/purchasing/margin-impact/:id como COLLABORATOR (403)" id="4556c2b2-ad06-485c-aca6-8365aa4541d2" timestamp="2026-11-28T12:04:19.936Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="Status 403 Forbidden" time="0.004" classname="15GetApiPurchasingMarginImpactIdComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="16 - GET /api/purchasing/margin-impact/:id sin supplierIngredientId (400)" id="094d490c-38bb-43bc-8314-31b685b6bb6c" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 400 Bad Request" time="0.004" classname="16GetApiPurchasingMarginImpactIdSinSupplierIngredientId400"/>
+    <testcase name="Informa parámetro obligatorio" time="0.004" classname="16GetApiPurchasingMarginImpactIdSinSupplierIngredientId400"/>
+  </testsuite>
+  <testsuite name="17 - GET /api/purchasing/margin-impact/:id con presentación predeterminada (422)" id="a5607c04-3664-426c-b15a-e1f25a218149" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status 422 Unprocessable Entity" time="0.011" classname="17GetApiPurchasingMarginImpactIdConPresentacionPredeterminada422"/>
+    <testcase name="Rechaza evaluar la presentación predeterminada" time="0.011" classname="17GetApiPurchasingMarginImpactIdConPresentacionPredeterminada422"/>
+  </testsuite>
+  <testsuite name="18 - GET /api/purchasing/margin-impact/:id con presentación inexistente (404)" id="5f346198-7b6b-42f1-ab48-f740fa073fd7" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status 404 Not Found" time="0.010" classname="18GetApiPurchasingMarginImpactIdConPresentacionInexistente404"/>
+    <testcase name="Mensaje uniforme" time="0.010" classname="18GetApiPurchasingMarginImpactIdConPresentacionInexistente404"/>
+  </testsuite>
+  <testsuite name="19 - GET /api/purchasing/margin-impact/:id como ADMIN (200)" id="db1324c2-64e2-4bc5-a0c2-f1356472109b" timestamp="2026-11-28T12:04:19.936Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status 200 OK" time="0.010" classname="19GetApiPurchasingMarginImpactIdComoAdmin200"/>
+    <testcase name="Proyecta el impacto de Harina 000 sin alterar el costo vigente" time="0.010" classname="19GetApiPurchasingMarginImpactIdComoAdmin200"/>
+  </testsuite>
+</testsuites>

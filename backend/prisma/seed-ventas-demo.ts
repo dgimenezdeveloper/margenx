@@ -1,31 +1,64 @@
 /// <reference types="node" />
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
-import { buildDemoSales, createRng, type DemoProduct } from "./seed-ventas-demo-data";
+import { buildDemoSales, createRng, type DemoProduct, type SalesIdSpace } from "./seed-ventas-demo-data";
 
-// Módulo de ventas de la cuenta "Demo MargenX" (ADR-010): script independiente.
-// Requiere la Demo ya sembrada (seed-demo.ts). Solo toca la cuenta Demo.
+// Módulo de ventas (ADR-010) de las cuentas sembradas: script independiente.
+// Requiere las cuentas ya sembradas: la Demo con seed-demo.ts, y Panadería Central y
+// Química GyJ con seed.ts. Solo toca las cuentas elegidas.
 //
+//   SEED_VENTAS_CUENTAS: "demo" (por defecto), "todas", o una lista separada por comas
+//     de demo, panaderia y quimica.
 //   SEED_VENTAS_MODO="cargar" (por defecto): borra las ventas y los turnos de caja
-//     de la Demo, carga 21 días de ventas y turnos cerrados que terminan ayer y
-//     prende la excepción "sales" de la cuenta. Volver a correrlo reinicia el escenario.
+//     de cada cuenta, carga 21 días de ventas y turnos cerrados que terminan ayer y
+//     prende su excepción "sales". Volver a correrlo reinicia el escenario.
 //   SEED_VENTAS_MODO="apagar": apaga la excepción "sales" sin borrar nada.
 //
 // Mismas protecciones que seed.ts: SEED_CONFIRM_TARGET con el host:puerto/base exacto
 // y, con NODE_ENV=production, ALLOW_PRODUCTION_SEED=true.
 
-const ACCOUNT = {
-  id: "31a00000-0000-4000-8000-000000000001",
-  businessName: "Demo MargenX",
-  slug: "demo-margenx",
-};
-const USERS = {
-  admin: "31d00001-0000-4000-8000-000000000001",
-  collaborator: "31d00001-0000-4000-8000-000000000002",
+interface SalesAccount {
+  id: string;
+  businessName: string;
+  slug: string;
+  /** Script que siembra la cuenta, para el mensaje de error si falta. */
+  seededBy: string;
+  users: { admin: string; collaborator: string };
+  idSpace: SalesIdSpace;
+  rngSeed: number;
+}
+
+const ACCOUNTS: Record<string, SalesAccount> = {
+  demo: {
+    id: "31a00000-0000-4000-8000-000000000001",
+    businessName: "Demo MargenX",
+    slug: "demo-margenx",
+    seededBy: "seed-demo.ts",
+    users: { admin: "31d00001-0000-4000-8000-000000000001", collaborator: "31d00001-0000-4000-8000-000000000002" },
+    idSpace: "33",
+    rngSeed: 20261122,
+  },
+  panaderia: {
+    id: "30a00000-0000-4000-8000-000000000001",
+    businessName: "Panadería Central",
+    slug: "panaderia-central",
+    seededBy: "seed.ts",
+    users: { admin: "30d00001-0000-4000-8000-000000000001", collaborator: "30d00001-0000-4000-8000-000000000002" },
+    idSpace: "34",
+    rngSeed: 20261128,
+  },
+  quimica: {
+    id: "30a00000-0000-4000-8000-000000000002",
+    businessName: "Química GyJ",
+    slug: "quimica-gyj",
+    seededBy: "seed.ts",
+    users: { admin: "30d00002-0000-4000-8000-000000000001", collaborator: "30d00002-0000-4000-8000-000000000002" },
+    idSpace: "35",
+    rngSeed: 20261129,
+  },
 };
 const DAYS = 21;
 const MAX_PRODUCTS = 12;
-const RNG_SEED = 20261122;
 const CHUNK = 500;
 
 const prisma = new PrismaClient();
@@ -78,28 +111,33 @@ function chunks<T>(rows: T[]): T[][] {
   return out;
 }
 
-async function main() {
-  confirmDatabaseTarget();
-  const mode = process.env.SEED_VENTAS_MODO ?? "cargar";
-  if (mode !== "cargar" && mode !== "apagar") {
-    throw new Error('SEED_VENTAS_MODO debe ser "cargar" o "apagar".');
+/** Cuentas de SEED_VENTAS_CUENTAS, en el orden de ACCOUNTS. */
+function selectedAccounts(value: string | undefined): SalesAccount[] {
+  const raw = (value ?? "demo").trim();
+  const keys = raw === "todas" ? Object.keys(ACCOUNTS) : raw.split(",").map((key) => key.trim()).filter(Boolean);
+  const unknown = keys.filter((key) => !(key in ACCOUNTS));
+  if (keys.length === 0 || unknown.length > 0) {
+    throw new Error('SEED_VENTAS_CUENTAS debe ser "todas" o una lista de: ' + Object.keys(ACCOUNTS).join(", ") + ".");
   }
+  return Object.keys(ACCOUNTS).filter((key) => keys.includes(key)).map((key) => ACCOUNTS[key]!);
+}
 
+async function seedAccount(target: SalesAccount, mode: "cargar" | "apagar") {
   const counts = await prisma.$transaction(async (tx) => {
-    const account = await tx.account.findUnique({ where: { id: ACCOUNT.id } });
-    if (!account || account.slug !== ACCOUNT.slug || account.businessName !== ACCOUNT.businessName) {
-      throw new Error("No está la cuenta " + ACCOUNT.businessName + " del seed demo. Sembrá primero seed-demo.ts.");
+    const account = await tx.account.findUnique({ where: { id: target.id } });
+    if (!account || account.slug !== target.slug || account.businessName !== target.businessName) {
+      throw new Error("No está la cuenta " + target.businessName + ". Sembrá primero " + target.seededBy + ".");
     }
-    const accountId = ACCOUNT.id;
+    const accountId = target.id;
 
     if (mode === "cargar") {
       const users = await tx.user.findMany({
-        where: { accountId, id: { in: [USERS.admin, USERS.collaborator] } },
+        where: { accountId, id: { in: [target.users.admin, target.users.collaborator] } },
         select: { id: true },
       });
       const ids = new Set(users.map((user) => user.id));
-      if (!ids.has(USERS.admin)) {
-        throw new Error("Falta el administrador de la Demo. Sembrá primero seed-demo.ts.");
+      if (!ids.has(target.users.admin)) {
+        throw new Error("Falta el administrador de " + target.businessName + ". Sembrá primero " + target.seededBy + ".");
       }
 
       const rows = await tx.product.findMany({
@@ -118,13 +156,14 @@ async function main() {
 
       const { shifts, sales, items } = buildDemoSales({
         products,
-        users: { admin: USERS.admin, collaborator: ids.has(USERS.collaborator) ? USERS.collaborator : null },
+        users: { admin: target.users.admin, collaborator: ids.has(target.users.collaborator) ? target.users.collaborator : null },
         firstDay: firstDay(new Date()),
         days: DAYS,
-        rng: createRng(RNG_SEED),
+        rng: createRng(target.rngSeed),
+        idSpace: target.idSpace,
       });
 
-      // Reinicia el escenario: solo las ventas y los turnos de la cuenta Demo.
+      // Reinicia el escenario: solo las ventas y los turnos de esta cuenta.
       await tx.saleItem.deleteMany({ where: { sale: { accountId } } });
       await tx.sale.deleteMany({ where: { accountId } });
       await tx.cashShift.deleteMany({ where: { accountId } });
@@ -155,8 +194,21 @@ async function main() {
     ];
   }, { timeout: 60000 });
 
-  console.log("Seed de ventas (" + mode + ") completado para la cuenta " + ACCOUNT.businessName + ".");
+  console.log("Seed de ventas (" + mode + ") completado para la cuenta " + target.businessName + ".");
   console.table(counts);
+}
+
+async function main() {
+  confirmDatabaseTarget();
+  const mode = process.env.SEED_VENTAS_MODO ?? "cargar";
+  if (mode !== "cargar" && mode !== "apagar") {
+    throw new Error('SEED_VENTAS_MODO debe ser "cargar" o "apagar".');
+  }
+  // Valida la lista entera antes de tocar ninguna cuenta.
+  const accounts = selectedAccounts(process.env.SEED_VENTAS_CUENTAS);
+  for (const account of accounts) {
+    await seedAccount(account, mode);
+  }
 }
 
 main()

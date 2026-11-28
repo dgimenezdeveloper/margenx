@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Ventas API" tests="34" time="0.323">
+  <testsuite name="01 - GET /api/products (toma un producto con receta de la cuenta)" id="432142b9-622c-4911-a515-b918f4ccf910" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="Status 200 OK" time="0.024" classname="01GetApiProductsTomaUnProductoConRecetaDeLaCuenta"/>
+    <testcase name="La cuenta tiene un producto con receta y precio" time="0.024" classname="01GetApiProductsTomaUnProductoConRecetaDeLaCuenta"/>
+  </testsuite>
+  <testsuite name="02 - GET /api/sales sin token → 401" id="6e7d77a0-983f-47f6-ab87-0da73ba39e04" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401" time="0.003" classname="02GetApiSalesSinToken401"/>
+  </testsuite>
+  <testsuite name="03 - GET /api/sales (ADMIN): listado paginado de la cuenta" id="bb517a1e-8f33-4582-b086-90718e199fa1" timestamp="2026-11-28T12:04:28.683Z" tests="3" failures="0" errors="0" time="0.014">
+    <testcase name="Status 200 OK (si es 404, el módulo está apagado: ver README-Ventas.md)" time="0.014" classname="03GetApiSalesAdminListadoPaginadoDeLaCuenta"/>
+    <testcase name="Contrato { data, meta }" time="0.014" classname="03GetApiSalesAdminListadoPaginadoDeLaCuenta"/>
+    <testcase name="Cache-Control: private, no-store" time="0.014" classname="03GetApiSalesAdminListadoPaginadoDeLaCuenta"/>
+  </testsuite>
+  <testsuite name="04 - GET /api/sales (COLLABORATOR): solo sus ventas y sin costos" id="162fc0c6-5125-45c6-bca2-c64460a6c0bf" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200 OK" time="0.009" classname="04GetApiSalesCollaboratorSoloSusVentasYSinCostos"/>
+    <testcase name="Sin costos ni márgenes para el colaborador" time="0.009" classname="04GetApiSalesCollaboratorSoloSusVentasYSinCostos"/>
+  </testsuite>
+  <testsuite name="05 - GET /api/sales?date=24-11-2026 → 400" id="da8f67cc-9b57-486d-801e-a95c0e1f91d2" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status 400" time="0.007" classname="05GetApiSalesDate24112026400"/>
+    <testcase name="Mensaje del formato" time="0.007" classname="05GetApiSalesDate24112026400"/>
+  </testsuite>
+  <testsuite name="06 - GET /api/sales?date=2026-11-24 (día de Argentina)" id="844baf6d-b413-4f47-813b-5f8c20e424d6" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200 OK" time="0.009" classname="06GetApiSalesDate20261124DiaDeArgentina"/>
+  </testsuite>
+  <testsuite name="07 - GET /api/sales/:id inexistente → 404" id="9021f993-71fa-4b76-9fbe-32c163c7402e" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 404" time="0.008" classname="07GetApiSalesIdInexistente404"/>
+    <testcase name="Mensaje" time="0.008" classname="07GetApiSalesIdInexistente404"/>
+  </testsuite>
+  <testsuite name="08 - POST /api/sales sin productos → 400" id="2e7f1128-40d0-4704-a970-8bbc10327752" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.007">
+    <testcase name="Status 400" time="0.007" classname="08PostApiSalesSinProductos400"/>
+  </testsuite>
+  <testsuite name="09 - POST /api/sales con medio de pago inválido → 400" id="cfa00a33-2ef1-4ccf-8a29-59b04d051bc1" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status 400" time="0.007" classname="09PostApiSalesConMedioDePagoInvalido400"/>
+    <testcase name="Pide el medio de pago" time="0.007" classname="09PostApiSalesConMedioDePagoInvalido400"/>
+  </testsuite>
+  <testsuite name="10 - POST /api/cash-shifts/open con monto negativo → 400" id="3db3f4f8-eafc-40d5-b161-ee027694d1dc" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 400" time="0.006" classname="10PostApiCashShiftsOpenConMontoNegativo400"/>
+    <testcase name="Pide el monto inicial" time="0.006" classname="10PostApiCashShiftsOpenConMontoNegativo400"/>
+  </testsuite>
+  <testsuite name="11 - GET /api/cash-shifts/current (anota si quedó un turno abierto)" id="ad9f5048-b4c3-4026-b626-bfae0670d0d1" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200 OK" time="0.009" classname="11GetApiCashShiftsCurrentAnotaSiQuedoUnTurnoAbierto"/>
+    <testcase name="Contrato { shift }" time="0.009" classname="11GetApiCashShiftsCurrentAnotaSiQuedoUnTurnoAbierto"/>
+  </testsuite>
+  <testsuite name="12 - POST /api/cash-shifts/:id/close de un turno de antes (200 si había, 404 si no)" id="dd6e298f-3e79-4531-a026-93d997480199" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="Status 200 (cerró un turno que quedó abierto) o 404 (no había)" time="0.008" classname="12PostApiCashShiftsIdCloseDeUnTurnoDeAntes200SiHabia404SiNo"/>
+  </testsuite>
+  <testsuite name="13 - POST /api/sales sin turno abierto → 409" id="cef479b8-e906-43d2-8322-bb56049f96d9" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 409" time="0.008" classname="13PostApiSalesSinTurnoAbierto409"/>
+    <testcase name="Mensaje del turno" time="0.008" classname="13PostApiSalesSinTurnoAbierto409"/>
+  </testsuite>
+  <testsuite name="14 - POST /api/cash-shifts/open (COLLABORATOR) con $10.000 → 201" id="310bdeb4-2050-4693-b6fa-73b79afd4379" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Status 201 Created" time="0.012" classname="14PostApiCashShiftsOpenCollaboratorCon10000201"/>
+    <testcase name="Turno abierto con el monto inicial" time="0.012" classname="14PostApiCashShiftsOpenCollaboratorCon10000201"/>
+  </testsuite>
+  <testsuite name="15 - POST /api/cash-shifts/open con un turno abierto → 409" id="870c094b-89c1-465e-835a-2ad552a71153" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 409" time="0.006" classname="15PostApiCashShiftsOpenConUnTurnoAbierto409"/>
+    <testcase name="Un turno por vez" time="0.006" classname="15PostApiCashShiftsOpenConUnTurnoAbierto409"/>
+  </testsuite>
+  <testsuite name="16 - POST /api/sales (COLLABORATOR): 2 unidades en efectivo → 201, sin costos" id="87709266-fd95-4f54-95b2-e1deaa6d9d7e" timestamp="2026-11-28T12:04:28.683Z" tests="3" failures="0" errors="0" time="0.019">
+    <testcase name="Status 201 Created" time="0.019" classname="16PostApiSalesCollaborator2UnidadesEnEfectivo201SinCostos"/>
+    <testcase name="Ticket con número, comercio, ítems y total" time="0.019" classname="16PostApiSalesCollaborator2UnidadesEnEfectivo201SinCostos"/>
+    <testcase name="Sin costos ni márgenes para el colaborador" time="0.019" classname="16PostApiSalesCollaborator2UnidadesEnEfectivo201SinCostos"/>
+  </testsuite>
+  <testsuite name="17 - GET /api/sales/:id (ADMIN): el ticket con costo y margen congelados" id="bebbd914-2ea7-4011-9e77-6075acc746e4" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 200 OK" time="0.008" classname="17GetApiSalesIdAdminElTicketConCostoYMargenCongelados"/>
+    <testcase name="El ADMIN recibe costo y margen de cada renglón" time="0.008" classname="17GetApiSalesIdAdminElTicketConCostoYMargenCongelados"/>
+  </testsuite>
+  <testsuite name="18 - GET /api/sales?cashShiftId= (ventas del turno)" id="73211392-c52a-4cc3-813b-52deae7112d1" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 200 OK" time="0.008" classname="18GetApiSalesCashShiftIdVentasDelTurno"/>
+    <testcase name="Incluye la venta del turno" time="0.008" classname="18GetApiSalesCashShiftIdVentasDelTurno"/>
+  </testsuite>
+  <testsuite name="19 - POST /api/sales/:id/void sin motivo → 400" id="f75e78ac-bafd-4f12-9765-89f23c92ef14" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="Status 400" time="0.006" classname="19PostApiSalesIdVoidSinMotivo400"/>
+  </testsuite>
+  <testsuite name="20 - POST /api/sales/:id/void (COLLABORATOR, su venta del turno abierto) → 200" id="c71141d1-0683-4030-8f0e-9c44f0b70be0" timestamp="2026-11-28T12:04:28.683Z" tests="3" failures="0" errors="0" time="0.015">
+    <testcase name="Status 200 OK" time="0.015" classname="20PostApiSalesIdVoidCollaboratorSuVentaDelTurnoAbierto200"/>
+    <testcase name="Queda anulada con el motivo, sin borrarse" time="0.015" classname="20PostApiSalesIdVoidCollaboratorSuVentaDelTurnoAbierto200"/>
+    <testcase name="Sin costos ni márgenes para el colaborador" time="0.015" classname="20PostApiSalesIdVoidCollaboratorSuVentaDelTurnoAbierto200"/>
+  </testsuite>
+  <testsuite name="21 - POST /api/sales/:id/void de una venta ya anulada → 409" id="2ae20c26-0cec-45e2-95c8-01bc7cd1412a" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.007">
+    <testcase name="Status 409" time="0.007" classname="21PostApiSalesIdVoidDeUnaVentaYaAnulada409"/>
+  </testsuite>
+  <testsuite name="22 - POST /api/sales (COLLABORATOR): 1 unidad en efectivo → 201" id="0ada6323-50d1-4144-b950-246177179582" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.016">
+    <testcase name="Status 201 Created" time="0.016" classname="22PostApiSalesCollaborator1UnidadEnEfectivo201"/>
+  </testsuite>
+  <testsuite name="23 - GET /api/cash-shifts/current (COLLABORATOR): lo esperado sin la anulada" id="e28cadf3-d928-4f11-bc52-e9d9af749588" timestamp="2026-11-28T12:04:28.683Z" tests="3" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200 OK" time="0.009" classname="23GetApiCashShiftsCurrentCollaboratorLoEsperadoSinLaAnulada"/>
+    <testcase name="1 venta, 1 anulada y el efectivo esperado = inicial + la venta válida" time="0.009" classname="23GetApiCashShiftsCurrentCollaboratorLoEsperadoSinLaAnulada"/>
+    <testcase name="Sin costos ni márgenes" time="0.009" classname="23GetApiCashShiftsCurrentCollaboratorLoEsperadoSinLaAnulada"/>
+  </testsuite>
+  <testsuite name="24 - POST /api/cash-shifts/:id/close sin lo contado de los tres medios → 400" id="9c3d7867-8a80-480a-bb65-d5f04d0d8a84" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="Status 400" time="0.005" classname="24PostApiCashShiftsIdCloseSinLoContadoDeLosTresMedios400"/>
+  </testsuite>
+  <testsuite name="25 - POST /api/cash-shifts/:id/close (COLLABORATOR) contando $500 menos → diferencia −500" id="e756399e-8db2-425f-973e-2ed64858a672" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Status 200 OK" time="0.015" classname="25PostApiCashShiftsIdCloseCollaboratorContando500MenosDiferencia500"/>
+    <testcase name="Arqueo con diferencia: −500 en efectivo y en el total" time="0.015" classname="25PostApiCashShiftsIdCloseCollaboratorContando500MenosDiferencia500"/>
+  </testsuite>
+  <testsuite name="26 - POST /api/cash-shifts/:id/close de un turno cerrado → 409" id="7487a149-22f6-4109-b1e7-6196826f5db7" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="Status 409" time="0.008" classname="26PostApiCashShiftsIdCloseDeUnTurnoCerrado409"/>
+  </testsuite>
+  <testsuite name="27 - POST /api/sales (venta con el turno cerrado) → 409" id="ec23744a-c7e0-4409-a3ab-05c1493b26ac" timestamp="2026-11-28T12:04:28.683Z" tests="1" failures="0" errors="0" time="0.008">
+    <testcase name="Status 409" time="0.008" classname="27PostApiSalesVentaConElTurnoCerrado409"/>
+  </testsuite>
+  <testsuite name="28 - POST /api/sales/:id/void (ADMIN) de una venta válida con el turno cerrado → 403" id="19081c37-6ccb-4c77-a447-d39d494ada51" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 403" time="0.008" classname="28PostApiSalesIdVoidAdminDeUnaVentaValidaConElTurnoCerrado403"/>
+    <testcase name="El arqueo cerrado no cambia" time="0.008" classname="28PostApiSalesIdVoidAdminDeUnaVentaValidaConElTurnoCerrado403"/>
+  </testsuite>
+  <testsuite name="29 - GET /api/cash-shifts (ADMIN): historial con el turno cerrado" id="09e5936a-ad54-477c-8d01-5148cd320474" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Status 200 OK" time="0.012" classname="29GetApiCashShiftsAdminHistorialConElTurnoCerrado"/>
+    <testcase name="Contrato { data, meta } con el turno" time="0.012" classname="29GetApiCashShiftsAdminHistorialConElTurnoCerrado"/>
+  </testsuite>
+  <testsuite name="30 - GET /api/cash-shifts/:id: resumen imprimible con el comercio" id="40acf58a-9108-4b69-904c-717535410e02" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status 200 OK" time="0.010" classname="30GetApiCashShiftsIdResumenImprimibleConElComercio"/>
+    <testcase name="Cerrado, con el nombre del comercio y el arqueo guardado" time="0.010" classname="30GetApiCashShiftsIdResumenImprimibleConElComercio"/>
+  </testsuite>
+  <testsuite name="31 - GET /api/cash-shifts/:id inexistente → 404" id="ea5bbfcb-1654-45aa-a6ab-ae793e9dca67" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 404" time="0.008" classname="31GetApiCashShiftsIdInexistente404"/>
+    <testcase name="Mensaje" time="0.008" classname="31GetApiCashShiftsIdInexistente404"/>
+  </testsuite>
+  <testsuite name="32 - GET /api/sales/summary (ADMIN): ganancia real de la semana, sin las anuladas" id="e9e6e7e2-1b61-4ec5-bf0e-ced612e41fcb" timestamp="2026-11-28T12:04:28.683Z" tests="5" failures="0" errors="0" time="0.013">
+    <testcase name="Status 200 OK" time="0.013" classname="32GetApiSalesSummaryAdminGananciaRealDeLaSemanaSinLasAnuladas"/>
+    <testcase name="Contrato del resumen" time="0.013" classname="32GetApiSalesSummaryAdminGananciaRealDeLaSemanaSinLasAnuladas"/>
+    <testcase name="Ganancia = ventas − costo, con dos decimales" time="0.013" classname="32GetApiSalesSummaryAdminGananciaRealDeLaSemanaSinLasAnuladas"/>
+    <testcase name="Incluye la venta válida de la corrida y no la anulada" time="0.013" classname="32GetApiSalesSummaryAdminGananciaRealDeLaSemanaSinLasAnuladas"/>
+    <testcase name="Cache-Control: private, no-store" time="0.013" classname="32GetApiSalesSummaryAdminGananciaRealDeLaSemanaSinLasAnuladas"/>
+  </testsuite>
+  <testsuite name="33 - GET /api/sales/summary?period=year → 400" id="347763b1-d2ab-4d5b-9e48-a4cfd3ad1030" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 400" time="0.006" classname="33GetApiSalesSummaryPeriodYear400"/>
+    <testcase name="Pide un período válido" time="0.006" classname="33GetApiSalesSummaryPeriodYear400"/>
+  </testsuite>
+  <testsuite name="34 - GET /api/sales/summary (COLLABORATOR) → 403, sin datos financieros" id="cc0805c1-96d1-4872-9cf5-2781c21607c4" timestamp="2026-11-28T12:04:28.683Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 403" time="0.005" classname="34GetApiSalesSummaryCollaborator403SinDatosFinancieros"/>
+    <testcase name="Sin montos en la respuesta" time="0.005" classname="34GetApiSalesSummaryCollaborator403SinDatosFinancieros"/>
+  </testsuite>
+</testsuites>

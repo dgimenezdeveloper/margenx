@@ -36,8 +36,8 @@ const clerkClient = createClerkClient({ secretKey: getClerkSecretKey() });
 const USERS: Record<string, string> = {
   'panaderia-admin': 'user_3LHkU9OL8FBdKxkZOsI0CvoVJ1j',
   'panaderia-colab': 'user_3LHkX5fpp3AcI7HvYn42PBV1xwP',
-  'quimica-admin': 'user_3J3QxljX607yJ96D5uYViLqZYvD',
-  'quimica-colab': 'user_3J3R65zdLKecDm1vFiUZhOvgWq7',
+  'quimica-admin': 'user_3Mjbct7vt0kk19TQ33j6lgkUwvZ',
+  'quimica-colab': 'user_3Mjbt471go1KJUWu7AYPbHRVMdY',
 };
 
 async function main(): Promise<void> {
