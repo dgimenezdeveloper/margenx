@@ -74,6 +74,8 @@ export interface DemoSalesInput {
   firstDay: Date;
   days: number;
   rng: () => number;
+  /** Rango de IDs de la cuenta (por defecto "33", la Demo), para que dos cuentas no compartan IDs. */
+  idSpace?: SalesIdSpace;
 }
 
 /** Generador pseudoaleatorio con semilla (mulberry32): mismos datos en cada corrida. */
@@ -88,11 +90,14 @@ export function createRng(seed: number): () => number {
   };
 }
 
-const ID_PREFIX = { shift: "33a", sale: "33b", item: "33c" } as const;
+const ID_SUFFIX = { shift: "a", sale: "b", item: "c" } as const;
 
-/** IDs fijos con prefijo 33 (QA usa 30, la Demo 31 y el volumen 32). */
-export function demoId(kind: keyof typeof ID_PREFIX, n: number): string {
-  return `${ID_PREFIX[kind]}00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+/** Rangos de las ventas sembradas: 33 la Demo, 34 Panadería Central y 35 Química GyJ. */
+export type SalesIdSpace = "33" | "34" | "35";
+
+/** IDs fijos con prefijo 33, 34 o 35 (QA usa 30, la Demo 31 y el volumen 32). */
+export function demoId(kind: keyof typeof ID_SUFFIX, n: number, space: SalesIdSpace = "33"): string {
+  return `${space}${ID_SUFFIX[kind]}00000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 }
 
 // Turnos en hora de Argentina (UTC−3): mañana de 7 a 14 y tarde de 14 a 21.
@@ -124,9 +129,9 @@ function quantity(rng: () => number): number {
   return 4;
 }
 
-export function buildDemoSales({ products, users, firstDay, days, rng }: DemoSalesInput) {
+export function buildDemoSales({ products, users, firstDay, days, rng, idSpace = "33" }: DemoSalesInput) {
   if (products.length === 0) {
-    throw new Error("La cuenta Demo no tiene productos con receta y precio para vender.");
+    throw new Error("La cuenta no tiene productos con receta y precio para vender.");
   }
 
   const shifts: DemoShift[] = [];
@@ -140,7 +145,7 @@ export function buildDemoSales({ products, users, firstDay, days, rng }: DemoSal
 
     windows.forEach((window, windowIndex) => {
       const cashier = windowIndex === 1 && users.collaborator ? users.collaborator : users.admin;
-      const shiftId = demoId("shift", shifts.length + 1);
+      const shiftId = demoId("shift", shifts.length + 1, idSpace);
       const openedAt = new Date(dayStart + window.startUtcHour * HOUR);
       const closedAt = new Date(dayStart + window.endUtcHour * HOUR);
       const salesInShift = 10 + Math.floor(rng() * 15);
@@ -149,7 +154,7 @@ export function buildDemoSales({ products, users, firstDay, days, rng }: DemoSal
       const totals: Record<PaymentMethodName, Decimal> = { CASH: D(0), TRANSFER: D(0), MERCADO_PAGO: D(0) };
 
       for (let s = 0; s < salesInShift; s++) {
-        const saleId = demoId("sale", sales.length + 1);
+        const saleId = demoId("sale", sales.length + 1, idSpace);
         const soldAt = new Date(Math.round(openedAt.getTime() + slot * (s + 1)));
         const method = paymentMethod(rng);
 
@@ -164,7 +169,7 @@ export function buildDemoSales({ products, users, firstDay, days, rng }: DemoSal
           const unitCost = money(D(product.cost));
           const lineTotal = money(unitPrice.mul(qty));
           items.push({
-            id: demoId("item", items.length + 1),
+            id: demoId("item", items.length + 1, idSpace),
             saleId,
             productId: product.id,
             productName: product.name,

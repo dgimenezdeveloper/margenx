@@ -12,14 +12,17 @@
 #                    en la cuenta Demo para pruebas de carga y usabilidad (solo dev)
 #   volumen-limpiar  borra lo que cargó "volumen" y deja la Demo como estaba (solo dev)
 #   ventas           backend/prisma/seed-ventas-demo.ts: 21 días de ventas y turnos de caja
-#                    en la Demo y prende su módulo de ventas (ADR-010); reinicia las ventas
-#                    de la Demo. Requiere la Demo ya sembrada
-#   ventas-apagar    apaga el módulo de ventas de la Demo sin borrar nada
+#                    y el módulo de ventas prendido (ADR-010) en las cuentas de
+#                    SEED_VENTAS_CUENTAS (por defecto, solo la Demo); reinicia sus ventas.
+#                    Requiere esas cuentas ya sembradas
+#   ventas-apagar    apaga el módulo de ventas de esas cuentas sin borrar nada
 #
 # Variables:
 #   SSH_HOST                  alias de ~/.ssh/config hacia la VPS (por defecto vps-donweb)
 #   SEED_DEMO_ADMIN_AUTH_ID   user_id de Clerk del administrador Demo  } solo prod: obligatorias
 #   SEED_DEMO_COLAB_AUTH_ID   user_id de Clerk del colaborador Demo    } para "demo" y "todo"; en dev se ignoran
+#   SEED_VENTAS_CUENTAS       para "ventas" y "ventas-apagar": "demo" (por defecto), "todas", o una
+#                             lista separada por comas de demo, panaderia y quimica
 #   SEED_BACKUP_DIR           carpeta del respaldo previo en la VPS (por defecto /opt/margenx-infra/backups/manual);
 #                             útil si el usuario de SSH no puede escribir ahí
 #
@@ -60,6 +63,11 @@ VOLUMEN_MODO="cargar"
 [[ "$QUE" == "volumen-limpiar" ]] && VOLUMEN_MODO="limpiar"
 VENTAS_MODO="cargar"
 [[ "$QUE" == "ventas-apagar" ]] && VENTAS_MODO="apagar"
+VENTAS_CUENTAS="${SEED_VENTAS_CUENTAS:-demo}"
+if [[ ! "$VENTAS_CUENTAS" =~ ^(todas|(demo|panaderia|quimica)(,(demo|panaderia|quimica))*)$ ]]; then
+  echo "SEED_VENTAS_CUENTAS debe ser \"todas\" o una lista de demo, panaderia y quimica separada por comas. No se hizo nada." >&2
+  exit 1
+fi
 # El volumen es de prueba: nunca se carga en producción.
 if [[ "$ENTORNO" == "prod" && "$QUE" == volumen* ]]; then
   echo "El seed de volumen es solo para dev. No se hizo nada." >&2
@@ -152,7 +160,7 @@ for SEED in "${SEEDS[@]}"; do
   REMOTE_CMD="set -eu; IMAGE=\$(docker inspect -f '{{.Image}}' $BACKEND);"
   REMOTE_CMD+=" DATABASE_URL=\$(docker exec $BACKEND printenv DATABASE_URL); export DATABASE_URL;"
   REMOTE_CMD+=" docker run --rm -i --network $NETWORK -e DATABASE_URL -e NODE_PATH=/app/node_modules"
-  REMOTE_CMD+=" -e SEED_CONFIRM_TARGET=$TARGET -e SEED_DEMO_CONFIRM=$TARGET -e SEED_VOLUMEN_CONFIRM=$TARGET -e SEED_VOLUMEN_MODO=$VOLUMEN_MODO -e SEED_VENTAS_MODO=$VENTAS_MODO -e ALLOW_PRODUCTION_SEED=true"
+  REMOTE_CMD+=" -e SEED_CONFIRM_TARGET=$TARGET -e SEED_DEMO_CONFIRM=$TARGET -e SEED_VOLUMEN_CONFIRM=$TARGET -e SEED_VOLUMEN_MODO=$VOLUMEN_MODO -e SEED_VENTAS_MODO=$VENTAS_MODO -e SEED_VENTAS_CUENTAS=$VENTAS_CUENTAS -e ALLOW_PRODUCTION_SEED=true"
   REMOTE_CMD+=" -e SEED_DEMO_ADMIN_AUTH_ID=$ADMIN_ID -e SEED_DEMO_COLAB_AUTH_ID=$COLAB_ID"
   REMOTE_CMD+=" --entrypoint sh \"\$IMAGE\" -c 'mkdir -p /tmp/seed && tar xz -C /tmp/seed && node /tmp/seed/prisma/$SEED.js'"
   # El código compilado viaja por la entrada estándar; el comando, como argumento de sh.
