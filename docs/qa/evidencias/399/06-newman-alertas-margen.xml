@@ -1,30 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="MargenX - Alertas de margen (Insumos)" tests="6" time="0.093">
-  <testsuite name="00 - Guarda el insumo como estaba antes de la corrida" id="6787b155-6a39-4215-8528-9e7f68aab1bb" timestamp="2026-11-28T11:28:19.044Z" tests="2" failures="0" errors="0" time="0.024">
-    <testcase name="Status 200" time="0.024" classname="00GuardaElInsumoComoEstabaAntesDeLaCorrida"/>
-    <testcase name="El costo de partida no es el 9500 que fija 01: así 01 y 04 son cambios reales" time="0.024" classname="00GuardaElInsumoComoEstabaAntesDeLaCorrida"/>
+<testsuites name="MargenX - Alertas de margen (Insumos)" tests="6" time="0.099">
+  <testsuite name="00 - Guarda el insumo como estaba antes de la corrida" id="19c942f0-0708-4716-95b1-1c9586010478" timestamp="2026-11-28T12:04:05.515Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="Status 200" time="0.025" classname="00GuardaElInsumoComoEstabaAntesDeLaCorrida"/>
+    <testcase name="El costo de partida no es el 9500 que fija 01: así 01 y 04 son cambios reales" time="0.025" classname="00GuardaElInsumoComoEstabaAntesDeLaCorrida"/>
   </testsuite>
-  <testsuite name="01 - Cambio real: affectedProductsCount total + criticalProducts subset" id="a79c8b88-4fa9-488d-9918-7df99e8cdf2b" timestamp="2026-11-28T11:28:19.044Z" tests="4" failures="0" errors="0" time="0.029">
-    <testcase name="Status 200" time="0.029" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
-    <testcase name="El payload expone affectedProductsCount total" time="0.029" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
-    <testcase name="criticalProducts contiene solo los críticos" time="0.029" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
-    <testcase name="La respuesta tiene la forma que consume el frontend" time="0.029" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
+  <testsuite name="01 - Cambio real: affectedProductsCount total + criticalProducts subset" id="f5961cf8-48b1-4b81-9b74-44cb3057baaa" timestamp="2026-11-28T12:04:05.515Z" tests="4" failures="0" errors="0" time="0.034">
+    <testcase name="Status 200" time="0.034" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
+    <testcase name="El payload expone affectedProductsCount total" time="0.034" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
+    <testcase name="criticalProducts contiene solo los críticos" time="0.034" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
+    <testcase name="La respuesta tiene la forma que consume el frontend" time="0.034" classname="01CambioRealAffectedProductsCountTotalCriticalProductsSubset"/>
   </testsuite>
-  <testsuite name="02 - Sin cambio real: affectedProductsCount = 0 y criticalProducts = []" id="95096581-e05f-482b-a70b-6d93b73c4202" timestamp="2026-11-28T11:28:19.044Z" tests="2" failures="0" errors="0" time="0.008">
+  <testsuite name="02 - Sin cambio real: affectedProductsCount = 0 y criticalProducts = []" id="ceb54ae5-6298-4d1e-aebe-1231c213c1f8" timestamp="2026-11-28T12:04:05.515Z" tests="2" failures="0" errors="0" time="0.008">
     <testcase name="Status 200" time="0.008" classname="02SinCambioRealAffectedProductsCount0YCriticalProducts"/>
     <testcase name="No hubo cambio real" time="0.008" classname="02SinCambioRealAffectedProductsCount0YCriticalProducts"/>
   </testsuite>
-  <testsuite name="03 - Colaborador: 403 Forbidden" id="7a25abb8-89c2-44d5-8442-3121918b8e3d" timestamp="2026-11-28T11:28:19.044Z" tests="2" failures="0" errors="0" time="0.004">
-    <testcase name="Status 403" time="0.004" classname="03Colaborador403Forbidden"/>
-    <testcase name="Se bloquea la mutación por RBAC" time="0.004" classname="03Colaborador403Forbidden"/>
+  <testsuite name="03 - Colaborador: 403 Forbidden" id="236593f3-03ba-41f3-8e02-2ec79f6850cb" timestamp="2026-11-28T12:04:05.515Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status 403" time="0.006" classname="03Colaborador403Forbidden"/>
+    <testcase name="Se bloquea la mutación por RBAC" time="0.006" classname="03Colaborador403Forbidden"/>
   </testsuite>
-  <testsuite name="04 - Alert dispatch: payload enviado por n8n usa el total real y la lista crítica" id="1bcb36fa-0ce8-4f0a-ade3-f5664aaf1e05" timestamp="2026-11-28T11:28:19.044Z" tests="4" failures="0" errors="0" time="0.021">
-    <testcase name="Status 200" time="0.021" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
-    <testcase name="El total real queda en affectedProductsCount" time="0.021" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
-    <testcase name="La lista crítica es un subconjunto del total" time="0.021" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
-    <testcase name="La respuesta sigue el contrato esperado por el frontend" time="0.021" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
+  <testsuite name="04 - Alert dispatch: payload enviado por n8n usa el total real y la lista crítica" id="265b67ed-6ca3-4698-b182-9ce78f6cbf94" timestamp="2026-11-28T12:04:05.515Z" tests="4" failures="0" errors="0" time="0.019">
+    <testcase name="Status 200" time="0.019" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
+    <testcase name="El total real queda en affectedProductsCount" time="0.019" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
+    <testcase name="La lista crítica es un subconjunto del total" time="0.019" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
+    <testcase name="La respuesta sigue el contrato esperado por el frontend" time="0.019" classname="04AlertDispatchPayloadEnviadoPorN8NUsaElTotalRealYLaListaCritica"/>
   </testsuite>
-  <testsuite name="05 - El insumo quedó como estaba antes de la corrida" id="358c5fb0-9c2d-4f4c-95af-7c3c81441b47" timestamp="2026-11-28T11:28:19.044Z" tests="4" failures="0" errors="0" time="0.007">
+  <testsuite name="05 - El insumo quedó como estaba antes de la corrida" id="04547a32-f416-40e4-94cd-f7ad75f543f3" timestamp="2026-11-28T12:04:05.515Z" tests="4" failures="0" errors="0" time="0.007">
     <testcase name="Status 200" time="0.007" classname="05ElInsumoQuedoComoEstabaAntesDeLaCorrida"/>
     <testcase name="El costo vuelve al de antes de la corrida" time="0.007" classname="05ElInsumoQuedoComoEstabaAntesDeLaCorrida"/>
     <testcase name="El nombre y la unidad no cambian" time="0.007" classname="05ElInsumoQuedoComoEstabaAntesDeLaCorrida"/>

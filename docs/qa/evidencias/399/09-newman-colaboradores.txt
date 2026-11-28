@@ -1,5 +1,5 @@
 # Issue #399 — MargenX - Colaboradores API
-# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
 # Comando, desde backend/tests/postman (generado por run-regresion.sh):
 #   ./run-tests-colaboradores.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 09-newman-colaboradores.xml
 # Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
@@ -10,7 +10,7 @@ MargenX - Colaboradores API
 
 ❏ 01 - Preparación
 ↳ GET /api/auth/me - guarda el id del ADMIN
-  GET http://localhost:3000/api/auth/me [200 OK, 1.25kB, 24ms]
+  GET http://localhost:3000/api/auth/me [200 OK, 1.25kB, 26ms]
   ✓  status 200
   ✓  el token es de un ADMIN
   ✓  informa los módulos de la cuenta (ADR-010)
@@ -23,7 +23,7 @@ MargenX - Colaboradores API
   ✓  rol admin requerido
 
 ↳ GET /api/auth/invitations - colaborador recibe 403
-  GET http://localhost:3000/api/auth/invitations [403 Forbidden, 965B, 5ms]
+  GET http://localhost:3000/api/auth/invitations [403 Forbidden, 965B, 6ms]
   ✓  status 403
   ✓  rol admin requerido
 
@@ -33,12 +33,12 @@ MargenX - Colaboradores API
   ✓  rol admin requerido
 
 ↳ GET /api/auth/users - colaborador recibe 403
-  GET http://localhost:3000/api/auth/users [403 Forbidden, 965B, 5ms]
+  GET http://localhost:3000/api/auth/users [403 Forbidden, 965B, 6ms]
   ✓  status 403
   ✓  rol admin requerido
 
 ↳ DELETE /api/auth/users/:id - colaborador recibe 403
-  DELETE http://localhost:3000/api/auth/users/30d00001-0000-4000-8000-000000000001 [403 Forbidden, 965B, 6ms]
+  DELETE http://localhost:3000/api/auth/users/30d00001-0000-4000-8000-000000000001 [403 Forbidden, 965B, 7ms]
   ✓  status 403
   ✓  rol admin requerido
 
@@ -53,7 +53,7 @@ MargenX - Colaboradores API
   ✓  status 400
 
 ↳ POST /api/auth/invitations - el cliente no puede elegir el rol (400)
-  POST http://localhost:3000/api/auth/invitations [400 Bad Request, 968B, 5ms]
+  POST http://localhost:3000/api/auth/invitations [400 Bad Request, 968B, 6ms]
   ✓  status 400
 
 ↳ GET /api/auth/users - lista los usuarios de la cuenta
@@ -64,13 +64,13 @@ MargenX - Colaboradores API
   ✓  cada usuario trae email, rol y fecha
 
 ↳ GET /api/auth/invitations - lista las pendientes de la cuenta
-  GET http://localhost:3000/api/auth/invitations [200 OK, 2.48kB, 317ms]
+  GET http://localhost:3000/api/auth/invitations [200 OK, 2.48kB, 306ms]
   ✓  status 200
   ✓  devuelve un arreglo
   ✓  cada invitación trae id, email, createdAt y url (texto o null)
 
 ↳ DELETE /api/auth/invitations/:id - inexistente da 404
-  DELETE http://localhost:3000/api/auth/invitations/inv_inexistente_qa [404 Not Found, 975B, 234ms]
+  DELETE http://localhost:3000/api/auth/invitations/inv_inexistente_qa [404 Not Found, 975B, 269ms]
   ✓  status 404
   ✓  mensaje
 
@@ -86,12 +86,12 @@ MargenX - Colaboradores API
 
 ❏ 04 - Módulo de ventas apagado (ADR-010)
 ↳ GET /api/sales - ADMIN de una cuenta sin el módulo (404)
-  GET http://localhost:3000/api/sales [404 Not Found, 948B, 5ms]
+  GET http://localhost:3000/api/sales [404 Not Found, 948B, 6ms]
   ✓  status 404: el módulo de ventas está apagado para la cuenta
   ✓  mensaje de recurso inexistente
 
 ↳ GET /api/cash-shifts/current - COLLABORATOR de una cuenta sin el módulo (404)
-  GET http://localhost:3000/api/cash-shifts/current [404 Not Found, 948B, 5ms]
+  GET http://localhost:3000/api/cash-shifts/current [404 Not Found, 948B, 6ms]
   ✓  status 404: el módulo de ventas está apagado para la cuenta
   ✓  mensaje de recurso inexistente
 
@@ -108,9 +108,9 @@ MargenX - Colaboradores API
 ├─────────────────────────┼───────────────────┼──────────────────┤
 │              assertions │                35 │                0 │
 ├─────────────────────────┴───────────────────┴──────────────────┤
-│ total run duration: 892ms                                      │
+│ total run duration: 926ms                                      │
 ├────────────────────────────────────────────────────────────────┤
 │ total data received: 2.84kB (approx)                           │
 ├────────────────────────────────────────────────────────────────┤
-│ average response time: 40ms [min: 4ms, max: 317ms, s.d.: 90ms] │
+│ average response time: 42ms [min: 4ms, max: 306ms, s.d.: 93ms] │
 └────────────────────────────────────────────────────────────────┘

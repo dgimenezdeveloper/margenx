@@ -1,14 +1,16 @@
-# Issue #399 — Productos API, sin la Cuenta B (Química GyJ no existe en Clerk de QA)
-# Fecha: 28/11/2026 11:29. Commit: f152b45. newman 6.2.1, Node v22.23.5.
-# Comando, desde backend/tests/postman: ./run-tests-productos.sh <token de panaderia-admin> sin-cuenta-b --color off --reporters cli,junit --reporter-junit-export 02-newman-productos-sin-cuenta-b.xml
-# Token B inválido a propósito: la carpeta de aislamiento (Cuenta B) da 401. Tokens reemplazados por [TOKEN].
+# Issue #399 — MargenX - Productos API
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-productos.sh <token de panaderia-admin> <token de quimica-admin> --color off --reporters cli,junit --reporter-junit-export 02-newman-productos.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
 newman
 
 MargenX - Productos API
 
 ❏ 01 - Alta y Validaciones (Cuenta A - Panadería Central)
 ↳ POST Crear producto válido, sin receta (201)
-  POST http://localhost:3000/api/products [201 Created, 1.2kB, 38ms]
+  POST http://localhost:3000/api/products [201 Created, 1.2kB, 41ms]
   ✓  Status code es 201 Created
   ✓  El body respeta el schema de Product
   ✓  El producto creado pertenece a la Cuenta A
@@ -56,7 +58,7 @@ MargenX - Productos API
   ✓  Encuentra Cañoncitos buscando "canoncitos" sin ñ
 
 ↳ GET Buscar producto inexistente devuelve vacío (200)
-  GET http://localhost:3000/api/products?search=producto_inexistente_xyz [200 OK, 986B, 7ms]
+  GET http://localhost:3000/api/products?search=producto_inexistente_xyz [200 OK, 986B, 8ms]
   ✓  Status code es 200 OK
   ✓  data está vacío y total es 0
 
@@ -67,25 +69,27 @@ MargenX - Productos API
 
 ❏ 02 - Aislamiento Multiempresa (Cuenta B - Química GyJ contra datos de Cuenta A)
 ↳ GET Listar productos como Cuenta B (no debe incluir productos de Cuenta A)
-  GET http://localhost:3000/api/products [401 Unauthorized, 942B, 2ms]
-  1. Status code es 200 OK
+  GET http://localhost:3000/api/products [200 OK, 11.95kB, 7ms]
+  ✓  Status code es 200 OK
+  ✓  El producto de la Cuenta A no aparece en el listado de la Cuenta B
+  ✓  Ningún producto listado pertenece a la Cuenta A
 
 ❏ 03 - Limpieza (deja el catálogo como estaba)
 ↳ DELETE Borrar el producto creado (200)
-  DELETE http://localhost:3000/api/products/adb6edc4-a369-4e60-84f7-7bbb1729d454 [200 OK, 923B, 16ms]
+  DELETE http://localhost:3000/api/products/1b3d5507-e9e1-4803-a32e-cc0dbc768dc7 [200 OK, 923B, 16ms]
   ✓  Status code es 200 OK
   ✓  Se borró "Producto QA"
 
 ↳ DELETE Borrar el producto a $0 (200)
-  DELETE http://localhost:3000/api/products/3c4911c0-5753-48c4-8ca0-aaca5d3c4785 [200 OK, 923B, 8ms]
+  DELETE http://localhost:3000/api/products/083f81bd-039e-4a84-8f4b-c8523f87a669 [200 OK, 923B, 8ms]
   ✓  Status code es 200 OK
   ✓  Se borró "Producto Precio Cero"
 
 ↳ GET Los productos de la corrida ya no existen (404)
-  GET http://localhost:3000/api/products/adb6edc4-a369-4e60-84f7-7bbb1729d454 [404 Not Found, 949B, 6ms]
+  GET http://localhost:3000/api/products/1b3d5507-e9e1-4803-a32e-cc0dbc768dc7 [404 Not Found, 949B, 6ms]
   ✓  La corrida guardó los ids de los dos productos que creó
   ✓  "Producto QA" de la corrida ya no existe (404)
-  GET http://localhost:3000/api/products/3c4911c0-5753-48c4-8ca0-aaca5d3c4785 [404 Not Found, 949B, 5ms]
+  GET http://localhost:3000/api/products/083f81bd-039e-4a84-8f4b-c8523f87a669 [404 Not Found, 949B, 6ms]
   ✓  "Producto Precio Cero" de la corrida ya no existe (404)
 
 ┌─────────────────────────┬─────────────────┬─────────────────┐
@@ -99,19 +103,11 @@ MargenX - Productos API
 ├─────────────────────────┼─────────────────┼─────────────────┤
 │      prerequest-scripts │               1 │               0 │
 ├─────────────────────────┼─────────────────┼─────────────────┤
-│              assertions │              36 │               1 │
+│              assertions │              38 │               0 │
 ├─────────────────────────┴─────────────────┴─────────────────┤
-│ total run duration: 426ms                                   │
+│ total run duration: 423ms                                   │
 ├─────────────────────────────────────────────────────────────┤
-│ total data received: 17.61kB (approx)                       │
+│ total data received: 28.63kB (approx)                       │
 ├─────────────────────────────────────────────────────────────┤
-│ average response time: 9ms [min: 2ms, max: 38ms, s.d.: 8ms] │
+│ average response time: 9ms [min: 3ms, max: 41ms, s.d.: 8ms] │
 └─────────────────────────────────────────────────────────────┘
-
-  #  failure         detail                                                                                                                                                                
-                                                                                                                                                                                           
- 1.  AssertionError  Status code es 200 OK                                                                                                                                                 
-                     expected response to have status code 200 but got 401                                                                                                                 
-                     at assertion:0 in test-script                                                                                                                                         
-                     inside "02 - Aislamiento Multiempresa (Cuenta B - Química GyJ contra datos de Cuenta A) / GET Listar productos como Cuenta B (no debe incluir productos de Cuenta A)" 
-# Código de salida de Newman: 1

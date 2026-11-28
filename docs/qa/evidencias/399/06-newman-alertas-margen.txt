@@ -1,5 +1,5 @@
 # Issue #399 — MargenX - Alertas de margen (Insumos)
-# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
 # Comando, desde backend/tests/postman (generado por run-regresion.sh):
 #   ./run-tests-alertas-margen.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 06-newman-alertas-margen.xml
 # Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
@@ -9,12 +9,12 @@ newman
 MargenX - Alertas de margen (Insumos)
 
 → 00 - Guarda el insumo como estaba antes de la corrida
-  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.47kB, 24ms]
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.47kB, 25ms]
   ✓  Status 200
   ✓  El costo de partida no es el 9500 que fija 01: así 01 y 04 son cambios reales
 
 → 01 - Cambio real: affectedProductsCount total + criticalProducts subset
-  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.79kB, 29ms]
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.79kB, 34ms]
   ✓  Status 200
   ✓  El payload expone affectedProductsCount total
   ✓  criticalProducts contiene solo los críticos
@@ -26,12 +26,12 @@ MargenX - Alertas de margen (Insumos)
   ✓  No hubo cambio real
 
 → 03 - Colaborador: 403 Forbidden
-  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [403 Forbidden, 965B, 4ms]
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [403 Forbidden, 965B, 6ms]
   ✓  Status 403
   ✓  Se bloquea la mutación por RBAC
 
 → 04 - Alert dispatch: payload enviado por n8n usa el total real y la lista crítica
-  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2kB, 21ms]
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2kB, 19ms]
   ✓  Status 200
   ✓  El total real queda en affectedProductsCount
   ✓  La lista crítica es un subconjunto del total
@@ -44,22 +44,22 @@ MargenX - Alertas de margen (Insumos)
   ✓  El nombre y la unidad no cambian
   ✓  La presentación predeterminada sigue siéndolo y su bulto da el costo de antes de la corrida (ADR-011)
 
-┌─────────────────────────┬──────────────────┬─────────────────┐
-│                         │         executed │          failed │
-├─────────────────────────┼──────────────────┼─────────────────┤
-│              iterations │                1 │               0 │
-├─────────────────────────┼──────────────────┼─────────────────┤
-│                requests │                6 │               0 │
-├─────────────────────────┼──────────────────┼─────────────────┤
-│            test-scripts │                6 │               0 │
-├─────────────────────────┼──────────────────┼─────────────────┤
-│      prerequest-scripts │                0 │               0 │
-├─────────────────────────┼──────────────────┼─────────────────┤
-│              assertions │               18 │               0 │
-├─────────────────────────┴──────────────────┴─────────────────┤
-│ total run duration: 207ms                                    │
-├──────────────────────────────────────────────────────────────┤
-│ total data received: 6.33kB (approx)                         │
-├──────────────────────────────────────────────────────────────┤
-│ average response time: 15ms [min: 4ms, max: 29ms, s.d.: 9ms] │
-└──────────────────────────────────────────────────────────────┘
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │                6 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │                6 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               18 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 219ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 6.33kB (approx)                          │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 16ms [min: 6ms, max: 34ms, s.d.: 10ms] │
+└───────────────────────────────────────────────────────────────┘

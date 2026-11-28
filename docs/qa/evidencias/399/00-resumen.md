@@ -1,12 +1,12 @@
 # Regresión de colecciones de Postman — resumen
 
-Fecha: 28/11/2026 11:28. Commit: `f152b45`. newman 6.2.1, Node v22.23.5.
+Fecha: 28/11/2026 12:03. Commit: `4104351`. newman 6.2.1, Node v22.23.5.
 
 | # | Colección | Pedidos | Aserciones | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| 01 | Insumos API | — | — | ❌ Sin token de `quimica-admin` | — |
-| 02 | Productos API | — | — | ❌ Sin token de `quimica-admin` | — |
-| 03 | Proveedores y Conversiones | — | — | ❌ Sin token de `quimica-admin` | — |
+| 01 | Insumos API | 22 (0 fallas) | 50 (0 fallas) | ✅ 0 fallas | [01-newman-insumos.txt](01-newman-insumos.txt) |
+| 02 | Productos API | 15 (0 fallas) | 38 (0 fallas) | ✅ 0 fallas | [02-newman-productos.txt](02-newman-productos.txt) |
+| 03 | Proveedores y Conversiones | 23 (0 fallas) | 59 (0 fallas) | ✅ 0 fallas | [03-newman-proveedores.txt](03-newman-proveedores.txt) |
 | 04 | Webhooks API | 5 (0 fallas) | 10 (0 fallas) | ✅ 0 fallas | [04-newman-webhooks.txt](04-newman-webhooks.txt) |
 | 05 | Colaborador RBAC API | 5 (0 fallas) | 11 (0 fallas) | ✅ 0 fallas | [05-newman-rbac-colaborador.txt](05-newman-rbac-colaborador.txt) |
 | 06 | Alertas de margen (Insumos) | 6 (0 fallas) | 18 (0 fallas) | ✅ 0 fallas | [06-newman-alertas-margen.txt](06-newman-alertas-margen.txt) |

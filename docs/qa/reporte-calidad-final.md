@@ -1,10 +1,9 @@
 # Reporte de Calidad Final — v1.0.0 (issue #399)
 
 **Estado: regresión automática corrida el 28/11/2026 sobre `develop`
-congelado (`f152b45`); quedan pendientes la parte manual y la que depende de
-Clerk (§9).** Las pruebas automáticas, el CI y 10 de las 13 colecciones dan 0
-fallas, y la 01, la 02 y la 03 pasan salvo su carpeta de aislamiento con la
-Cuenta B. No se encontraron defectos del producto (§6). Este reporte bloquea al
+congelado (`f152b45`); queda pendiente la parte manual (§9).** Las pruebas
+automáticas, el CI y las 13 colecciones de Postman dan 0 fallas. No se
+encontraron defectos del producto (§6). Este reporte bloquea al
 release (#400): todo defecto grave abierto lo posterga (§8).
 
 ## 1. Objetivo
@@ -151,9 +150,9 @@ nuevas desde entonces:
 
 | # | Colección | Pedidos | Aserciones | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| 01 | Insumos API | 22 (0 fallas) | 50 (8 fallas) | ⚠️ Pasa todo salvo la carpeta "02 - Aislamiento" (401 sin la Cuenta B) | [01-newman-insumos-sin-cuenta-b.txt](evidencias/399/01-newman-insumos-sin-cuenta-b.txt) |
-| 02 | Productos API | 15 (0 fallas) | 36 (1 falla) | ⚠️ Pasa todo salvo la carpeta "02 - Aislamiento" (401 sin la Cuenta B) | [02-newman-productos-sin-cuenta-b.txt](evidencias/399/02-newman-productos-sin-cuenta-b.txt) |
-| 03 | Proveedores y Conversiones | 23 (0 fallas) | 59 (7 fallas) | ⚠️ Pasa todo salvo la carpeta "05 - Aislamiento" y la limpieza de la Cuenta B (401) | [03-newman-proveedores-sin-cuenta-b.txt](evidencias/399/03-newman-proveedores-sin-cuenta-b.txt) |
+| 01 | Insumos API | 22 (0 fallas) | 50 (0 fallas) | ✅ 0 fallas | [01-newman-insumos.txt](evidencias/399/01-newman-insumos.txt) |
+| 02 | Productos API | 15 (0 fallas) | 38 (0 fallas) | ✅ 0 fallas | [02-newman-productos.txt](evidencias/399/02-newman-productos.txt) |
+| 03 | Proveedores y Conversiones | 23 (0 fallas) | 59 (0 fallas) | ✅ 0 fallas | [03-newman-proveedores.txt](evidencias/399/03-newman-proveedores.txt) |
 | 04 | Webhooks API | 5 (0 fallas) | 10 (0 fallas) | ✅ 0 fallas | [04-newman-webhooks.txt](evidencias/399/04-newman-webhooks.txt) |
 | 05 | Colaborador RBAC API | 5 (0 fallas) | 11 (0 fallas) | ✅ 0 fallas | [05-newman-rbac-colaborador.txt](evidencias/399/05-newman-rbac-colaborador.txt) |
 | 06 | Alertas de margen (Insumos) | 6 (0 fallas) | 18 (0 fallas) | ✅ 0 fallas | [06-newman-alertas-margen.txt](evidencias/399/06-newman-alertas-margen.txt) |
@@ -165,20 +164,20 @@ nuevas desde entonces:
 | 12 | Ventas API | 34 (0 fallas) | 65 (0 fallas) | ✅ 0 fallas | [12-newman-ventas.txt](evidencias/399/12-newman-ventas.txt) |
 | 13 | Estrés de ingesta | 34 (0 fallas) | 50 (0 fallas) | ✅ 0 fallas | [13-newman-ingesta-estres.txt](evidencias/399/13-newman-ingesta-estres.txt) |
 
-Corrida del 28/11/2026 a las 11:28, en la base local recién sembrada, con
-newman 6.2.1 y Node 22. Resumen del script en
+Corrida del 28/11/2026 a las 12:03, en la base local recién sembrada, con
+newman 6.2.1 y Node 22. El script anota el commit de la rama de esta issue
+(`4104351`): es `f152b45` más los arreglos de la herramienta (§7), con los IDs
+nuevos de Química GyJ en el seed y en `get-test-token.ts`, sin cambios en la
+aplicación. Resumen del script en
 [`00-resumen.md`](evidencias/399/00-resumen.md); cada colección tiene su salida
 de consola (`.txt`) y su reporte JUnit (`.xml`), sin tokens ni secreto.
 
-- **01, 02 y 03, sin la Cuenta B.** Los usuarios de Química GyJ siguen sin
-  existir en la instancia de Clerk de QA (precondición §3.1), así que
-  `run-regresion.sh` no las corre. Se corrieron a mano con el token de
-  Panadería Central y un token B inválido: las 16 aserciones en rojo son todas
-  de las carpetas de aislamiento y vienen en cascada del 401 de la Cuenta B
-  (en la 03, el "esperaba 404 y vino 200" es el GET de un proveedor que nunca
-  se creó). El aislamiento entre cuentas sí está probado en verde por Vitest
-  (`middlewares/auth.test.ts`, `services/purchasingService.test.ts`) y por el
-  E2E (TC-SEC-01). Cuando existan los usuarios: `SOLO="01 02 03"` (§9).
+- **Química GyJ en Clerk (precondición §3.1), hecha el 28/11.** El Tech Lead
+  creó los dos usuarios en la instancia de Clerk de QA, y sus IDs quedaron en
+  `backend/prisma/seed.ts` y `backend/scripts/get-test-token.ts`. En la base
+  local se actualizaron las dos filas, porque el seed conserva el ID de un
+  usuario que ya existe. Con eso, las carpetas de aislamiento entre cuentas
+  de la 01, la 02 y la 03 pasan.
 - **Dos fallas de la herramienta, corregidas en esta issue** (§6 y §7):
   la 09 y la 12 necesitaban el módulo de ventas en estados opuestos, y la 13
   no recibía el secreto del webhook (37 aserciones en 401). Con los arreglos,
@@ -261,7 +260,7 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 | **RF-07** Marca visual bajo el mínimo (especificación §6: Pérdida, En riesgo, En objetivo y Superávit, con el mínimo de cada producto) | Vitest B: `classifyProductHealthBucket`. Vitest F: `components/__tests__/MarginBadge.test.tsx`, `lib/__tests__/healthBucket.test.ts`, `HealthDistributionHistogram.test.tsx`. E2E: TC-CASCADA-01, TC-MRG-01 | ✅ | §4.1 y §4.2 |
 | **RF-08** Recálculo de los productos al editar un insumo | Vitest B: `marginCalculator.test.ts` (`applyBatchIngredientCostChanges`), `routes/ingredients.test.ts` (PUT), `services/marginAlertDispatcher.test.ts`. E2E: TC-CASCADA-01, TC-MRG-01, TC-QUA-01. Postman: Alertas de margen (Insumos) | ✅ | §4.1 y §4.2 |
 | **RF-09** Listado ordenable por margen, costo o precio | Vitest B: `routes/products.test.ts` ("RF-09: el ADMIN ordena por…", agregado en esta issue). Vitest F: `MonitoredCatalogGrid.test.tsx` (de menor a mayor margen). Postman: Productos API (paginación). Ver O-1 | ✅ API y panel; ver O-1 | §4.1 y §4.2 |
-| **RF-10** Cada cuenta, un comercio con sus datos aislados | Vitest B: `middlewares/auth.test.ts`, `services/purchasingService.test.ts` (aislamiento por cuenta). E2E: TC-SEC-01. Postman: carpetas de aislamiento de Insumos, Productos y Proveedores (precondición §3.1) | ⚠️ Vitest y E2E ✅; carpetas de aislamiento de Postman sin la Cuenta B (§4.1) | §4.1 y §4.2 |
+| **RF-10** Cada cuenta, un comercio con sus datos aislados | Vitest B: `middlewares/auth.test.ts`, `services/purchasingService.test.ts` (aislamiento por cuenta). E2E: TC-SEC-01. Postman: carpetas de aislamiento de Insumos, Productos y Proveedores (precondición §3.1) | ✅ | §4.1 y §4.2 |
 | **RF-11** Rol Administrador o Colaborador por usuario | Vitest B: `middlewares/rbac.test.ts`, `routes/collaborators.test.ts`. Vitest F: `collaborators-section.test.tsx`, `hooks/__tests__/useUserRole.test.ts`. Postman: Colaboradores API, Colaborador RBAC API | ✅ | §4.1 y §4.2 |
 | **RF-12** (especificación §8) El colaborador no ve costo ni margen y no edita costos | Vitest B: `routes/products.test.ts` (sanitización RBAC), `middlewares/rbac.test.ts`. E2E: TC-RBAC-01, TC-RBAC-03, TC-RBAC-09, TC-VENTAS-02. Postman: Colaborador RBAC API | ✅ | §4.1 y §4.2 |
 | **RF-13** Varios proveedores por insumo y conversión del empaque | Vitest B: `calculateUnitCost`, `routes/suppliers.test.ts` (alta o actualización de presentaciones). Vitest F: `IngredientSupplierList.test.tsx`, `lib/__tests__/recipeConversion.test.ts`. Postman: Proveedores y Conversiones | ✅ | §4.1 y §4.2 |
@@ -360,8 +359,7 @@ con la causa registrada.
 
 **Parte automática (28/11, `f152b45`): sin defectos graves.** El CI completo,
 Vitest del backend y del frontend con más del 90 % de líneas, las 4 suites de
-n8n, el E2E y las colecciones están en verde, salvo las carpetas de aislamiento
-con la Cuenta B, que tienen cobertura equivalente en Vitest y en el E2E.
+n8n, el E2E y las 13 colecciones de Postman están en verde.
 
 **Recomendación: publicar v1.0.0 si el recorrido manual y `[RV371-I3]` (§9)
 no encuentran un defecto grave.** Esos dos puntos los decide el Tech Lead: o se
@@ -373,10 +371,6 @@ después de publicar, con la vuelta a la imagen anterior del runbook
 
 Pendiente al cerrar la parte automática (28/11):
 
-- **Usuarios de Química GyJ en Clerk** (§3.1). Crearlos en el panel de Clerk
-  de QA, anotar sus IDs en `backend/prisma/seed.ts` y en
-  `backend/scripts/get-test-token.ts`, y repetir
-  `SOLO="01 02 03" INTERNAL_WEBHOOK_SECRET=<secreto> ./run-regresion.sh ../../../docs/qa/evidencias/399`.
 - **`[RV371-I3]` en staging** (§3.4): pegar
   `backend/tests/regresion/verificar-unidades-y-costo.js` en la consola de
   `dev.margenx.tech` con la sesión del administrador de la Demo, y después del
@@ -391,9 +385,7 @@ Pendiente al cerrar la parte automática (28/11):
 
 ## 10. Definition of Done de #399
 
-- [ ] 100 % de las colecciones corridas, cada una con su evidencia (§4.1):
-  las 13 corridas con evidencia; falta la carpeta de aislamiento de la 01, la
-  02 y la 03 (Química GyJ en Clerk).
+- [x] 100 % de las colecciones corridas, cada una con su evidencia (§4.1).
 - [x] Matriz de trazabilidad completa (§5): cada RF y RNF tiene sus pruebas y
   su resultado.
 - [ ] 0 defectos graves abiertos, o el release se posterga con su causa

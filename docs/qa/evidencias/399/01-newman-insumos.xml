@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Insumos API" tests="19" time="0.241">
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / POST Crear insumo válido (201)" id="2097883c-d87a-406c-b967-57f283f8105f" timestamp="2026-11-28T12:03:50.710Z" tests="4" failures="0" errors="0" time="0.094">
+    <testcase name="Status code es 201 Created" time="0.094" classname="01AltaYValidacionesCuentaAPostCrearInsumoValido201"/>
+    <testcase name="El body respeta el schema de Ingredient" time="0.094" classname="01AltaYValidacionesCuentaAPostCrearInsumoValido201"/>
+    <testcase name="El insumo creado pertenece a la Cuenta A" time="0.094" classname="01AltaYValidacionesCuentaAPostCrearInsumoValido201"/>
+    <testcase name="El insumo creado tiene los valores enviados" time="0.094" classname="01AltaYValidacionesCuentaAPostCrearInsumoValido201"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / POST Validación - costo negativo (400)" id="7559d9be-c9db-4a39-a970-4942fa02ce17" timestamp="2026-11-28T12:03:50.710Z" tests="4" failures="0" errors="0" time="0.010">
+    <testcase name="Status code es 400 Bad Request" time="0.010" classname="01AltaYValidacionesCuentaAPostValidacionCostoNegativo400"/>
+    <testcase name="El body respeta el schema de error uniforme" time="0.010" classname="01AltaYValidacionesCuentaAPostValidacionCostoNegativo400"/>
+    <testcase name="El mensaje indica que el costo debe ser mayor a cero" time="0.010" classname="01AltaYValidacionesCuentaAPostValidacionCostoNegativo400"/>
+    <testcase name="No se creó ningún registro (respuesta no incluye un id)" time="0.010" classname="01AltaYValidacionesCuentaAPostValidacionCostoNegativo400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / POST Validación - costo no numérico (400)" id="7daca75d-1a4e-4246-a4b2-d2f8f3a1a7ad" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 400 Bad Request" time="0.007" classname="01AltaYValidacionesCuentaAPostValidacionCostoNoNumerico400"/>
+    <testcase name="El body respeta el schema de error uniforme" time="0.007" classname="01AltaYValidacionesCuentaAPostValidacionCostoNoNumerico400"/>
+    <testcase name="El mensaje indica que el costo debe ser un valor decimal válido" time="0.007" classname="01AltaYValidacionesCuentaAPostValidacionCostoNoNumerico400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / POST Validación - nombre vacío (400)" id="8dd29b7c-c6f8-40d3-8fd5-f507c944e8c2" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 400 Bad Request" time="0.006" classname="01AltaYValidacionesCuentaAPostValidacionNombreVacio400"/>
+    <testcase name="El mensaje indica que el nombre es obligatorio" time="0.006" classname="01AltaYValidacionesCuentaAPostValidacionNombreVacio400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Listar insumos (200)" id="89a1ee50-b952-4e60-8e04-c0ac5629e75d" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.017">
+    <testcase name="Status code es 200 OK" time="0.017" classname="01AltaYValidacionesCuentaAGetListarInsumos200"/>
+    <testcase name="El body respeta el schema paginado vigente (issue #36)" time="0.017" classname="01AltaYValidacionesCuentaAGetListarInsumos200"/>
+    <testcase name="El insumo creado en este run aparece en el listado de su cuenta" time="0.017" classname="01AltaYValidacionesCuentaAGetListarInsumos200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Buscar insumos sin tildes (200)" id="2021b190-b5fa-4df5-92bd-bf220ae8e30c" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Status code es 200 OK" time="0.015" classname="01AltaYValidacionesCuentaAGetBuscarInsumosSinTildes200"/>
+    <testcase name="Encuentra Azúcar común buscando &quot;azucar comun&quot; sin tildes" time="0.015" classname="01AltaYValidacionesCuentaAGetBuscarInsumosSinTildes200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Buscar insumo inexistente devuelve array vacío (200)" id="3e191e2b-4558-4050-a41b-8dbee124356a" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="01AltaYValidacionesCuentaAGetBuscarInsumoInexistenteDevuelveArrayVacio200"/>
+    <testcase name="data está vacío y total es 0" time="0.007" classname="01AltaYValidacionesCuentaAGetBuscarInsumoInexistenteDevuelveArrayVacio200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Listar insumos sin token (401)" id="b59a2150-8324-444f-a0a5-b57caf58b6df" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status code es 401 Unauthorized" time="0.003" classname="01AltaYValidacionesCuentaAGetListarInsumosSinToken401"/>
+    <testcase name="El mensaje de error es el uniforme de autenticación" time="0.003" classname="01AltaYValidacionesCuentaAGetListarInsumosSinToken401"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Productos que usan el insumo creado (200 - vacío)" id="1a0d35f7-7c24-4cfd-8019-086e2f087983" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.012">
+    <testcase name="Status code es 200 OK" time="0.012" classname="01AltaYValidacionesCuentaAGetProductosQueUsanElInsumoCreado200Vacio"/>
+    <testcase name="Respeta el contrato paginado { data, meta }" time="0.012" classname="01AltaYValidacionesCuentaAGetProductosQueUsanElInsumoCreado200Vacio"/>
+    <testcase name="Insumo recién creado no tiene productos vinculados" time="0.012" classname="01AltaYValidacionesCuentaAGetProductosQueUsanElInsumoCreado200Vacio"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / GET Productos que usan Harina 000 del seed (200)" id="bb733671-ffdb-44e2-b3b6-2c679cdf8711" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status code es 200 OK" time="0.011" classname="01AltaYValidacionesCuentaAGetProductosQueUsanHarina000DelSeed200"/>
+    <testcase name="Devuelve productos paginados con nombre, cantidad y estado de margen" time="0.011" classname="01AltaYValidacionesCuentaAGetProductosQueUsanHarina000DelSeed200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / PUT Validación - bloquear cambio de unidad en insumo con uso (409)" id="0ed4554b-1464-4f6a-a310-1eaa7acd1304" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 409 Conflict" time="0.006" classname="01AltaYValidacionesCuentaAPutValidacionBloquearCambioDeUnidadEnInsumoConUso409"/>
+    <testcase name="El mensaje indica cuántas recetas y presentaciones usan el insumo" time="0.006" classname="01AltaYValidacionesCuentaAPutValidacionBloquearCambioDeUnidadEnInsumoConUso409"/>
+    <testcase name="La unidad del insumo no fue modificada (sigue en kg)" time="0.006" classname="01AltaYValidacionesCuentaAPutValidacionBloquearCambioDeUnidadEnInsumoConUso409"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / PUT Aviso - costo manual distinto de la presentación predeterminada (409, #427)" id="06c922ae-5dbf-458a-980a-f81d9662336b" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 409 Conflict" time="0.006" classname="01AltaYValidacionesCuentaAPutAvisoCostoManualDistintoDeLaPresentacionPredeterminada409427"/>
+    <testcase name="Devuelve DEFAULT_PRESENTATION_MISMATCH con los datos de la presentación predeterminada" time="0.006" classname="01AltaYValidacionesCuentaAPutAvisoCostoManualDistintoDeLaPresentacionPredeterminada409427"/>
+    <testcase name="El costo del insumo no fue modificado" time="0.006" classname="01AltaYValidacionesCuentaAPutAvisoCostoManualDistintoDeLaPresentacionPredeterminada409427"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A) / PUT Actualizar la presentación con un precio del bulto fuera de rango (422, #427)" id="f465c872-2e0e-4cfb-a4bc-11d419592773" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 422" time="0.008" classname="01AltaYValidacionesCuentaAPutActualizarLaPresentacionConUnPrecioDelBultoFueraDeRango422427"/>
+    <testcase name="El mensaje explica el límite del precio del bulto" time="0.008" classname="01AltaYValidacionesCuentaAPutActualizarLaPresentacionConUnPrecioDelBultoFueraDeRango422427"/>
+    <testcase name="El costo del insumo no fue modificado" time="0.008" classname="01AltaYValidacionesCuentaAPutActualizarLaPresentacionConUnPrecioDelBultoFueraDeRango422427"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Insumo ajeno (404)" id="2562c7cb-28cd-4e1f-8419-48c1207f2773" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetInsumoAjeno404"/>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetInsumoAjeno404"/>
+    <testcase name="No se filtra información del insumo ajeno (sin campo ingredient)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetInsumoAjeno404"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / PUT Insumo ajeno (404)" id="8df7555c-4ce9-4f00-bf48-0373c8eff975" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAPutInsumoAjeno404"/>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAPutInsumoAjeno404"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / DELETE Insumo ajeno (404)" id="e95ae9b5-c3f7-4c5f-9bf8-76c7d1e1d06e" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaADeleteInsumoAjeno404"/>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaADeleteInsumoAjeno404"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Confirmar que el insumo de Cuenta A sigue intacto" id="3bfc7969-cacf-4bb0-914e-752c94aef3dd" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 200 OK (el dueño real sigue viéndolo)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetConfirmarQueElInsumoDeCuentaASigueIntacto"/>
+    <testcase name="El insumo conserva sus datos originales (no fue alterado)" time="0.006" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetConfirmarQueElInsumoDeCuentaASigueIntacto"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Productos que usan insumo ajeno (404)" id="17d4161f-6b87-4f05-bd4d-9c9a5de41496" timestamp="2026-11-28T12:03:50.710Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200)" time="0.005" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetProductosQueUsanInsumoAjeno404"/>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.005" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetProductosQueUsanInsumoAjeno404"/>
+    <testcase name="No se filtra información de productos ajenos" time="0.005" classname="02AislamientoMultiempresaCuentaBContraDatosDeCuentaAGetProductosQueUsanInsumoAjeno404"/>
+  </testsuite>
+  <testsuite name="03 - Limpieza (Cuenta A) / DELETE Cleanup - Eliminar insumo de prueba (200)" id="bee03119-ee87-46d5-9c6b-a551f7566147" timestamp="2026-11-28T12:03:50.710Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status code es 200 OK" time="0.010" classname="03LimpiezaCuentaADeleteCleanupEliminarInsumoDePrueba200"/>
+    <testcase name="Confirma la eliminación" time="0.010" classname="03LimpiezaCuentaADeleteCleanupEliminarInsumoDePrueba200"/>
+  </testsuite>
+</testsuites>

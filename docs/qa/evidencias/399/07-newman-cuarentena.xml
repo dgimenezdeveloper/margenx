@@ -1,87 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="MargenX - Cuarentena API" tests="23" time="0.239">
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 1. GET Extraer Slug de la Cuenta (Admin)" id="0876a88e-b5e2-40db-acb1-6f4565da9169" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.023">
-    <testcase name="Status code 200" time="0.023" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones1GetExtraerSlugDeLaCuentaAdmin"/>
-    <testcase name="Obtuvo el slug" time="0.023" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones1GetExtraerSlugDeLaCuentaAdmin"/>
+<testsuites name="MargenX - Cuarentena API" tests="23" time="0.261">
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 1. GET Extraer Slug de la Cuenta (Admin)" id="0534e6a2-c22f-4829-a108-14acbe1cdb74" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.024">
+    <testcase name="Status code 200" time="0.024" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones1GetExtraerSlugDeLaCuentaAdmin"/>
+    <testcase name="Obtuvo el slug" time="0.024" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones1GetExtraerSlugDeLaCuentaAdmin"/>
   </testsuite>
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 2. POST Crear Insumo para Cuarentena" id="133837e6-dec4-4d00-a5d8-53bdf9c48060" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.019">
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 2. POST Crear Insumo para Cuarentena" id="24773683-f52c-4927-9445-74075f2ad742" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.019">
     <testcase name="Status 201" time="0.019" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones2PostCrearInsumoParaCuarentena"/>
   </testsuite>
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 3. POST Crear Proveedor A (Predeterminado)" id="f4abae85-924e-478d-88b5-2ab9c0514dac" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.009">
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 3. POST Crear Proveedor A (Predeterminado)" id="141e8487-c74d-4165-8502-c45de8ba007d" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.009">
     <testcase name="Status 201" time="0.009" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones3PostCrearProveedorAPredeterminado"/>
   </testsuite>
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 4. POST Asociar Presentación a Proveedor A (isDefault: true)" id="05e6d799-7437-45f5-af5d-ffafb4eb0ad2" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.016">
-    <testcase name="Status 201" time="0.016" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones4PostAsociarPresentacionAProveedorAIsDefaultTrue"/>
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 4. POST Asociar Presentación a Proveedor A (isDefault: true)" id="935dad0b-3d7d-4213-8d88-33b2cf6da826" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.023">
+    <testcase name="Status 201" time="0.023" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones4PostAsociarPresentacionAProveedorAIsDefaultTrue"/>
   </testsuite>
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 5. POST Crear Proveedor B (No predeterminado)" id="65b68383-211e-4d52-9cfb-f370a2b23604" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.010">
-    <testcase name="Status 201" time="0.010" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones5PostCrearProveedorBNoPredeterminado"/>
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 5. POST Crear Proveedor B (No predeterminado)" id="5b9a8e25-c050-49e3-ba30-563d1eeada63" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Status 201" time="0.009" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones5PostCrearProveedorBNoPredeterminado"/>
   </testsuite>
-  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 6. POST Asociar Presentación a Proveedor B (isDefault: false)" id="eac14249-cdbb-4373-bcc9-86b8320d0cb0" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.011">
-    <testcase name="Status 201" time="0.011" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones6PostAsociarPresentacionAProveedorBIsDefaultFalse"/>
+  <testsuite name="01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones) / 6. POST Asociar Presentación a Proveedor B (isDefault: false)" id="024adcdc-b12a-4001-92a5-75b8361c7905" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="Status 201" time="0.012" classname="01SetupDeDatosCrearInsumoProveedorYPresentaciones6PostAsociarPresentacionAProveedorBIsDefaultFalse"/>
   </testsuite>
-  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación Predeterminada con Alternativas (409 Conflict)" id="9c0f309f-9578-4ab5-a940-30ee2b34de62" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.007">
-    <testcase name="Status 409" time="0.007" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaConAlternativas409Conflict"/>
-    <testcase name="Mensaje de error indica elegir otra predeterminada" time="0.007" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaConAlternativas409Conflict"/>
+  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación Predeterminada con Alternativas (409 Conflict)" id="500aa4e0-7031-40a4-89bd-aef4c7b95737" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 409" time="0.008" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaConAlternativas409Conflict"/>
+    <testcase name="Mensaje de error indica elegir otra predeterminada" time="0.008" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaConAlternativas409Conflict"/>
   </testsuite>
-  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación No Predeterminada (200 OK)" id="951b6fbd-ebfa-425f-8ede-6d880112543d" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.010">
-    <testcase name="Status 200" time="0.010" classname="02ReglasDeBorradoDeleteDeletePresentacionNoPredeterminada200Ok"/>
-    <testcase name="Mensaje de exito" time="0.010" classname="02ReglasDeBorradoDeleteDeletePresentacionNoPredeterminada200Ok"/>
+  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación No Predeterminada (200 OK)" id="c7cd4597-c5a1-471f-88e3-7b7117f9dbaa" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status 200" time="0.011" classname="02ReglasDeBorradoDeleteDeletePresentacionNoPredeterminada200Ok"/>
+    <testcase name="Mensaje de exito" time="0.011" classname="02ReglasDeBorradoDeleteDeletePresentacionNoPredeterminada200Ok"/>
   </testsuite>
-  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación Predeterminada Única (200 OK)" id="e1146466-ca3a-4c12-9aa1-1c4ef1c20ec8" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.011">
-    <testcase name="Status 200" time="0.011" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaUnica200Ok"/>
+  <testsuite name="02 - Reglas de Borrado (DELETE) / DELETE Presentación Predeterminada Única (200 OK)" id="9267cfb8-59a9-404e-b626-df1081a9f36c" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="Status 200" time="0.012" classname="02ReglasDeBorradoDeleteDeletePresentacionPredeterminadaUnica200Ok"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / Setup - Volver a Asociar Proveedor A para Cuarentena" id="09ee085a-65f3-435a-8a31-38291027f056" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.016">
-    <testcase name="Status 201" time="0.016" classname="03FlujoDeCuarentenaRejectAmpReleaseSetupVolverAAsociarProveedorAParaCuarentena"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / Setup - Volver a Asociar Proveedor A para Cuarentena" id="f29417be-3d44-4fc4-bd5c-550742a9f19c" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="Status 201" time="0.019" classname="03FlujoDeCuarentenaRejectAmpReleaseSetupVolverAAsociarProveedorAParaCuarentena"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 1. POST Webhook de Ingesta (Forzar Aumento >50%)" id="f7de13dc-aedf-4417-91b3-371f4eb9cd85" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.010">
-    <testcase name="Status 200" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease1PostWebhookDeIngestaForzarAumento50"/>
-    <testcase name="El item fue enviado a cuarentena" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease1PostWebhookDeIngestaForzarAumento50"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 1. POST Webhook de Ingesta (Forzar Aumento >50%)" id="1baa00bb-1c4e-4ea6-a6cb-cebe297d5a6f" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="Status 200" time="0.014" classname="03FlujoDeCuarentenaRejectAmpRelease1PostWebhookDeIngestaForzarAumento50"/>
+    <testcase name="El item fue enviado a cuarentena" time="0.014" classname="03FlujoDeCuarentenaRejectAmpRelease1PostWebhookDeIngestaForzarAumento50"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 2. GET Listado de Proveedores (ingredientCount y quarantineCount)" id="e526619f-ac22-4269-b97b-8c80e10cecdc" timestamp="2026-11-28T11:28:21.087Z" tests="4" failures="0" errors="0" time="0.007">
-    <testcase name="Status 200" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
-    <testcase name="El proveedor reporta quarantineCount en 1" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
-    <testcase name="Cada proveedor reporta ingredientCount entero y mayor o igual a quarantineCount" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
-    <testcase name="El proveedor con un precio retenido tiene al menos una presentación" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 2. GET Listado de Proveedores (ingredientCount y quarantineCount)" id="f5ae74ab-1333-416f-b451-8d4c3f470c64" timestamp="2026-11-28T12:04:07.558Z" tests="4" failures="0" errors="0" time="0.006">
+    <testcase name="Status 200" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
+    <testcase name="El proveedor reporta quarantineCount en 1" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
+    <testcase name="Cada proveedor reporta ingredientCount entero y mayor o igual a quarantineCount" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
+    <testcase name="El proveedor con un precio retenido tiene al menos una presentación" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease2GetListadoDeProveedoresIngredientCountYQuarantineCount"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 3. GET Detalle de Proveedor (Presentaciones)" id="f75b8494-4ee8-4f6d-a5a2-3967da2705c8" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.007">
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 3. GET Detalle de Proveedor (Presentaciones)" id="f7660b18-a1be-4c01-a14a-63f3874daea6" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.007">
     <testcase name="Status 200" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease3GetDetalleDeProveedorPresentaciones"/>
     <testcase name="Retorna el array ingredients" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease3GetDetalleDeProveedorPresentaciones"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 4. GET Bandeja de Cuarentena (Capturar ID)" id="bfcba868-3f7f-405f-b81e-88d1e784c878" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="Status 200" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease4GetBandejaDeCuarentenaCapturarId"/>
-    <testcase name="El item propuesto ($500) esta en la bandeja" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease4GetBandejaDeCuarentenaCapturarId"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 4. GET Bandeja de Cuarentena (Capturar ID)" id="eea78764-fb5b-4442-b05d-d92ad306d6b6" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status 200" time="0.008" classname="03FlujoDeCuarentenaRejectAmpRelease4GetBandejaDeCuarentenaCapturarId"/>
+    <testcase name="El item propuesto ($500) esta en la bandeja" time="0.008" classname="03FlujoDeCuarentenaRejectAmpRelease4GetBandejaDeCuarentenaCapturarId"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 5. POST Reject (Rechazar Precio)" id="27badfde-7089-4371-88ab-301c2e6c6c92" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.010">
-    <testcase name="Status 200" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease5PostRejectRechazarPrecio"/>
-    <testcase name="Mensaje informa que se mantiene el precio viejo" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease5PostRejectRechazarPrecio"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 5. POST Reject (Rechazar Precio)" id="5292d8e1-f2f9-40c3-ac27-4c5b3a92a851" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200" time="0.009" classname="03FlujoDeCuarentenaRejectAmpRelease5PostRejectRechazarPrecio"/>
+    <testcase name="Mensaje informa que se mantiene el precio viejo" time="0.009" classname="03FlujoDeCuarentenaRejectAmpRelease5PostRejectRechazarPrecio"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 6. GET Insumo conserva costo original 100" id="500af727-4385-43ec-a53c-00a98e2a4286" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.006">
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 6. GET Insumo conserva costo original 100" id="5a68feb7-f621-4c0e-b844-b77a411db8cf" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.006">
     <testcase name="Status 200" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease6GetInsumoConservaCostoOriginal100"/>
     <testcase name="Costo sigue siendo 100" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease6GetInsumoConservaCostoOriginal100"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 7. POST Webhook de Ingesta (Forzar Aumento de Nuevo)" id="f0d9440a-56fd-4393-9cce-e3b84ce44f9f" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.010">
-    <testcase name="Status 200" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease7PostWebhookDeIngestaForzarAumentoDeNuevo"/>
-    <testcase name="El item fue enviado a cuarentena nuevamente" time="0.010" classname="03FlujoDeCuarentenaRejectAmpRelease7PostWebhookDeIngestaForzarAumentoDeNuevo"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 7. POST Webhook de Ingesta (Forzar Aumento de Nuevo)" id="68b224b3-24ee-4076-80db-97beaa9bf439" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status 200" time="0.011" classname="03FlujoDeCuarentenaRejectAmpRelease7PostWebhookDeIngestaForzarAumentoDeNuevo"/>
+    <testcase name="El item fue enviado a cuarentena nuevamente" time="0.011" classname="03FlujoDeCuarentenaRejectAmpRelease7PostWebhookDeIngestaForzarAumentoDeNuevo"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 8. GET Bandeja de Cuarentena (Capturar ID nuevo)" id="e8a099f1-e5ab-47fc-bdc6-c630ed5de12f" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="Status 200" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease8GetBandejaDeCuarentenaCapturarIdNuevo"/>
-    <testcase name="El item nuevo propuesto ($600) esta en la bandeja" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease8GetBandejaDeCuarentenaCapturarIdNuevo"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 8. GET Bandeja de Cuarentena (Capturar ID nuevo)" id="0ac11caf-3541-4a68-ac54-b6ac72b758e0" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status 200" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease8GetBandejaDeCuarentenaCapturarIdNuevo"/>
+    <testcase name="El item nuevo propuesto ($600) esta en la bandeja" time="0.007" classname="03FlujoDeCuarentenaRejectAmpRelease8GetBandejaDeCuarentenaCapturarIdNuevo"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 9. POST Release (Liberar Precio)" id="4d53daef-77be-48ab-a022-a6bb492b5e96" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.013">
-    <testcase name="Status 200" time="0.013" classname="03FlujoDeCuarentenaRejectAmpRelease9PostReleaseLiberarPrecio"/>
-    <testcase name="El payload responde con unitCost = 600" time="0.013" classname="03FlujoDeCuarentenaRejectAmpRelease9PostReleaseLiberarPrecio"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 9. POST Release (Liberar Precio)" id="a3533aee-4a0c-4951-9e28-c53725029b58" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Status 200" time="0.015" classname="03FlujoDeCuarentenaRejectAmpRelease9PostReleaseLiberarPrecio"/>
+    <testcase name="El payload responde con unitCost = 600" time="0.015" classname="03FlujoDeCuarentenaRejectAmpRelease9PostReleaseLiberarPrecio"/>
   </testsuite>
-  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 10. GET Insumo actualizado al nuevo costo 600" id="42a2db1b-0dbf-455c-9e85-27bc8098c709" timestamp="2026-11-28T11:28:21.087Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="Status 200" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease10GetInsumoActualizadoAlNuevoCosto600"/>
-    <testcase name="Costo es 600 tras liberar" time="0.006" classname="03FlujoDeCuarentenaRejectAmpRelease10GetInsumoActualizadoAlNuevoCosto600"/>
+  <testsuite name="03 - Flujo de Cuarentena (Reject &amp; Release) / 10. GET Insumo actualizado al nuevo costo 600" id="6ca73b94-0f67-4eaa-a4f2-4932aa7399a3" timestamp="2026-11-28T12:04:07.558Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 200" time="0.005" classname="03FlujoDeCuarentenaRejectAmpRelease10GetInsumoActualizadoAlNuevoCosto600"/>
+    <testcase name="Costo es 600 tras liberar" time="0.005" classname="03FlujoDeCuarentenaRejectAmpRelease10GetInsumoActualizadoAlNuevoCosto600"/>
   </testsuite>
-  <testsuite name="04 - Cleanup Final / DELETE Eliminar Insumo Cuarentena" id="26859de1-737d-48f3-8ea2-ab0288dc4496" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.010">
+  <testsuite name="04 - Cleanup Final / DELETE Eliminar Insumo Cuarentena" id="6c17a6fb-9312-4888-bf8a-b6fc517ddbc1" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.010">
     <testcase name="Status 200" time="0.010" classname="04CleanupFinalDeleteEliminarInsumoCuarentena"/>
   </testsuite>
-  <testsuite name="04 - Cleanup Final / DELETE Eliminar Proveedor A" id="237e3274-05d2-47c1-8fdc-1f5b14419e15" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.008">
-    <testcase name="Status 200" time="0.008" classname="04CleanupFinalDeleteEliminarProveedorA"/>
+  <testsuite name="04 - Cleanup Final / DELETE Eliminar Proveedor A" id="90430574-299a-4041-adf5-880fc68640aa" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Status 200" time="0.009" classname="04CleanupFinalDeleteEliminarProveedorA"/>
   </testsuite>
-  <testsuite name="04 - Cleanup Final / DELETE Eliminar Proveedor B" id="2ffaf144-11e3-4f61-ab5f-312b87dece1c" timestamp="2026-11-28T11:28:21.087Z" tests="1" failures="0" errors="0" time="0.008">
+  <testsuite name="04 - Cleanup Final / DELETE Eliminar Proveedor B" id="7abbb803-edac-4b29-8d8b-916c3b16cab8" timestamp="2026-11-28T12:04:07.558Z" tests="1" failures="0" errors="0" time="0.008">
     <testcase name="Status 200" time="0.008" classname="04CleanupFinalDeleteEliminarProveedorB"/>
   </testsuite>
 </testsuites>

@@ -1,5 +1,5 @@
 # Issue #399 — MargenX - Estrés de ingesta
-# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
 # Comando, desde backend/tests/postman (generado por run-regresion.sh):
 #   ./run-tests-ingesta-estres.sh <token de panaderia-admin> --color off --reporters cli,junit --reporter-junit-export 13-newman-ingesta-estres.xml
 # Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
@@ -15,7 +15,7 @@ MargenX - Ingesta Masiva & Resiliencia
 
 ❏ 01 - Escenario de la issue 176 (3000 filas, Gherkin)
 ↳ Lote de 3000 filas, 95% codigos desconocidos
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.75kB, 99ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.75kB, 107ms]
   ✓  Status code es 200 OK
   ✓  tiempo de respuesta bajo 1.5s
   ✓  received es 3000
@@ -29,71 +29,71 @@ MargenX - Ingesta Masiva & Resiliencia
   ✓  error controlado
 
 ↳ Caso borde: precio negativo rechaza el lote (400, no 500)
-  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 963B, 2ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 963B, 3ms]
   ✓  Status code es 400, no 500
   ✓  error controlado
 
 ❏ 02 - Volumen al tope del schema
 ↳ Lote de 5000 items en el tope del schema
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.73kB, 110ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.73kB, 131ms]
   ✓  Status code es 200
   ✓  received es 5000 (tope del schema)
   ✓  los 10 codigos reales se procesan
   ✓  el resto se descarta por NOT_FOUND
 
 ↳ Lote de 5001 items excede el tope -> 400
-  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 972B, 5ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 972B, 6ms]
   ✓  Status code es 400 (excede z.array().max(5000))
   ✓  error controlado, no 500
 
 ❏ 03 - Rafaga y concurrencia
 ↳ Rafaga secuencial 1/3 (3000 items)
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 83ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 91ms]
   ✓  Status code es 200
   ✓  los 10 codigos reales se procesan
 
 ↳ Rafaga secuencial 2/3 (3000 items)
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 90ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 78ms]
   ✓  Status code es 200
   ✓  los 10 codigos reales se procesan
 
 ↳ Rafaga secuencial 3/3 (3000 items)
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 86ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.83kB, 70ms]
   ✓  Status code es 200
   ✓  los 10 codigos reales se procesan
 
 ↳ Concurrencia: 15 requests simultaneos
-  GET http://localhost:3000/api/health [200 OK, 1.01kB, 3ms]
+  GET http://localhost:3000/api/health [200 OK, 1.01kB, 2ms]
   ✓  Salud previa a la concurrencia: 200
-  POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 6.03kB, 94ms]
-[200 OK, 6.03kB, 151ms]
-[200 OK, 6.03kB, 198ms]
-[200 OK, 6.03kB, 240ms]
-[200 OK, 6.03kB, 278ms]
-[200 OK, 6.13kB, 312ms]
-[200 OK, 6.03kB, 350ms]
-[200 OK, 6.03kB, 392ms]
-[200 OK, 6.03kB, 431ms]
-[200 OK, 6.13kB, 474ms]
-[200 OK, 6.13kB, 521ms]
-[200 OK, 6.03kB, 566ms]
-[200 OK, 6.13kB, 612ms]
-[200 OK, 6.13kB, 657ms]
-[200 OK, 6.03kB, 713ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices   POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 6.03kB, 112ms]
+[200 OK, 6.03kB, 156ms]
+[200 OK, 6.13kB, 207ms]
+[200 OK, 6.13kB, 262ms]
+[200 OK, 6.03kB, 326ms]
+[200 OK, 6.03kB, 382ms]
+[200 OK, 6.03kB, 437ms]
+[200 OK, 6.03kB, 495ms]
+[200 OK, 6.03kB, 553ms]
+[200 OK, 6.13kB, 602ms]
+[200 OK, 6.03kB, 654ms]
+[200 OK, 6.03kB, 706ms]
+[200 OK, 6.13kB, 763ms]
+[200 OK, 6.03kB, 825ms]
+[200 OK, 6.13kB, 872ms]
   ✓  las 15 corridas concurrentes reciben respuesta (sin errores de red ni de cabeceras)
-  ✓  las 15 corridas concurrentes terminan en menos de 7,5 s (tardaron 734 ms)
+  ✓  las 15 corridas concurrentes terminan en menos de 7,5 s (tardaron 894 ms)
   ✓  las 15 corridas concurrentes devuelven 200
   ✓  ninguna corrida concurrente devuelve un error de servidor (5xx)
   ✓  las 15 corridas procesan los 10 codigos reales sin perder ninguno
 
 ❏ 04 - Casos limite por fila
 ↳ Duplicados dentro del mismo lote
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.18kB, 6ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.18kB, 9ms]
   ✓  Status code es 200
   ✓  cuenta 2 duplicados y descarta el unico item deduplicado (NOT_FOUND)
 
 ↳ Precio con muchos decimales no rompe el redondeo
-  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.14kB, 20ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.14kB, 22ms]
   ✓  Status code es 200
   ✓  el codigo real se procesa, no se descarta
   ✓  el precio nuevo se aplica (updated = 1): el siguiente request lee el costo resultante
@@ -121,13 +121,13 @@ MargenX - Ingesta Masiva & Resiliencia
   ✓  el precio nuevo se aplica (updated = 1): el siguiente request verifica a que insumo
 
 ↳ Costo unitario de Harina 000 tras el codigo con espacios
-  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.46kB, 5ms]
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.46kB, 6ms]
   ✓  Status code es 200 (un 401 indica adminToken ausente o vencido)
   ✓  el precio se aplico a la presentacion HAR188 de Harina 000 (18500)
   ✓  el costo unitario de Harina 000 queda en 740,00 (18500 / 25 kg)
 
 ↳ Codigo vacio rechaza TODO el lote (400)
-  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 977B, 3ms]
+  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 977B, 2ms]
   ✓  Status code es 400, no 500
   ✓  el error es controlado
 
@@ -149,9 +149,9 @@ MargenX - Ingesta Masiva & Resiliencia
 ├─────────────────────────┼────────────────────┼───────────────────┤
 │              assertions │                 50 │                 0 │
 ├─────────────────────────┴────────────────────┴───────────────────┤
-│ total run duration: 1663ms                                       │
+│ total run duration: 1840ms                                       │
 ├──────────────────────────────────────────────────────────────────┤
 │ total data received: 106.6kB (approx)                            │
 ├──────────────────────────────────────────────────────────────────┤
-│ average response time: 193ms [min: 2ms, max: 713ms, s.d.: 221ms] │
+│ average response time: 233ms [min: 2ms, max: 872ms, s.d.: 279ms] │
 └──────────────────────────────────────────────────────────────────┘

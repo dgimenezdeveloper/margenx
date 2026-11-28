@@ -1,70 +1,70 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="MargenX - Colaboradores API" tests="16" time="0.646">
-  <testsuite name="01 - Preparación / GET /api/auth/me - guarda el id del ADMIN" id="8895dbdd-8a19-4705-9255-4ba4f503b5d8" timestamp="2026-11-28T11:28:29.530Z" tests="4" failures="0" errors="0" time="0.024">
-    <testcase name="status 200" time="0.024" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
-    <testcase name="el token es de un ADMIN" time="0.024" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
-    <testcase name="informa los módulos de la cuenta (ADR-010)" time="0.024" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
-    <testcase name="Panadería Central no tiene el módulo de ventas" time="0.024" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
+<testsuites name="MargenX - Colaboradores API" tests="16" time="0.678">
+  <testsuite name="01 - Preparación / GET /api/auth/me - guarda el id del ADMIN" id="279f3c30-8b7c-43e0-9715-735b7a10fd50" timestamp="2026-11-28T12:04:16.065Z" tests="4" failures="0" errors="0" time="0.026">
+    <testcase name="status 200" time="0.026" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
+    <testcase name="el token es de un ADMIN" time="0.026" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
+    <testcase name="informa los módulos de la cuenta (ADR-010)" time="0.026" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
+    <testcase name="Panadería Central no tiene el módulo de ventas" time="0.026" classname="01PreparacionGetApiAuthMeGuardaElIdDelAdmin"/>
   </testsuite>
-  <testsuite name="02 - El colaborador no gestiona el equipo (403) / POST /api/auth/invitations - colaborador recibe 403" id="5a2960e9-57bc-4907-8e9d-df4264bb05f0" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.006">
+  <testsuite name="02 - El colaborador no gestiona el equipo (403) / POST /api/auth/invitations - colaborador recibe 403" id="06347a79-bec4-4d08-a07b-ff493d4c3afe" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.006">
     <testcase name="status 403" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403PostApiAuthInvitationsColaboradorRecibe403"/>
     <testcase name="rol admin requerido" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403PostApiAuthInvitationsColaboradorRecibe403"/>
   </testsuite>
-  <testsuite name="02 - El colaborador no gestiona el equipo (403) / GET /api/auth/invitations - colaborador recibe 403" id="0d79d615-c0e8-4be9-bbc2-7434b505ca93" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
-    <testcase name="status 403" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthInvitationsColaboradorRecibe403"/>
-    <testcase name="rol admin requerido" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthInvitationsColaboradorRecibe403"/>
+  <testsuite name="02 - El colaborador no gestiona el equipo (403) / GET /api/auth/invitations - colaborador recibe 403" id="c55842e5-0523-478b-a12b-5b8aed71c029" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="status 403" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthInvitationsColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthInvitationsColaboradorRecibe403"/>
   </testsuite>
-  <testsuite name="02 - El colaborador no gestiona el equipo (403) / DELETE /api/auth/invitations/:id - colaborador recibe 403" id="364666a5-1dab-41dd-82c1-c3fa7a0de905" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
+  <testsuite name="02 - El colaborador no gestiona el equipo (403) / DELETE /api/auth/invitations/:id - colaborador recibe 403" id="ff2d6513-89a6-481b-b9f3-de0f92ca4271" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.005">
     <testcase name="status 403" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthInvitationsIdColaboradorRecibe403"/>
     <testcase name="rol admin requerido" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthInvitationsIdColaboradorRecibe403"/>
   </testsuite>
-  <testsuite name="02 - El colaborador no gestiona el equipo (403) / GET /api/auth/users - colaborador recibe 403" id="f22bb300-0a0e-4b8d-b11c-8c72c0de3b67" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
-    <testcase name="status 403" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthUsersColaboradorRecibe403"/>
-    <testcase name="rol admin requerido" time="0.005" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthUsersColaboradorRecibe403"/>
+  <testsuite name="02 - El colaborador no gestiona el equipo (403) / GET /api/auth/users - colaborador recibe 403" id="e5f9c3f4-7879-4ec6-b98e-9a7052cd35d2" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="status 403" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthUsersColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403GetApiAuthUsersColaboradorRecibe403"/>
   </testsuite>
-  <testsuite name="02 - El colaborador no gestiona el equipo (403) / DELETE /api/auth/users/:id - colaborador recibe 403" id="581bdea2-7bb3-4594-b726-3fa71fd593da" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.006">
-    <testcase name="status 403" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthUsersIdColaboradorRecibe403"/>
-    <testcase name="rol admin requerido" time="0.006" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthUsersIdColaboradorRecibe403"/>
+  <testsuite name="02 - El colaborador no gestiona el equipo (403) / DELETE /api/auth/users/:id - colaborador recibe 403" id="8fed6a12-1f83-46a9-a5ba-7ee047ca4cba" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="status 403" time="0.007" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthUsersIdColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.007" classname="02ElColaboradorNoGestionaElEquipo403DeleteApiAuthUsersIdColaboradorRecibe403"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - correo inválido da 400" id="fab7a7c7-2608-4529-a67b-b36dea7f9c38" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - correo inválido da 400" id="a0f460a3-9268-4373-bc7b-eab7e82b854b" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.005">
     <testcase name="status 400" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkPostApiAuthInvitationsCorreoInvalidoDa400"/>
     <testcase name="mensaje de correo inválido" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkPostApiAuthInvitationsCorreoInvalidoDa400"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - el cliente no puede mandar accountId (400)" id="126f61c2-7270-4194-8e18-0ceaebe8d5cf" timestamp="2026-11-28T11:28:29.530Z" tests="1" failures="0" errors="0" time="0.005">
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - el cliente no puede mandar accountId (400)" id="64d3ebfc-7454-4ee6-9b57-90d99aa042bd" timestamp="2026-11-28T12:04:16.065Z" tests="1" failures="0" errors="0" time="0.005">
     <testcase name="status 400" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkPostApiAuthInvitationsElClienteNoPuedeMandarAccountId400"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - el cliente no puede elegir el rol (400)" id="85b187d1-21a9-4a67-8508-925bfce4fc8d" timestamp="2026-11-28T11:28:29.530Z" tests="1" failures="0" errors="0" time="0.005">
-    <testcase name="status 400" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkPostApiAuthInvitationsElClienteNoPuedeElegirElRol400"/>
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / POST /api/auth/invitations - el cliente no puede elegir el rol (400)" id="bba89539-80e4-4fcb-bd20-1b7f83e09e74" timestamp="2026-11-28T12:04:16.065Z" tests="1" failures="0" errors="0" time="0.006">
+    <testcase name="status 400" time="0.006" classname="03ValidacionesDelAdminSinEfectosEnClerkPostApiAuthInvitationsElClienteNoPuedeElegirElRol400"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / GET /api/auth/users - lista los usuarios de la cuenta" id="dbbcd2bf-ca91-4756-b86c-87624287bf2f" timestamp="2026-11-28T11:28:29.530Z" tests="4" failures="0" errors="0" time="0.010">
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / GET /api/auth/users - lista los usuarios de la cuenta" id="ac35a5fc-eed3-469d-a0b0-855782f41dc2" timestamp="2026-11-28T12:04:16.065Z" tests="4" failures="0" errors="0" time="0.010">
     <testcase name="status 200" time="0.010" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthUsersListaLosUsuariosDeLaCuenta"/>
     <testcase name="incluye al ADMIN autenticado" time="0.010" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthUsersListaLosUsuariosDeLaCuenta"/>
     <testcase name="no expone authProviderId" time="0.010" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthUsersListaLosUsuariosDeLaCuenta"/>
     <testcase name="cada usuario trae email, rol y fecha" time="0.010" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthUsersListaLosUsuariosDeLaCuenta"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / GET /api/auth/invitations - lista las pendientes de la cuenta" id="80a6d1e4-300f-4bc2-a22e-db2c9314eb64" timestamp="2026-11-28T11:28:29.530Z" tests="3" failures="0" errors="0" time="0.317">
-    <testcase name="status 200" time="0.317" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
-    <testcase name="devuelve un arreglo" time="0.317" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
-    <testcase name="cada invitación trae id, email, createdAt y url (texto o null)" time="0.317" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / GET /api/auth/invitations - lista las pendientes de la cuenta" id="617b7638-ee3f-4065-868c-838696bf7ee1" timestamp="2026-11-28T12:04:16.065Z" tests="3" failures="0" errors="0" time="0.306">
+    <testcase name="status 200" time="0.306" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
+    <testcase name="devuelve un arreglo" time="0.306" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
+    <testcase name="cada invitación trae id, email, createdAt y url (texto o null)" time="0.306" classname="03ValidacionesDelAdminSinEfectosEnClerkGetApiAuthInvitationsListaLasPendientesDeLaCuenta"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/invitations/:id - inexistente da 404" id="fcc2eaf9-dd9c-4d1d-919b-160f90fb15fe" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.234">
-    <testcase name="status 404" time="0.234" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthInvitationsIdInexistenteDa404"/>
-    <testcase name="mensaje" time="0.234" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthInvitationsIdInexistenteDa404"/>
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/invitations/:id - inexistente da 404" id="d0c9c338-2d49-4a1c-9157-31c76bf2314b" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.269">
+    <testcase name="status 404" time="0.269" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthInvitationsIdInexistenteDa404"/>
+    <testcase name="mensaje" time="0.269" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthInvitationsIdInexistenteDa404"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/users/:id - el ADMIN no se da de baja a sí mismo (422)" id="90264afb-1895-41b9-aeb6-bea3ff99304b" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.004">
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/users/:id - el ADMIN no se da de baja a sí mismo (422)" id="0e5a7f22-4740-4732-859f-274210662764" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.004">
     <testcase name="status 422" time="0.004" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthUsersIdElAdminNoSeDaDeBajaASiMismo422"/>
     <testcase name="mensaje" time="0.004" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthUsersIdElAdminNoSeDaDeBajaASiMismo422"/>
   </testsuite>
-  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/users/:id - usuario inexistente da 404" id="44a429f1-9dfc-46c2-a117-68ad0ee47a21" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
+  <testsuite name="03 - Validaciones del ADMIN (sin efectos en Clerk) / DELETE /api/auth/users/:id - usuario inexistente da 404" id="e18477cc-cda2-4922-abcd-f3e84dd61e7a" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.005">
     <testcase name="status 404" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthUsersIdUsuarioInexistenteDa404"/>
     <testcase name="mensaje" time="0.005" classname="03ValidacionesDelAdminSinEfectosEnClerkDeleteApiAuthUsersIdUsuarioInexistenteDa404"/>
   </testsuite>
-  <testsuite name="04 - Módulo de ventas apagado (ADR-010) / GET /api/sales - ADMIN de una cuenta sin el módulo (404)" id="386162dd-85a4-4c45-9231-8b99e5f68177" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
-    <testcase name="status 404: el módulo de ventas está apagado para la cuenta" time="0.005" classname="04ModuloDeVentasApagadoAdr010GetApiSalesAdminDeUnaCuentaSinElModulo404"/>
-    <testcase name="mensaje de recurso inexistente" time="0.005" classname="04ModuloDeVentasApagadoAdr010GetApiSalesAdminDeUnaCuentaSinElModulo404"/>
+  <testsuite name="04 - Módulo de ventas apagado (ADR-010) / GET /api/sales - ADMIN de una cuenta sin el módulo (404)" id="de1ec1f6-f261-41a5-be1f-92ef224bb654" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="status 404: el módulo de ventas está apagado para la cuenta" time="0.006" classname="04ModuloDeVentasApagadoAdr010GetApiSalesAdminDeUnaCuentaSinElModulo404"/>
+    <testcase name="mensaje de recurso inexistente" time="0.006" classname="04ModuloDeVentasApagadoAdr010GetApiSalesAdminDeUnaCuentaSinElModulo404"/>
   </testsuite>
-  <testsuite name="04 - Módulo de ventas apagado (ADR-010) / GET /api/cash-shifts/current - COLLABORATOR de una cuenta sin el módulo (404)" id="97ddb6a5-b560-4f0d-9b1b-edd5c8e94a49" timestamp="2026-11-28T11:28:29.530Z" tests="2" failures="0" errors="0" time="0.005">
-    <testcase name="status 404: el módulo de ventas está apagado para la cuenta" time="0.005" classname="04ModuloDeVentasApagadoAdr010GetApiCashShiftsCurrentCollaboratorDeUnaCuentaSinElModulo404"/>
-    <testcase name="mensaje de recurso inexistente" time="0.005" classname="04ModuloDeVentasApagadoAdr010GetApiCashShiftsCurrentCollaboratorDeUnaCuentaSinElModulo404"/>
+  <testsuite name="04 - Módulo de ventas apagado (ADR-010) / GET /api/cash-shifts/current - COLLABORATOR de una cuenta sin el módulo (404)" id="1538e866-2d0e-4863-baf9-bd5f96af6cfa" timestamp="2026-11-28T12:04:16.065Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="status 404: el módulo de ventas está apagado para la cuenta" time="0.006" classname="04ModuloDeVentasApagadoAdr010GetApiCashShiftsCurrentCollaboratorDeUnaCuentaSinElModulo404"/>
+    <testcase name="mensaje de recurso inexistente" time="0.006" classname="04ModuloDeVentasApagadoAdr010GetApiCashShiftsCurrentCollaboratorDeUnaCuentaSinElModulo404"/>
   </testsuite>
 </testsuites>

@@ -1,5 +1,5 @@
 # Issue #399 — MargenX - Dashboard API
-# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
 # Comando, desde backend/tests/postman (generado por run-regresion.sh):
 #   ./run-tests-dashboard.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 08-newman-dashboard.xml
 # Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
@@ -9,17 +9,17 @@ newman
 MargenX - Dashboard API
 
 → 01 - GET /api/dashboard/metrics sin token (401)
-  GET http://localhost:3000/api/dashboard/metrics [401 Unauthorized, 942B, 20ms]
+  GET http://localhost:3000/api/dashboard/metrics [401 Unauthorized, 942B, 19ms]
   ✓  Status 401 Unauthorized
   ✓  Mensaje uniforme de autenticación
 
 → 02 - GET /api/dashboard/metrics como COLLABORATOR (403)
-  GET http://localhost:3000/api/dashboard/metrics [403 Forbidden, 965B, 6ms]
+  GET http://localhost:3000/api/dashboard/metrics [403 Forbidden, 965B, 5ms]
   ✓  Status 403 Forbidden
   ✓  Mensaje RBAC de rol ADMIN requerido
 
 → 03 - GET /api/dashboard/metrics como ADMIN devuelve buckets completos y mediana (200)
-  GET http://localhost:3000/api/dashboard/metrics [200 OK, 1.13kB, 7ms]
+  GET http://localhost:3000/api/dashboard/metrics [200 OK, 1.13kB, 15ms]
   ✓  Status 200 OK
   ✓  El payload respeta el schema completo de métricas y buckets
   ✓  lossCount + riskCount coincide con criticalProductsCount
@@ -39,9 +39,9 @@ MargenX - Dashboard API
 ├─────────────────────────┼──────────────────┼─────────────────┤
 │              assertions │                9 │               0 │
 ├─────────────────────────┴──────────────────┴─────────────────┤
-│ total run duration: 128ms                                    │
+│ total run duration: 133ms                                    │
 ├──────────────────────────────────────────────────────────────┤
 │ total data received: 293B (approx)                           │
 ├──────────────────────────────────────────────────────────────┤
-│ average response time: 11ms [min: 6ms, max: 20ms, s.d.: 6ms] │
+│ average response time: 13ms [min: 5ms, max: 19ms, s.d.: 5ms] │
 └──────────────────────────────────────────────────────────────┘
