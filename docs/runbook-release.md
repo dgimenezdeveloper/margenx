@@ -228,11 +228,11 @@ Se aplica ante un fallo grave después del despliegue: `/api/health` distinto de
 
 ### 5.1. Volver a la imagen anterior (no pierde datos)
 
-En la VPS:
+En la VPS. `VERSION` es la versión que falló, la misma del §1: vuelve la imagen que el §2.2, paso 2, guardó como `rollback-pre-v$VERSION`, que es la que corría antes de esa versión. Con el número de la versión anterior volvería una imagen más vieja: `rollback-pre-v0.6.0` es la de antes de la v0.6.0.
 
 ```bash
 cd /opt/margenx-infra
-VERSION=0.6.0
+VERSION=1.0.0   # la del §1, no la anterior
 for svc in backend frontend; do
   ref=$(docker inspect -f '{{.Config.Image}}' "margenx_${svc}_prod")   # <usuario>/margenx-<svc>:latest
   docker tag "margenx-${svc}:rollback-pre-v${VERSION}" "$ref"
@@ -248,7 +248,7 @@ La base queda con las migraciones nuevas aplicadas. En v0.6.0 eso es compatible 
 
 ### 5.2. Restaurar la copia de la base (pierde lo escrito después de la copia)
 
-Solo si hay datos dañados o si la imagen anterior no funciona con la base migrada. Primero el §5.1. Después, en la VPS:
+Solo si hay datos dañados o si la imagen anterior no funciona con la base migrada. Primero el §5.1. Después, en la VPS. Usa el mismo `VERSION` del §5.1, así que la copia es la del §2.2, paso 4, de este release: antes de seguir, el `echo` tiene que mostrar ese archivo, con la fecha del release.
 
 ```bash
 cd /opt/margenx-infra
