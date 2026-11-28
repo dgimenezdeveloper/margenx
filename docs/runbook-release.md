@@ -71,10 +71,10 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
 1. **Compose y variables al día.** El compose de la VPS es una copia de `infra/vps/docker-compose.prod.yml` (`infra/vps/README.md` §6). Desde la máquina local, sin imprimir valores:
    ```bash
    diff <(git show origin/develop:infra/vps/docker-compose.prod.yml) <(ssh vps-donweb cat /opt/margenx-infra/docker-compose.yml) && echo "compose igual"
-   diff <(git show origin/develop:infra/vps/.env.example | grep -oE '^[A-Z_]+=' | sort) \
-        <(ssh vps-donweb "grep -oE '^[A-Z_]+=' /opt/margenx-infra/.env | sort")
+   diff <(git show origin/develop:infra/vps/.env.example | grep -oE '^[A-Z0-9_]+=' | sort) \
+        <(ssh vps-donweb "grep -oE '^[A-Z0-9_]+=' /opt/margenx-infra/.env | sort")
    ```
-   El segundo `diff` compara solo los nombres. Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
+   El segundo `diff` compara solo los nombres (el patrón admite dígitos: sin ellos no ve `N8N_INVITATION_WEBHOOK_URL` ni `N8N_REPORT_PDF_WEBHOOK_URL`). Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
 
 2. **Conservar la imagen anterior.** Etiqueta local con el ID de la imagen que corre hoy en producción:
    ```bash
