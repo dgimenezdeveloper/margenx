@@ -1,0 +1,116 @@
+# Issue #399 — MargenX - Colaboradores API
+# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-colaboradores.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 09-newman-colaboradores.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Colaboradores API
+
+❏ 01 - Preparación
+↳ GET /api/auth/me - guarda el id del ADMIN
+  GET http://localhost:3000/api/auth/me [200 OK, 1.25kB, 24ms]
+  ✓  status 200
+  ✓  el token es de un ADMIN
+  ✓  informa los módulos de la cuenta (ADR-010)
+  ✓  Panadería Central no tiene el módulo de ventas
+
+❏ 02 - El colaborador no gestiona el equipo (403)
+↳ POST /api/auth/invitations - colaborador recibe 403
+  POST http://localhost:3000/api/auth/invitations [403 Forbidden, 965B, 6ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+↳ GET /api/auth/invitations - colaborador recibe 403
+  GET http://localhost:3000/api/auth/invitations [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+↳ DELETE /api/auth/invitations/:id - colaborador recibe 403
+  DELETE http://localhost:3000/api/auth/invitations/inv_inexistente_qa [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+↳ GET /api/auth/users - colaborador recibe 403
+  GET http://localhost:3000/api/auth/users [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+↳ DELETE /api/auth/users/:id - colaborador recibe 403
+  DELETE http://localhost:3000/api/auth/users/30d00001-0000-4000-8000-000000000001 [403 Forbidden, 965B, 6ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+❏ 03 - Validaciones del ADMIN (sin efectos en Clerk)
+↳ POST /api/auth/invitations - correo inválido da 400
+  POST http://localhost:3000/api/auth/invitations [400 Bad Request, 968B, 5ms]
+  ✓  status 400
+  ✓  mensaje de correo inválido
+
+↳ POST /api/auth/invitations - el cliente no puede mandar accountId (400)
+  POST http://localhost:3000/api/auth/invitations [400 Bad Request, 968B, 5ms]
+  ✓  status 400
+
+↳ POST /api/auth/invitations - el cliente no puede elegir el rol (400)
+  POST http://localhost:3000/api/auth/invitations [400 Bad Request, 968B, 5ms]
+  ✓  status 400
+
+↳ GET /api/auth/users - lista los usuarios de la cuenta
+  GET http://localhost:3000/api/auth/users [200 OK, 1.21kB, 10ms]
+  ✓  status 200
+  ✓  incluye al ADMIN autenticado
+  ✓  no expone authProviderId
+  ✓  cada usuario trae email, rol y fecha
+
+↳ GET /api/auth/invitations - lista las pendientes de la cuenta
+  GET http://localhost:3000/api/auth/invitations [200 OK, 2.48kB, 317ms]
+  ✓  status 200
+  ✓  devuelve un arreglo
+  ✓  cada invitación trae id, email, createdAt y url (texto o null)
+
+↳ DELETE /api/auth/invitations/:id - inexistente da 404
+  DELETE http://localhost:3000/api/auth/invitations/inv_inexistente_qa [404 Not Found, 975B, 234ms]
+  ✓  status 404
+  ✓  mensaje
+
+↳ DELETE /api/auth/users/:id - el ADMIN no se da de baja a sí mismo (422)
+  DELETE http://localhost:3000/api/auth/users/30d00001-0000-4000-8000-000000000001 [422 Unprocessable Entity, 973B, 4ms]
+  ✓  status 422
+  ✓  mensaje
+
+↳ DELETE /api/auth/users/:id - usuario inexistente da 404
+  DELETE http://localhost:3000/api/auth/users/00000000-0000-4000-8000-000000000000 [404 Not Found, 947B, 5ms]
+  ✓  status 404
+  ✓  mensaje
+
+❏ 04 - Módulo de ventas apagado (ADR-010)
+↳ GET /api/sales - ADMIN de una cuenta sin el módulo (404)
+  GET http://localhost:3000/api/sales [404 Not Found, 948B, 5ms]
+  ✓  status 404: el módulo de ventas está apagado para la cuenta
+  ✓  mensaje de recurso inexistente
+
+↳ GET /api/cash-shifts/current - COLLABORATOR de una cuenta sin el módulo (404)
+  GET http://localhost:3000/api/cash-shifts/current [404 Not Found, 948B, 5ms]
+  ✓  status 404: el módulo de ventas está apagado para la cuenta
+  ✓  mensaje de recurso inexistente
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                16 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                16 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                35 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 892ms                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 2.84kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 40ms [min: 4ms, max: 317ms, s.d.: 90ms] │
+└────────────────────────────────────────────────────────────────┘

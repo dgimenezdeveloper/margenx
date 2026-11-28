@@ -1,0 +1,55 @@
+# Issue #399 — MargenX - Colaborador RBAC API
+# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-rbac-colaborador.sh <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 05-newman-rbac-colaborador.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Colaborador RBAC API
+
+→ GET /api/products - colaborador consulta catálogo sin datos financieros
+  GET http://localhost:3000/api/products [200 OK, 11.37kB, 26ms]
+  ✓  status 200
+  ✓  sin datos financieros
+  ✓  #428: solo productos a la venta (con receta y precio mayor que 0), sin borradores a $0
+
+→ GET /api/ingredients - colaborador consulta catálogo sin currentCost
+  GET http://localhost:3000/api/ingredients [200 OK, 2.84kB, 8ms]
+  ✓  status 200
+  ✓  sin currentCost en payload
+
+→ POST /api/ingredients - colaborador recibe 403
+  POST http://localhost:3000/api/ingredients [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+→ PUT /api/ingredients/:id - colaborador recibe 403
+  PUT http://localhost:3000/api/ingredients/ingredient-test-1 [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+→ DELETE /api/products/:id - colaborador recibe 403
+  DELETE http://localhost:3000/api/products/product-test-1 [403 Forbidden, 965B, 5ms]
+  ✓  status 403
+  ✓  rol admin requerido
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │               5 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │               5 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              11 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 155ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 12.47kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 9ms [min: 5ms, max: 26ms, s.d.: 8ms] │
+└─────────────────────────────────────────────────────────────┘

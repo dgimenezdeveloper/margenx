@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Reportes API" tests="12" time="0.183">
+  <testsuite name="01 - GET /api/dashboard/metrics (referencia de paridad)" id="855d5da0-d434-4285-b0dc-5bcd378a0ed4" timestamp="2026-11-28T11:28:37.095Z" tests="1" failures="0" errors="0" time="0.024">
+    <testcase name="Status 200 OK" time="0.024" classname="01GetApiDashboardMetricsReferenciaDeParidad"/>
+  </testsuite>
+  <testsuite name="02 - GET /api/internal/reports/accounts sin secreto (401)" id="7a7192c7-7c05-4dc3-b75c-1170c59efb73" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status 401 Unauthorized" time="0.004" classname="02GetApiInternalReportsAccountsSinSecreto401"/>
+    <testcase name="Error Unauthorized" time="0.004" classname="02GetApiInternalReportsAccountsSinSecreto401"/>
+  </testsuite>
+  <testsuite name="03 - GET /api/internal/reports/accounts con secreto inválido (401)" id="4961e18d-95e2-44ed-8d5b-571a3dc77e1c" timestamp="2026-11-28T11:28:37.095Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="03GetApiInternalReportsAccountsConSecretoInvalido401"/>
+  </testsuite>
+  <testsuite name="04 - GET /api/internal/reports/accounts con secreto válido (200)" id="579c92a7-7ae8-4355-80dd-2a249eacf3f2" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 200 OK" time="0.005" classname="04GetApiInternalReportsAccountsConSecretoValido200"/>
+    <testcase name="Lista cuentas activas con slug, businessName y ownerEmail" time="0.005" classname="04GetApiInternalReportsAccountsConSecretoValido200"/>
+  </testsuite>
+  <testsuite name="05 - GET /api/internal/reports/weekly/:slug inexistente (404)" id="6f4ceeea-9ebb-4a0f-8ead-c10bc7425b1b" timestamp="2026-11-28T11:28:37.095Z" tests="1" failures="0" errors="0" time="0.004">
+    <testcase name="Status 404 Not Found" time="0.004" classname="05GetApiInternalReportsWeeklySlugInexistente404"/>
+  </testsuite>
+  <testsuite name="06 - GET /api/internal/reports/weekly/:slug válido (200 y paridad con dashboard)" id="e36a2fa0-bbfd-4c71-9064-72611ad4a070" timestamp="2026-11-28T11:28:37.095Z" tests="3" failures="0" errors="0" time="0.042">
+    <testcase name="Status 200 OK" time="0.042" classname="06GetApiInternalReportsWeeklySlugValido200YParidadConDashboard"/>
+    <testcase name="Contiene todas las secciones del reporte semanal" time="0.042" classname="06GetApiInternalReportsWeeklySlugValido200YParidadConDashboard"/>
+    <testcase name="Coinciden buckets y mediana con /api/dashboard/metrics" time="0.042" classname="06GetApiInternalReportsWeeklySlugValido200YParidadConDashboard"/>
+  </testsuite>
+  <testsuite name="07 - GET /api/reports/weekly sin token (401)" id="2b7332e5-f7f9-4885-be02-e9bb98e4c0d4" timestamp="2026-11-28T11:28:37.095Z" tests="1" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="07GetApiReportsWeeklySinToken401"/>
+  </testsuite>
+  <testsuite name="08 - GET /api/reports/weekly como COLLABORATOR (403)" id="91732ced-cf0e-432b-a3d4-c5af65b477d6" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status 403 Forbidden" time="0.007" classname="08GetApiReportsWeeklyComoCollaborator403"/>
+    <testcase name="Mensaje RBAC de rol ADMIN" time="0.007" classname="08GetApiReportsWeeklyComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="09 - GET /api/reports/weekly como ADMIN (200)" id="59f8f95a-3070-4190-836c-207aa9c1b4ca" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.042">
+    <testcase name="Status 200 OK" time="0.042" classname="09GetApiReportsWeeklyComoAdmin200"/>
+    <testcase name="Devuelve el reporte de la cuenta autenticada" time="0.042" classname="09GetApiReportsWeeklyComoAdmin200"/>
+  </testsuite>
+  <testsuite name="10 - GET /api/reports/weekly.pdf como COLLABORATOR (403)" id="0d595fac-0085-41ac-a251-9a5282c5b003" timestamp="2026-11-28T11:28:37.095Z" tests="1" failures="0" errors="0" time="0.005">
+    <testcase name="Status 403 Forbidden" time="0.005" classname="10GetApiReportsWeeklyPdfComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="11 - GET /api/reports/weekly.pdf sin token (401)" id="42cb7750-0fe1-45cc-b2a6-eddc48224189" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status 401 Unauthorized" time="0.003" classname="11GetApiReportsWeeklyPdfSinToken401"/>
+    <testcase name="Mensaje uniforme de autenticación" time="0.003" classname="11GetApiReportsWeeklyPdfSinToken401"/>
+  </testsuite>
+  <testsuite name="12 - GET /api/reports/weekly.pdf como ADMIN (200 PDF o 503 genérico sin n8n)" id="b80ab9f4-c9fb-4196-ac0b-192fdb84ed74" timestamp="2026-11-28T11:28:37.095Z" tests="2" failures="0" errors="0" time="0.041">
+    <testcase name="Responde 200 con PDF válido o 503 genérico si n8n no está disponible" time="0.041" classname="12GetApiReportsWeeklyPdfComoAdmin200PdfO503GenericoSinN8N"/>
+    <testcase name="503 con mensaje genérico sin filtrar detalles internos" time="0.041" classname="12GetApiReportsWeeklyPdfComoAdmin200PdfO503GenericoSinN8N"/>
+  </testsuite>
+</testsuites>

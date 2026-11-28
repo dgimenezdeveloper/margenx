@@ -1,10 +1,11 @@
 # Reporte de Calidad Final — v1.0.0 (issue #399)
 
-**Estado: preparado; falta correr la regresión.** La regresión se corre sobre `develop`
-congelado el 28/11/2026 (acta de cierre del Sprint 6). Hasta entonces, las
-tablas de resultados dicen *Pendiente* y la matriz de trazabilidad ya tiene
-cada requisito con sus pruebas. Este reporte bloquea al release (#400): todo
-defecto grave abierto lo posterga (§8).
+**Estado: regresión automática corrida el 28/11/2026 sobre `develop`
+congelado (`f152b45`); quedan pendientes la parte manual y la que depende de
+Clerk (§9).** Las pruebas automáticas, el CI y 10 de las 13 colecciones dan 0
+fallas, y la 01, la 02 y la 03 pasan salvo su carpeta de aislamiento con la
+Cuenta B. No se encontraron defectos del producto (§6). Este reporte bloquea al
+release (#400): todo defecto grave abierto lo posterga (§8).
 
 ## 1. Objetivo
 
@@ -24,7 +25,7 @@ entregar el 05/12 sabiendo que cada requisito tiene su prueba en verde:
 
 | Dato | Valor |
 |---|---|
-| Rama y commit | `develop` congelado, SHA *pendiente (28/11)* |
+| Rama y commit | `develop` congelado, `f152b45` (incluye #509, el último PR antes del release) |
 | Staging | `dev.margenx.tech`, con ese mismo commit desplegado (`.github/workflows/deploy.yml`) |
 | Cuenta en staging | Demo MargenX, administrador y colaborador |
 | Base local para Postman | Postgres 16 con `npx prisma db seed` (Panadería Central y Química GyJ) |
@@ -150,32 +151,55 @@ nuevas desde entonces:
 
 | # | Colección | Pedidos | Aserciones | Resultado | Evidencia |
 |---|---|---|---|---|---|
-| 01 | Insumos API | | | Pendiente | |
-| 02 | Productos API | | | Pendiente | |
-| 03 | Proveedores y Conversiones | | | Pendiente | |
-| 04 | Webhooks API | | | Pendiente | |
-| 05 | Colaborador RBAC API | | | Pendiente | |
-| 06 | Alertas de margen (Insumos) | | | Pendiente | |
-| 07 | Cuarentena API | | | Pendiente | |
-| 08 | Dashboard API | | | Pendiente | |
-| 09 | Colaboradores API | | | Pendiente | |
-| 10 | Compras API | | | Pendiente | |
-| 11 | Reportes API | | | Pendiente | |
-| 12 | Ventas API | | | Pendiente | |
-| 13 | Estrés de ingesta | | | Pendiente | |
+| 01 | Insumos API | 22 (0 fallas) | 50 (8 fallas) | ⚠️ Pasa todo salvo la carpeta "02 - Aislamiento" (401 sin la Cuenta B) | [01-newman-insumos-sin-cuenta-b.txt](evidencias/399/01-newman-insumos-sin-cuenta-b.txt) |
+| 02 | Productos API | 15 (0 fallas) | 36 (1 falla) | ⚠️ Pasa todo salvo la carpeta "02 - Aislamiento" (401 sin la Cuenta B) | [02-newman-productos-sin-cuenta-b.txt](evidencias/399/02-newman-productos-sin-cuenta-b.txt) |
+| 03 | Proveedores y Conversiones | 23 (0 fallas) | 59 (7 fallas) | ⚠️ Pasa todo salvo la carpeta "05 - Aislamiento" y la limpieza de la Cuenta B (401) | [03-newman-proveedores-sin-cuenta-b.txt](evidencias/399/03-newman-proveedores-sin-cuenta-b.txt) |
+| 04 | Webhooks API | 5 (0 fallas) | 10 (0 fallas) | ✅ 0 fallas | [04-newman-webhooks.txt](evidencias/399/04-newman-webhooks.txt) |
+| 05 | Colaborador RBAC API | 5 (0 fallas) | 11 (0 fallas) | ✅ 0 fallas | [05-newman-rbac-colaborador.txt](evidencias/399/05-newman-rbac-colaborador.txt) |
+| 06 | Alertas de margen (Insumos) | 6 (0 fallas) | 18 (0 fallas) | ✅ 0 fallas | [06-newman-alertas-margen.txt](evidencias/399/06-newman-alertas-margen.txt) |
+| 07 | Cuarentena API | 23 (0 fallas) | 38 (0 fallas) | ✅ 0 fallas | [07-newman-cuarentena.txt](evidencias/399/07-newman-cuarentena.txt) |
+| 08 | Dashboard API | 3 (0 fallas) | 9 (0 fallas) | ✅ 0 fallas | [08-newman-dashboard.txt](evidencias/399/08-newman-dashboard.txt) |
+| 09 | Colaboradores API | 16 (0 fallas) | 35 (0 fallas) | ✅ 0 fallas | [09-newman-colaboradores.txt](evidencias/399/09-newman-colaboradores.txt) |
+| 10 | Compras API | 19 (0 fallas) | 36 (0 fallas) | ✅ 0 fallas | [10-newman-compras.txt](evidencias/399/10-newman-compras.txt) |
+| 11 | Reportes API | 12 (0 fallas) | 20 (0 fallas) | ✅ 0 fallas | [11-newman-reportes.txt](evidencias/399/11-newman-reportes.txt) |
+| 12 | Ventas API | 34 (0 fallas) | 65 (0 fallas) | ✅ 0 fallas | [12-newman-ventas.txt](evidencias/399/12-newman-ventas.txt) |
+| 13 | Estrés de ingesta | 34 (0 fallas) | 50 (0 fallas) | ✅ 0 fallas | [13-newman-ingesta-estres.txt](evidencias/399/13-newman-ingesta-estres.txt) |
+
+Corrida del 28/11/2026 a las 11:28, en la base local recién sembrada, con
+newman 6.2.1 y Node 22. Resumen del script en
+[`00-resumen.md`](evidencias/399/00-resumen.md); cada colección tiene su salida
+de consola (`.txt`) y su reporte JUnit (`.xml`), sin tokens ni secreto.
+
+- **01, 02 y 03, sin la Cuenta B.** Los usuarios de Química GyJ siguen sin
+  existir en la instancia de Clerk de QA (precondición §3.1), así que
+  `run-regresion.sh` no las corre. Se corrieron a mano con el token de
+  Panadería Central y un token B inválido: las 16 aserciones en rojo son todas
+  de las carpetas de aislamiento y vienen en cascada del 401 de la Cuenta B
+  (en la 03, el "esperaba 404 y vino 200" es el GET de un proveedor que nunca
+  se creó). El aislamiento entre cuentas sí está probado en verde por Vitest
+  (`middlewares/auth.test.ts`, `services/purchasingService.test.ts`) y por el
+  E2E (TC-SEC-01). Cuando existan los usuarios: `SOLO="01 02 03"` (§9).
+- **Dos fallas de la herramienta, corregidas en esta issue** (§6 y §7):
+  la 09 y la 12 necesitaban el módulo de ventas en estados opuestos, y la 13
+  no recibía el secreto del webhook (37 aserciones en 401). Con los arreglos,
+  las dos pasan en la misma corrida completa.
 
 ### 4.2 Pruebas automáticas
 
 | Suite | Resultado | Evidencia |
 |---|---|---|
-| Backend: build | Pendiente | |
-| Backend: Vitest con cobertura | Pendiente | |
-| Frontend: lint | Pendiente | |
-| Frontend: Vitest con cobertura | Pendiente | |
-| Frontend: build | Pendiente | |
-| E2E de Playwright (CI) | Pendiente | |
-| n8n: ingesta, alertas, invitación y reporte | Pendiente | |
-| Lighthouse (CI, no bloquea) | Pendiente | |
+| Backend: build | ✅ OK | `npm run build` (`tsc`), salida 0 |
+| Backend: Vitest con cobertura | ✅ 38 archivos, 676 pasan y 3 omitidas; **94,77 %** de líneas (2012/2123) | Las 3 omitidas son las pruebas contra PostgreSQL real (`prisma/seed-units.test.ts`, `prisma/default-supplier-ingredient.test.ts`); en el CI corren: 39 archivos y 679 pasan |
+| Frontend: lint | ✅ 0 errores y 0 advertencias | `npm run lint` |
+| Frontend: Vitest con cobertura | ✅ 136 archivos, 1097 pruebas; **98,71 %** de líneas (922/934) | `npm run test:coverage` |
+| Frontend: build | ✅ OK | `npm run build`, con el service worker |
+| E2E de Playwright (CI) | ✅ 56 pasan, 0 fallan, 0 omitidas (2,4 min) | [Corrida 46139127503](https://github.com/dgimenezdeveloper/margenx/actions/runs/46139127503), job `E2E Tests Suite (Playwright)` |
+| n8n: ingesta, alertas, invitación y reporte | ✅ Las 4 suites OK | `node infra/n8n/tests/<suite>-nodos.test.mjs` |
+| Lighthouse (CI, no bloquea) | ✅ Sin fallas; aviso de Best Practices en 0,77 en las 4 URL | Mismo run. Es la instancia de desarrollo de Clerk, ya explicada en el [Sprint 7 §3](reporte-calidad-sprint7.md#3-lighthouse-a-360-px-issue-398); en producción da 96 |
+| CI completo de `f152b45` | ✅ Los 6 jobs requeridos en verde | Mismo run; el deploy a staging del mismo commit también terminó bien |
+
+Backend, frontend y n8n se corrieron el 28/11 en el entorno de desarrollo, con
+Node 22 y el commit `f152b45`.
 
 **Corrida de ensayo del 25/11 (antes del congelamiento, no es la evidencia
 final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
@@ -194,7 +218,7 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 | Ambiente | Conteo por unidad | Unidades fuera de `kg`, `l` y `u` | Alta, `PUT`, lectura y baja | Resultado |
 |---|---|---|---|---|
-| Staging | | | | Pendiente |
+| Staging | | | | Pendiente: lo corre el Tech Lead o QA con la sesión del administrador de la Demo (§9) |
 | Producción (después del release) | | | No aplica: solo conteo | Pendiente |
 
 ### 4.4 Recorrido manual
@@ -207,8 +231,8 @@ final).** Sobre la rama de esta issue (`develop` al 25/11 más las pruebas de
 
 | Medición | Resultado |
 |---|---|
-| RNF-01, LCP a 20 Mbps | Pendiente |
-| RNF-04, recálculo | Pendiente |
+| RNF-01, LCP a 20 Mbps | Pendiente (manual, §9) |
+| RNF-04, recálculo | ✅ `PUT /api/ingredients/:id` de "Azúcar común tipo A", el insumo que más productos usa en el seed: 5 cambios de costo entre **20 y 29 ms**, con `affectedProductsCount` 9. En la base local, con el backend de desarrollo; el seed no tiene 50 productos con un mismo insumo, así que el tope de 50 no se midió. El costo quedó como estaba (`1198.14`). Que la tarjeta cambie sin recargar lo prueba el E2E TC-CASCADA-01 |
 
 ## 5. Matriz de trazabilidad
 
@@ -228,42 +252,42 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 
 | Requisito | Pruebas asociadas | Resultado (28/11) | Evidencia |
 |---|---|---|---|
-| **RF-01** Alta, edición y baja de insumos con nombre, unidad y costo | Vitest B: `routes/ingredients.test.ts` (POST, PUT y DELETE). Vitest F: `IngredientUpsertSheet.test.tsx`, `SuppliesPageContent.test.tsx`. Postman: Insumos API. Manual: `/insumos` | Pendiente | |
-| **RF-02** Alta de productos con nombre y precio | Vitest B: `routes/products.test.ts` (POST). Vitest F: `app/productos/nuevo/page.test.tsx`. Postman: Productos API | Pendiente | |
-| **RF-03** Receta: insumos y cantidad de cada uno | Vitest B: `routes/products.test.ts` (POST y PUT con insumos). Vitest F: `ProductRecipeBOM.test.tsx`, `ProductAddIngredientModal.test.tsx`, `RecipeQuantityField.test.tsx`. Postman: Productos API | Pendiente | |
-| **RF-04** Costo total por la cantidad de cada insumo | Vitest B: `services/marginCalculator.test.ts` (`calculateItemCost`, `calculateRecipeTotal` y los casos de frontera); `backend/tests/postman/precision-aritmetica.test.ts`. E2E: TC-MRG-01 | Pendiente | |
-| **RF-05** Margen en pesos y en porcentaje sobre el precio | Vitest B: `marginCalculator.test.ts` (`calculateMarginAmount`, `calculateMarginPercent`). Vitest F: `simulador-formato.test.tsx`. Postman: Productos API | Pendiente | |
-| **RF-06** Margen mínimo, general o por producto | Vitest B: `routes/ingredients.test.ts` ("Mínimo propio", #440); `marginCalculator.test.ts` (`classifyProductHealthBucket`). Vitest F: `app/perfil/page.test.tsx` (margen global), `app/productos/nuevo/page.test.tsx`. Manual: Perfil y ficha del producto | Pendiente | |
-| **RF-07** Marca visual bajo el mínimo (especificación §6: Pérdida, En riesgo, En objetivo y Superávit, con el mínimo de cada producto) | Vitest B: `classifyProductHealthBucket`. Vitest F: `components/__tests__/MarginBadge.test.tsx`, `lib/__tests__/healthBucket.test.ts`, `HealthDistributionHistogram.test.tsx`. E2E: TC-CASCADA-01, TC-MRG-01 | Pendiente | |
-| **RF-08** Recálculo de los productos al editar un insumo | Vitest B: `marginCalculator.test.ts` (`applyBatchIngredientCostChanges`), `routes/ingredients.test.ts` (PUT), `services/marginAlertDispatcher.test.ts`. E2E: TC-CASCADA-01, TC-MRG-01, TC-QUA-01. Postman: Alertas de margen (Insumos) | Pendiente | |
-| **RF-09** Listado ordenable por margen, costo o precio | Vitest B: `routes/products.test.ts` ("RF-09: el ADMIN ordena por…", agregado en esta issue). Vitest F: `MonitoredCatalogGrid.test.tsx` (de menor a mayor margen). Postman: Productos API (paginación). Ver O-1 | Pendiente | |
-| **RF-10** Cada cuenta, un comercio con sus datos aislados | Vitest B: `middlewares/auth.test.ts`, `services/purchasingService.test.ts` (aislamiento por cuenta). E2E: TC-SEC-01. Postman: carpetas de aislamiento de Insumos, Productos y Proveedores (precondición §3.1) | Pendiente | |
-| **RF-11** Rol Administrador o Colaborador por usuario | Vitest B: `middlewares/rbac.test.ts`, `routes/collaborators.test.ts`. Vitest F: `collaborators-section.test.tsx`, `hooks/__tests__/useUserRole.test.ts`. Postman: Colaboradores API, Colaborador RBAC API | Pendiente | |
-| **RF-12** (especificación §8) El colaborador no ve costo ni margen y no edita costos | Vitest B: `routes/products.test.ts` (sanitización RBAC), `middlewares/rbac.test.ts`. E2E: TC-RBAC-01, TC-RBAC-03, TC-RBAC-09, TC-VENTAS-02. Postman: Colaborador RBAC API | Pendiente | |
-| **RF-13** Varios proveedores por insumo y conversión del empaque | Vitest B: `calculateUnitCost`, `routes/suppliers.test.ts` (alta o actualización de presentaciones). Vitest F: `IngredientSupplierList.test.tsx`, `lib/__tests__/recipeConversion.test.ts`. Postman: Proveedores y Conversiones | Pendiente | |
-| **RF-14** Ingesta por correo con filtro y cuarentena | Vitest B: `routes/webhooks.test.ts`, `middlewares/internalWebhookAuth.test.ts`, `routes/suppliers.test.ts` (rechazo). Vitest F: `QuarantineList.test.tsx`. n8n: `ingesta-nodos.test.mjs`. E2E: TC-QUA-01, TC-QUA-02. Postman: Webhooks API, Cuarentena API, Estrés de ingesta | Pendiente | |
-| **RF-15** (especificación §7) Compras: impacto en el margen por insumo | Vitest B: `routes/purchasing.test.ts`, `services/purchasingService.test.ts`. Vitest F: `app/compras/page.test.tsx`. E2E: TC-COMPRAS-01, TC-RBAC-07. Postman: Compras API | Pendiente | |
-| **RF-16** Productos borrador, sin receta | Vitest B: `routes/products.test.ts` (borrador con precio 0; el colaborador sin borradores, #428). Vitest F: `ProductStatusBanner.test.tsx`. E2E: TC-RBAC-09 | Pendiente | |
-| **RF-17** Alta, edición y baja de proveedores | Vitest B: `routes/suppliers.test.ts` (GET, POST, PUT y DELETE). Vitest F: `SupplierFormDialog.test.tsx`, `SupplierDeleteDialog.test.tsx`, `SuppliersPageContent.test.tsx`. E2E: TC-RBAC-05. Postman: Proveedores y Conversiones | Pendiente | |
-| **RF-18** Calculadora de empaques mayoristas | Vitest F: `supplier-packaging-modal.test.tsx`, `schemas/__tests__/supplierPackagingSchema.test.ts`. Vitest B: `calculateUnitCost`. Postman: Proveedores y Conversiones | Pendiente | |
-| **RF-19** Historial de precios | Vitest B: `routes/ingredients.test.ts` (`GET /:id/history`). Vitest F: `price-history-modal.test.tsx`, `SuppliesPageContent.variaciones.test.tsx` | Pendiente | |
-| **RF-20** Proveedor predeterminado | Vitest B: `routes/ingredients.test.ts` (costo manual con presentación predeterminada, #427). Vitest F: `make-default-dialog.test.tsx`, `SuppliesPageContent.default.test.tsx`, `ingredientService.defaultPresentation.test.ts`. Postman: Alertas de margen (`defaultPresentationAction`) | Pendiente | |
+| **RF-01** Alta, edición y baja de insumos con nombre, unidad y costo | Vitest B: `routes/ingredients.test.ts` (POST, PUT y DELETE). Vitest F: `IngredientUpsertSheet.test.tsx`, `SuppliesPageContent.test.tsx`. Postman: Insumos API. Manual: `/insumos` | ✅ Automáticas; manual pendiente | §4.1 y §4.2 |
+| **RF-02** Alta de productos con nombre y precio | Vitest B: `routes/products.test.ts` (POST). Vitest F: `app/productos/nuevo/page.test.tsx`. Postman: Productos API | ✅ | §4.1 y §4.2 |
+| **RF-03** Receta: insumos y cantidad de cada uno | Vitest B: `routes/products.test.ts` (POST y PUT con insumos). Vitest F: `ProductRecipeBOM.test.tsx`, `ProductAddIngredientModal.test.tsx`, `RecipeQuantityField.test.tsx`. Postman: Productos API | ✅ | §4.1 y §4.2 |
+| **RF-04** Costo total por la cantidad de cada insumo | Vitest B: `services/marginCalculator.test.ts` (`calculateItemCost`, `calculateRecipeTotal` y los casos de frontera); `backend/tests/postman/precision-aritmetica.test.ts`. E2E: TC-MRG-01 | ✅ | §4.1 y §4.2 |
+| **RF-05** Margen en pesos y en porcentaje sobre el precio | Vitest B: `marginCalculator.test.ts` (`calculateMarginAmount`, `calculateMarginPercent`). Vitest F: `simulador-formato.test.tsx`. Postman: Productos API | ✅ | §4.1 y §4.2 |
+| **RF-06** Margen mínimo, general o por producto | Vitest B: `routes/ingredients.test.ts` ("Mínimo propio", #440); `marginCalculator.test.ts` (`classifyProductHealthBucket`). Vitest F: `app/perfil/page.test.tsx` (margen global), `app/productos/nuevo/page.test.tsx`. Manual: Perfil y ficha del producto | ✅ Automáticas; manual pendiente | §4.1 y §4.2 |
+| **RF-07** Marca visual bajo el mínimo (especificación §6: Pérdida, En riesgo, En objetivo y Superávit, con el mínimo de cada producto) | Vitest B: `classifyProductHealthBucket`. Vitest F: `components/__tests__/MarginBadge.test.tsx`, `lib/__tests__/healthBucket.test.ts`, `HealthDistributionHistogram.test.tsx`. E2E: TC-CASCADA-01, TC-MRG-01 | ✅ | §4.1 y §4.2 |
+| **RF-08** Recálculo de los productos al editar un insumo | Vitest B: `marginCalculator.test.ts` (`applyBatchIngredientCostChanges`), `routes/ingredients.test.ts` (PUT), `services/marginAlertDispatcher.test.ts`. E2E: TC-CASCADA-01, TC-MRG-01, TC-QUA-01. Postman: Alertas de margen (Insumos) | ✅ | §4.1 y §4.2 |
+| **RF-09** Listado ordenable por margen, costo o precio | Vitest B: `routes/products.test.ts` ("RF-09: el ADMIN ordena por…", agregado en esta issue). Vitest F: `MonitoredCatalogGrid.test.tsx` (de menor a mayor margen). Postman: Productos API (paginación). Ver O-1 | ✅ API y panel; ver O-1 | §4.1 y §4.2 |
+| **RF-10** Cada cuenta, un comercio con sus datos aislados | Vitest B: `middlewares/auth.test.ts`, `services/purchasingService.test.ts` (aislamiento por cuenta). E2E: TC-SEC-01. Postman: carpetas de aislamiento de Insumos, Productos y Proveedores (precondición §3.1) | ⚠️ Vitest y E2E ✅; carpetas de aislamiento de Postman sin la Cuenta B (§4.1) | §4.1 y §4.2 |
+| **RF-11** Rol Administrador o Colaborador por usuario | Vitest B: `middlewares/rbac.test.ts`, `routes/collaborators.test.ts`. Vitest F: `collaborators-section.test.tsx`, `hooks/__tests__/useUserRole.test.ts`. Postman: Colaboradores API, Colaborador RBAC API | ✅ | §4.1 y §4.2 |
+| **RF-12** (especificación §8) El colaborador no ve costo ni margen y no edita costos | Vitest B: `routes/products.test.ts` (sanitización RBAC), `middlewares/rbac.test.ts`. E2E: TC-RBAC-01, TC-RBAC-03, TC-RBAC-09, TC-VENTAS-02. Postman: Colaborador RBAC API | ✅ | §4.1 y §4.2 |
+| **RF-13** Varios proveedores por insumo y conversión del empaque | Vitest B: `calculateUnitCost`, `routes/suppliers.test.ts` (alta o actualización de presentaciones). Vitest F: `IngredientSupplierList.test.tsx`, `lib/__tests__/recipeConversion.test.ts`. Postman: Proveedores y Conversiones | ✅ | §4.1 y §4.2 |
+| **RF-14** Ingesta por correo con filtro y cuarentena | Vitest B: `routes/webhooks.test.ts`, `middlewares/internalWebhookAuth.test.ts`, `routes/suppliers.test.ts` (rechazo). Vitest F: `QuarantineList.test.tsx`. n8n: `ingesta-nodos.test.mjs`. E2E: TC-QUA-01, TC-QUA-02. Postman: Webhooks API, Cuarentena API, Estrés de ingesta | ✅ | §4.1 y §4.2 |
+| **RF-15** (especificación §7) Compras: impacto en el margen por insumo | Vitest B: `routes/purchasing.test.ts`, `services/purchasingService.test.ts`. Vitest F: `app/compras/page.test.tsx`. E2E: TC-COMPRAS-01, TC-RBAC-07. Postman: Compras API | ✅ | §4.1 y §4.2 |
+| **RF-16** Productos borrador, sin receta | Vitest B: `routes/products.test.ts` (borrador con precio 0; el colaborador sin borradores, #428). Vitest F: `ProductStatusBanner.test.tsx`. E2E: TC-RBAC-09 | ✅ | §4.1 y §4.2 |
+| **RF-17** Alta, edición y baja de proveedores | Vitest B: `routes/suppliers.test.ts` (GET, POST, PUT y DELETE). Vitest F: `SupplierFormDialog.test.tsx`, `SupplierDeleteDialog.test.tsx`, `SuppliersPageContent.test.tsx`. E2E: TC-RBAC-05. Postman: Proveedores y Conversiones | ✅ | §4.1 y §4.2 |
+| **RF-18** Calculadora de empaques mayoristas | Vitest F: `supplier-packaging-modal.test.tsx`, `schemas/__tests__/supplierPackagingSchema.test.ts`. Vitest B: `calculateUnitCost`. Postman: Proveedores y Conversiones | ✅ | §4.1 y §4.2 |
+| **RF-19** Historial de precios | Vitest B: `routes/ingredients.test.ts` (`GET /:id/history`). Vitest F: `price-history-modal.test.tsx`, `SuppliesPageContent.variaciones.test.tsx` | ✅ | §4.1 y §4.2 |
+| **RF-20** Proveedor predeterminado | Vitest B: `routes/ingredients.test.ts` (costo manual con presentación predeterminada, #427). Vitest F: `make-default-dialog.test.tsx`, `SuppliesPageContent.default.test.tsx`, `ingredientService.defaultPresentation.test.ts`. Postman: Alertas de margen (`defaultPresentationAction`) | ✅ | §4.1 y §4.2 |
 
 ### 5.2 Requisitos no funcionales
 
 | Requisito | Pruebas asociadas | Resultado (28/11) | Evidencia |
 |---|---|---|---|
-| **RNF-01** El 90 % de las vistas, en menos de 2 s a 20 Mbps y en gama media | Lighthouse en el CI (no bloquea) y [Sprint 7 §3](reporte-calidad-sprint7.md#3-lighthouse-a-360-px-issue-398): LCP de 0,9 a 3,5 s con el perfil móvil de Lighthouse, más lento que 20 Mbps. [Sprint 7 §4](reporte-calidad-sprint7.md#4-tiempo-de-respuesta-con-y-sin-búsqueda-issue-444): la API responde en unos 55 ms. Manual: medición a 20 Mbps (§3.5). Ver O-3 | Pendiente | |
-| **RNF-02** Usable desde 360 px | E2E: TC-LAYOUT-01 a TC-LAYOUT-04; axe a 360 px (TC-AXE). Vitest F: `__tests__/ios-safe-area.test.tsx`, `bottom-nav-alto.test.tsx`, `menu-movil.test.tsx`. Manual: Android e iPhone | Pendiente | |
-| **RNF-03** Autenticación externa (Clerk); una cuenta no ve los datos de otra | Vitest B: `middlewares/auth.test.ts` (401 sin token o con un token inválido), `lib/clerk.test.ts`. Vitest F: `protected-route.test.tsx`. E2E: `auth.setup.ts`, `smoke.spec.ts`, TC-SEC-01 | Pendiente | |
-| **RNF-04** Recálculo sin recargar, en menos de 1 s con hasta 50 productos | E2E: TC-CASCADA-01 (sin recargar; su umbral es de 15 s para todo el flujo). Vitest B: `applyBatchIngredientCostChanges`. Manual: medición del `PUT` (§3.5). Ver O-2 | Pendiente | |
-| **RNF-05** Costos, cantidades y precios, numéricos y positivos | Vitest F: `schemas/__tests__/ingredientSchema.test.ts`, `productSchema.test.ts`, `supplierPresentationSchema.test.ts`, `components/NumericInput.test.tsx`. Vitest B: `routes/ingredients.test.ts` (400 con costo negativo). Postman: Insumos API, Productos API | Pendiente | |
-| **RNF-06** Errores comprensibles, sin detalles técnicos | Vitest B: `middlewares/errorHandler.test.ts`. Vitest F: `components/error-state.test.tsx`, `toast-alert.test.tsx`. E2E: `smoke.spec.ts` (error con botón de reintentar) | Pendiente | |
-| **RNF-07** Chrome, Firefox y Edge, últimas dos versiones | Manual: recorrido en los tres navegadores (§3.5). El CI corre solo Chromium (`ci.yml`); `playwright.config.ts` define Firefox y WebKit, pero el CI no los corre. Ver O-4 | Pendiente | |
-| **RNF-08** Integridad referencial: no borrar un insumo usado sin advertir | Vitest B: `routes/ingredients.test.ts` (DELETE con 409 si está en una receta), `routes/products.test.ts` (schema y migración), `routes/suppliers.test.ts` (DELETE). Postman: Insumos API (409 al cambiar la unidad de un insumo en uso) | Pendiente | |
-| **RNF-09** (especificación §8) El colaborador no llega ni por URL a las vistas o datos de margen | E2E: TC-RBAC-02, TC-RBAC-04 a TC-RBAC-08. Vitest F: `admin-only-route.test.tsx`. Vitest B: `middlewares/rbac.test.ts`, `routes/products.test.ts` ("RNF-09: el COLLABORATOR no puede ordenar…", agregado en esta issue). Postman: Colaborador RBAC API | Pendiente | |
-| **RNF-10** Alertas por correo | Vitest B: `services/marginAlertDispatcher.test.ts`, `services/invitationMailDispatcher.test.ts`. n8n: `alertas-nodos.test.mjs`, `reporte-nodos.test.mjs`, `invitacion-nodos.test.mjs`. Manual: mail de alerta y mail del reporte semanal | Pendiente | |
-| **RNF-11** Memoria de los contenedores acotada en la VPS (entregas de los Sprints 4 y 5) | Revisión de la configuración: los límites `deploy.resources` de `infra/vps/docker-compose.prod.yml`. `docker stats` en la VPS: lo corre el Tech Lead (QA no tiene acceso). El SAD le asigna RNF-11 a la PWA, con sus pruebas: Vitest F `__tests__/pwa.test.ts`, `__tests__/service-worker.test.ts` y `app/instalar/page.test.tsx`, y la instalación en el recorrido manual. Ver O-5 | Pendiente | |
+| **RNF-01** El 90 % de las vistas, en menos de 2 s a 20 Mbps y en gama media | Lighthouse en el CI (no bloquea) y [Sprint 7 §3](reporte-calidad-sprint7.md#3-lighthouse-a-360-px-issue-398): LCP de 0,9 a 3,5 s con el perfil móvil de Lighthouse, más lento que 20 Mbps. [Sprint 7 §4](reporte-calidad-sprint7.md#4-tiempo-de-respuesta-con-y-sin-búsqueda-issue-444): la API responde en unos 55 ms. Manual: medición a 20 Mbps (§3.5). Ver O-3 | ⚠️ Lighthouse ✅; medición a 20 Mbps pendiente | §4.1 y §4.2 |
+| **RNF-02** Usable desde 360 px | E2E: TC-LAYOUT-01 a TC-LAYOUT-04; axe a 360 px (TC-AXE). Vitest F: `__tests__/ios-safe-area.test.tsx`, `bottom-nav-alto.test.tsx`, `menu-movil.test.tsx`. Manual: Android e iPhone | ✅ Automáticas; dispositivos reales pendientes | §4.1 y §4.2 |
+| **RNF-03** Autenticación externa (Clerk); una cuenta no ve los datos de otra | Vitest B: `middlewares/auth.test.ts` (401 sin token o con un token inválido), `lib/clerk.test.ts`. Vitest F: `protected-route.test.tsx`. E2E: `auth.setup.ts`, `smoke.spec.ts`, TC-SEC-01 | ✅ | §4.1 y §4.2 |
+| **RNF-04** Recálculo sin recargar, en menos de 1 s con hasta 50 productos | E2E: TC-CASCADA-01 (sin recargar; su umbral es de 15 s para todo el flujo). Vitest B: `applyBatchIngredientCostChanges`. Manual: medición del `PUT` (§3.5). Ver O-2 | ✅ 20 a 29 ms con 9 productos (§4.4) | §4.1 y §4.2 |
+| **RNF-05** Costos, cantidades y precios, numéricos y positivos | Vitest F: `schemas/__tests__/ingredientSchema.test.ts`, `productSchema.test.ts`, `supplierPresentationSchema.test.ts`, `components/NumericInput.test.tsx`. Vitest B: `routes/ingredients.test.ts` (400 con costo negativo). Postman: Insumos API, Productos API | ✅ | §4.1 y §4.2 |
+| **RNF-06** Errores comprensibles, sin detalles técnicos | Vitest B: `middlewares/errorHandler.test.ts`. Vitest F: `components/error-state.test.tsx`, `toast-alert.test.tsx`. E2E: `smoke.spec.ts` (error con botón de reintentar) | ✅ | §4.1 y §4.2 |
+| **RNF-07** Chrome, Firefox y Edge, últimas dos versiones | Manual: recorrido en los tres navegadores (§3.5). El CI corre solo Chromium (`ci.yml`); `playwright.config.ts` define Firefox y WebKit, pero el CI no los corre. Ver O-4 | Pendiente: recorrido manual en Firefox y Edge | §4.1 y §4.2 |
+| **RNF-08** Integridad referencial: no borrar un insumo usado sin advertir | Vitest B: `routes/ingredients.test.ts` (DELETE con 409 si está en una receta), `routes/products.test.ts` (schema y migración), `routes/suppliers.test.ts` (DELETE). Postman: Insumos API (409 al cambiar la unidad de un insumo en uso) | ✅ | §4.1 y §4.2 |
+| **RNF-09** (especificación §8) El colaborador no llega ni por URL a las vistas o datos de margen | E2E: TC-RBAC-02, TC-RBAC-04 a TC-RBAC-08. Vitest F: `admin-only-route.test.tsx`. Vitest B: `middlewares/rbac.test.ts`, `routes/products.test.ts` ("RNF-09: el COLLABORATOR no puede ordenar…", agregado en esta issue). Postman: Colaborador RBAC API | ✅ | §4.1 y §4.2 |
+| **RNF-10** Alertas por correo | Vitest B: `services/marginAlertDispatcher.test.ts`, `services/invitationMailDispatcher.test.ts`. n8n: `alertas-nodos.test.mjs`, `reporte-nodos.test.mjs`, `invitacion-nodos.test.mjs`. Manual: mail de alerta y mail del reporte semanal | ✅ Automáticas; mails pendientes (manual) | §4.1 y §4.2 |
+| **RNF-11** Memoria de los contenedores acotada en la VPS (entregas de los Sprints 4 y 5) | Revisión de la configuración: los límites `deploy.resources` de `infra/vps/docker-compose.prod.yml`. `docker stats` en la VPS: lo corre el Tech Lead (QA no tiene acceso). El SAD le asigna RNF-11 a la PWA, con sus pruebas: Vitest F `__tests__/pwa.test.ts`, `__tests__/service-worker.test.ts` y `app/instalar/page.test.tsx`, y la instalación en el recorrido manual. Ver O-5 | ✅ Configuración y pruebas de la PWA; `docker stats` pendiente (Tech Lead) | §4.1 y §4.2 |
 
 ### 5.3 Observaciones de la matriz
 
@@ -295,7 +319,11 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
 
 | Fecha | Defecto | Severidad | Pantalla o módulo | Cómo reproducirlo | Evidencia | Issue | Estado |
 |---|---|---|---|---|---|---|---|
-| | *Se completa con la regresión* | | | | | | |
+| 28/11 | La colección Colaboradores (09) espera el módulo de ventas apagado para Panadería Central y Ventas (12) lo necesita prendido: en una misma corrida, una de las dos falla (5 aserciones en la 09) | Menor (herramienta de QA, no del producto) | `backend/tests/postman/run-regresion.sh` | Correr las 13 con Ventas prendido, como pide la precondición §3.1 | Primera corrida del 28/11 | #399 | Corregido: el script apaga el módulo antes de la 09 y lo prende antes de la 12, solo contra la base local |
+| 28/11 | El wrapper de Estrés no pasaba `INTERNAL_WEBHOOK_SECRET` a Newman: 37 aserciones en 401 | Menor (herramienta de QA) | `backend/tests/postman/run-tests-ingesta-estres.sh` | `INTERNAL_WEBHOOK_SECRET=<secreto> ./run-regresion.sh <carpeta>` | Primera corrida del 28/11 | #399 | Corregido: el wrapper lo toma del entorno, como Webhooks y Cuarentena |
+
+En el producto no apareció ningún defecto en la parte automática. Los de la
+parte manual se agregan acá cuando se haga (§9).
 
 **Severidades:**
 - **Grave:** bloquea el release y se convierte en issue.
@@ -316,20 +344,57 @@ rutas de Vitest B son relativas a `backend/src/`, y las de Vitest F, a
   colaborador (RNF-09). Con la protección quitada, las dos del colaborador
   fallan.
 
+Durante la regresión del 28/11 (§6):
+
+- **`run-regresion.sh`:** apaga el módulo de ventas de Panadería Central antes
+  de Colaboradores (09) y lo prende antes de Ventas (12), con la sentencia de
+  `README-Ventas.md`. Solo lo hace si `DATABASE_URL` apunta a `localhost`; si
+  no, avisa y no toca nada.
+- **`run-tests-ingesta-estres.sh`:** toma `INTERNAL_WEBHOOK_SECRET` del
+  entorno y lo pasa con `--env-var`, como Webhooks y Cuarentena.
+
 ## 8. Recomendación de publicación
 
-*Se completa con la regresión.* Criterio de la issue: 0 defectos graves
-abiertos, o el release se posterga con la causa registrada.
+Criterio de la issue: 0 defectos graves abiertos, o el release se posterga
+con la causa registrada.
+
+**Parte automática (28/11, `f152b45`): sin defectos graves.** El CI completo,
+Vitest del backend y del frontend con más del 90 % de líneas, las 4 suites de
+n8n, el E2E y las colecciones están en verde, salvo las carpetas de aislamiento
+con la Cuenta B, que tienen cobertura equivalente en Vitest y en el E2E.
+
+**Recomendación: publicar v1.0.0 si el recorrido manual y `[RV371-I3]` (§9)
+no encuentran un defecto grave.** Esos dos puntos los decide el Tech Lead: o se
+hacen antes del release, o se registra acá que se hacen sobre producción
+después de publicar, con la vuelta a la imagen anterior del runbook
+(`docs/runbook-release.md`) como plan B.
 
 ## 9. Lo no cubierto
 
-*Se completa con la regresión.* Ya se sabe que:
-- `docker stats` en la VPS (RNF-11) lo corre el Tech Lead;
-- el E2E en Firefox y WebKit no corre en el CI (O-4).
+Pendiente al cerrar la parte automática (28/11):
+
+- **Usuarios de Química GyJ en Clerk** (§3.1). Crearlos en el panel de Clerk
+  de QA, anotar sus IDs en `backend/prisma/seed.ts` y en
+  `backend/scripts/get-test-token.ts`, y repetir
+  `SOLO="01 02 03" INTERNAL_WEBHOOK_SECRET=<secreto> ./run-regresion.sh ../../../docs/qa/evidencias/399`.
+- **`[RV371-I3]` en staging** (§3.4): pegar
+  `backend/tests/regresion/verificar-unidades-y-costo.js` en la consola de
+  `dev.margenx.tech` con la sesión del administrador de la Demo, y después del
+  release el conteo en producción.
+- **Recorrido manual** (§3.5): los tres roles en Android, iPhone, Chrome,
+  Firefox y Edge (cubre RNF-07, O-4), los mails de alerta, de invitación y del
+  reporte semanal, y la medición de RNF-01 a 20 Mbps.
+- **E2E local en Firefox y WebKit:** no se pudo correr. El entorno de
+  desarrollo no tiene las credenciales de E2E de Clerk (están solo como
+  secretos del CI), y WebKit necesita dependencias del sistema.
+- **`docker stats` en la VPS** (RNF-11): lo corre el Tech Lead.
 
 ## 10. Definition of Done de #399
 
-- [ ] 100 % de las colecciones corridas, cada una con su evidencia (§4.1).
-- [ ] Matriz de trazabilidad completa (§5).
+- [ ] 100 % de las colecciones corridas, cada una con su evidencia (§4.1):
+  las 13 corridas con evidencia; falta la carpeta de aislamiento de la 01, la
+  02 y la 03 (Química GyJ en Clerk).
+- [x] Matriz de trazabilidad completa (§5): cada RF y RNF tiene sus pruebas y
+  su resultado.
 - [ ] 0 defectos graves abiertos, o el release se posterga con su causa
   registrada (§6 y §8).

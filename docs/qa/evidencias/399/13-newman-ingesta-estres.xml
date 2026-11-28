@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Ingesta Masiva &amp; Resiliencia" tests="19" time="1.288">
+  <testsuite name="00 - Salud previa / Backend responde antes de empezar" id="ae0ea8df-2297-4d85-978a-2ee70c73900f" timestamp="2026-11-28T11:28:44.371Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Status code es 200" time="0.020" classname="00SaludPreviaBackendRespondeAntesDeEmpezar"/>
+  </testsuite>
+  <testsuite name="01 - Escenario de la issue 176 (3000 filas, Gherkin) / Lote de 3000 filas, 95% codigos desconocidos" id="42450895-34ec-4e23-8631-84095932f373" timestamp="2026-11-28T11:28:44.371Z" tests="6" failures="0" errors="0" time="0.099">
+    <testcase name="Status code es 200 OK" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+    <testcase name="tiempo de respuesta bajo 1.5s" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+    <testcase name="received es 3000" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+    <testcase name="discarded es 2990 (3000 - 10 codigos reales), ningun 500" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+    <testcase name="los 10 codigos reales se procesan (updated + unchanged + quarantined = 10)" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+    <testcase name="no se insertan registros espurios: discardedCodes son solo los codigos de polucion" time="0.099" classname="01EscenarioDeLaIssue1763000FilasGherkinLoteDe3000Filas95CodigosDesconocidos"/>
+  </testsuite>
+  <testsuite name="01 - Escenario de la issue 176 (3000 filas, Gherkin) / Caso borde: precio nulo rechaza el lote (400, no 500)" id="95742fc7-2a4e-42d4-89b7-e612bb95f59f" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Status code es 400, no 500" time="0.004" classname="01EscenarioDeLaIssue1763000FilasGherkinCasoBordePrecioNuloRechazaElLote400No500"/>
+    <testcase name="error controlado" time="0.004" classname="01EscenarioDeLaIssue1763000FilasGherkinCasoBordePrecioNuloRechazaElLote400No500"/>
+  </testsuite>
+  <testsuite name="01 - Escenario de la issue 176 (3000 filas, Gherkin) / Caso borde: precio negativo rechaza el lote (400, no 500)" id="e029cf0f-6c8a-4266-b218-b74171815ec4" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.002">
+    <testcase name="Status code es 400, no 500" time="0.002" classname="01EscenarioDeLaIssue1763000FilasGherkinCasoBordePrecioNegativoRechazaElLote400No500"/>
+    <testcase name="error controlado" time="0.002" classname="01EscenarioDeLaIssue1763000FilasGherkinCasoBordePrecioNegativoRechazaElLote400No500"/>
+  </testsuite>
+  <testsuite name="02 - Volumen al tope del schema / Lote de 5000 items en el tope del schema" id="fdc3ee8e-514b-4152-8c20-470e8a6e84d8" timestamp="2026-11-28T11:28:44.371Z" tests="4" failures="0" errors="0" time="0.110">
+    <testcase name="Status code es 200" time="0.110" classname="02VolumenAlTopeDelSchemaLoteDe5000ItemsEnElTopeDelSchema"/>
+    <testcase name="received es 5000 (tope del schema)" time="0.110" classname="02VolumenAlTopeDelSchemaLoteDe5000ItemsEnElTopeDelSchema"/>
+    <testcase name="los 10 codigos reales se procesan" time="0.110" classname="02VolumenAlTopeDelSchemaLoteDe5000ItemsEnElTopeDelSchema"/>
+    <testcase name="el resto se descarta por NOT_FOUND" time="0.110" classname="02VolumenAlTopeDelSchemaLoteDe5000ItemsEnElTopeDelSchema"/>
+  </testsuite>
+  <testsuite name="02 - Volumen al tope del schema / Lote de 5001 items excede el tope -> 400" id="4bfe80a2-232d-4a63-98b6-ddc5f5d605d0" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 400 (excede z.array().max(5000))" time="0.005" classname="02VolumenAlTopeDelSchemaLoteDe5001ItemsExcedeElTope400"/>
+    <testcase name="error controlado, no 500" time="0.005" classname="02VolumenAlTopeDelSchemaLoteDe5001ItemsExcedeElTope400"/>
+  </testsuite>
+  <testsuite name="03 - Rafaga y concurrencia / Rafaga secuencial 1/3 (3000 items)" id="91a0d6ab-33da-4b60-ae79-cb3df252756c" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.083">
+    <testcase name="Status code es 200" time="0.083" classname="03RafagaYConcurrenciaRafagaSecuencial133000Items"/>
+    <testcase name="los 10 codigos reales se procesan" time="0.083" classname="03RafagaYConcurrenciaRafagaSecuencial133000Items"/>
+  </testsuite>
+  <testsuite name="03 - Rafaga y concurrencia / Rafaga secuencial 2/3 (3000 items)" id="8deeebeb-4f30-4374-8b08-1187fb86253e" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.090">
+    <testcase name="Status code es 200" time="0.090" classname="03RafagaYConcurrenciaRafagaSecuencial233000Items"/>
+    <testcase name="los 10 codigos reales se procesan" time="0.090" classname="03RafagaYConcurrenciaRafagaSecuencial233000Items"/>
+  </testsuite>
+  <testsuite name="03 - Rafaga y concurrencia / Rafaga secuencial 3/3 (3000 items)" id="74979843-083b-42a9-8c6c-cfe1157345a9" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.086">
+    <testcase name="Status code es 200" time="0.086" classname="03RafagaYConcurrenciaRafagaSecuencial333000Items"/>
+    <testcase name="los 10 codigos reales se procesan" time="0.086" classname="03RafagaYConcurrenciaRafagaSecuencial333000Items"/>
+  </testsuite>
+  <testsuite name="03 - Rafaga y concurrencia / Concurrencia: 15 requests simultaneos" id="ab78b209-19d2-45e0-b53f-65d32fbd2a69" timestamp="2026-11-28T11:28:44.371Z" tests="6" failures="0" errors="0" time="0.713">
+    <testcase name="Salud previa a la concurrencia: 200" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+    <testcase name="las 15 corridas concurrentes reciben respuesta (sin errores de red ni de cabeceras)" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+    <testcase name="las 15 corridas concurrentes terminan en menos de 7,5 s (tardaron 734 ms)" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+    <testcase name="las 15 corridas concurrentes devuelven 200" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+    <testcase name="ninguna corrida concurrente devuelve un error de servidor (5xx)" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+    <testcase name="las 15 corridas procesan los 10 codigos reales sin perder ninguno" time="0.713" classname="03RafagaYConcurrenciaConcurrencia15RequestsSimultaneos"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Duplicados dentro del mismo lote" id="68417930-e695-40fa-a08a-fd7ccebcde61" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 200" time="0.006" classname="04CasosLimitePorFilaDuplicadosDentroDelMismoLote"/>
+    <testcase name="cuenta 2 duplicados y descarta el unico item deduplicado (NOT_FOUND)" time="0.006" classname="04CasosLimitePorFilaDuplicadosDentroDelMismoLote"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Precio con muchos decimales no rompe el redondeo" id="7d4cb9dd-b2c5-48e9-a9df-442448145e55" timestamp="2026-11-28T11:28:44.371Z" tests="3" failures="0" errors="0" time="0.020">
+    <testcase name="Status code es 200" time="0.020" classname="04CasosLimitePorFilaPrecioConMuchosDecimalesNoRompeElRedondeo"/>
+    <testcase name="el codigo real se procesa, no se descarta" time="0.020" classname="04CasosLimitePorFilaPrecioConMuchosDecimalesNoRompeElRedondeo"/>
+    <testcase name="el precio nuevo se aplica (updated = 1): el siguiente request lee el costo resultante" time="0.020" classname="04CasosLimitePorFilaPrecioConMuchosDecimalesNoRompeElRedondeo"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Costo unitario de Harina 000 tras el precio con muchos decimales" id="3ccfc4af-e1bc-4156-9026-5b0e4749750e" timestamp="2026-11-28T11:28:44.371Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 (un 401 indica adminToken ausente o vencido)" time="0.007" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElPrecioConMuchosDecimales"/>
+    <testcase name="el costo unitario de Harina 000 queda en 736,26: ROUND_HALF_UP a 2 decimales, no truncado" time="0.007" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElPrecioConMuchosDecimales"/>
+    <testcase name="el precio del bulto HAR188 se guarda con 2 decimales (18406,39)" time="0.007" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElPrecioConMuchosDecimales"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Precio igual con mas decimales no cuenta como cambio (#439)" id="402b564c-ff01-4b52-99c3-3026324285ee" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 200" time="0.008" classname="04CasosLimitePorFilaPrecioIgualConMasDecimalesNoCuentaComoCambio439"/>
+    <testcase name="el mismo precio con mas decimales es unchanged, no updated" time="0.008" classname="04CasosLimitePorFilaPrecioIgualConMasDecimalesNoCuentaComoCambio439"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Descripcion con unicode, HTML y emoji no rompe el procesamiento" id="f19a1366-f4b4-4d3c-a28a-578afe07f012" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 200" time="0.005" classname="04CasosLimitePorFilaDescripcionConUnicodeHtmlYEmojiNoRompeElProcesamiento"/>
+    <testcase name="se descarta por NOT_FOUND sin romper el parseo" time="0.005" classname="04CasosLimitePorFilaDescripcionConUnicodeHtmlYEmojiNoRompeElProcesamiento"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Codigo con espacios se recorta (trim) y sigue matcheando" id="785661b6-d8a8-4b26-a565-2c227d91d2aa" timestamp="2026-11-28T11:28:44.371Z" tests="3" failures="0" errors="0" time="0.020">
+    <testcase name="Status code es 200" time="0.020" classname="04CasosLimitePorFilaCodigoConEspaciosSeRecortaTrimYSigueMatcheando"/>
+    <testcase name="el codigo con espacios matchea igual gracias al trim del schema" time="0.020" classname="04CasosLimitePorFilaCodigoConEspaciosSeRecortaTrimYSigueMatcheando"/>
+    <testcase name="el precio nuevo se aplica (updated = 1): el siguiente request verifica a que insumo" time="0.020" classname="04CasosLimitePorFilaCodigoConEspaciosSeRecortaTrimYSigueMatcheando"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Costo unitario de Harina 000 tras el codigo con espacios" id="ed63507f-929f-4a83-9168-fa96b557d421" timestamp="2026-11-28T11:28:44.371Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 200 (un 401 indica adminToken ausente o vencido)" time="0.005" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElCodigoConEspacios"/>
+    <testcase name="el precio se aplico a la presentacion HAR188 de Harina 000 (18500)" time="0.005" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElCodigoConEspacios"/>
+    <testcase name="el costo unitario de Harina 000 queda en 740,00 (18500 / 25 kg)" time="0.005" classname="04CasosLimitePorFilaCostoUnitarioDeHarina000TrasElCodigoConEspacios"/>
+  </testsuite>
+  <testsuite name="04 - Casos limite por fila / Codigo vacio rechaza TODO el lote (400)" id="a81f183f-6aa5-46a9-bbe6-c1bd3a2ae0ff" timestamp="2026-11-28T11:28:44.371Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status code es 400, no 500" time="0.003" classname="04CasosLimitePorFilaCodigoVacioRechazaTodoElLote400"/>
+    <testcase name="el error es controlado" time="0.003" classname="04CasosLimitePorFilaCodigoVacioRechazaTodoElLote400"/>
+  </testsuite>
+  <testsuite name="05 - Verificacion de robustez posterior / Backend sigue respondiendo despues de todo el estres" id="078efabf-fd10-42dd-8030-8c8af8af5d4b" timestamp="2026-11-28T11:28:44.371Z" tests="1" failures="0" errors="0" time="0.002">
+    <testcase name="Status code es 200" time="0.002" classname="05VerificacionDeRobustezPosteriorBackendSigueRespondiendoDespuesDeTodoElEstres"/>
+  </testsuite>
+</testsuites>

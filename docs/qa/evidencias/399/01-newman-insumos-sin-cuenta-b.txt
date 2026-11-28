@@ -1,0 +1,183 @@
+# Issue #399 — Insumos API, sin la Cuenta B (Química GyJ no existe en Clerk de QA)
+# Fecha: 28/11/2026 11:29. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman: ./run-tests.sh <token de panaderia-admin> sin-cuenta-b --color off --reporters cli,junit --reporter-junit-export 01-newman-insumos-sin-cuenta-b.xml
+# Token B inválido a propósito: la carpeta de aislamiento (Cuenta B) da 401. Tokens reemplazados por [TOKEN].
+newman
+
+MargenX - Insumos API
+
+❏ 01 - Alta y Validaciones (Cuenta A)
+↳ POST Crear insumo válido (201)
+  POST http://localhost:3000/api/ingredients [201 Created, 1.13kB, 37ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de Ingredient
+  ✓  El insumo creado pertenece a la Cuenta A
+  ✓  El insumo creado tiene los valores enviados
+
+↳ POST Validación - costo negativo (400)
+  POST http://localhost:3000/api/ingredients [400 Bad Request, 975B, 6ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El body respeta el schema de error uniforme
+  ✓  El mensaje indica que el costo debe ser mayor a cero
+  ✓  No se creó ningún registro (respuesta no incluye un id)
+
+↳ POST Validación - costo no numérico (400)
+  POST http://localhost:3000/api/ingredients [400 Bad Request, 987B, 5ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El body respeta el schema de error uniforme
+  ✓  El mensaje indica que el costo debe ser un valor decimal válido
+
+↳ POST Validación - nombre vacío (400)
+  POST http://localhost:3000/api/ingredients [400 Bad Request, 991B, 5ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El mensaje indica que el nombre es obligatorio
+
+↳ GET Listar insumos (200)
+  GET http://localhost:3000/api/ingredients [200 OK, 10.52kB, 10ms]
+  ✓  Status code es 200 OK
+  ✓  El body respeta el schema paginado vigente (issue #36)
+  ✓  El insumo creado en este run aparece en el listado de su cuenta
+
+↳ GET Buscar insumos sin tildes (200)
+  GET http://localhost:3000/api/ingredients?search=azucar comun&page=1&limit=10 [200 OK, 1.86kB, 8ms]
+  ✓  Status code es 200 OK
+  ✓  Encuentra Azúcar común buscando "azucar comun" sin tildes
+
+↳ GET Buscar insumo inexistente devuelve array vacío (200)
+  GET http://localhost:3000/api/ingredients?search=termino_que_no_existe_xyz [200 OK, 972B, 6ms]
+  ✓  Status code es 200 OK
+  ✓  data está vacío y total es 0
+
+↳ GET Listar insumos sin token (401)
+  GET http://localhost:3000/api/ingredients [401 Unauthorized, 942B, 3ms]
+  ✓  Status code es 401 Unauthorized
+  ✓  El mensaje de error es el uniforme de autenticación
+
+↳ GET Productos que usan el insumo creado (200 - vacío)
+  GET http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef/products [200 OK, 972B, 10ms]
+  ✓  Status code es 200 OK
+  ✓  Respeta el contrato paginado { data, meta }
+  ✓  Insumo recién creado no tiene productos vinculados
+
+↳ GET Productos que usan Harina 000 del seed (200)
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001/products?page=1&limit=50 [200 OK, 2.05kB, 8ms]
+  ✓  Status code es 200 OK
+  ✓  Devuelve productos paginados con nombre, cantidad y estado de margen
+
+↳ PUT Validación - bloquear cambio de unidad en insumo con uso (409)
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [409 Conflict, 1.11kB, 8ms]
+  ✓  Status code es 409 Conflict
+  ✓  El mensaje indica cuántas recetas y presentaciones usan el insumo
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.46kB, 6ms]
+  ✓  La unidad del insumo no fue modificada (sigue en kg)
+
+↳ PUT Aviso - costo manual distinto de la presentación predeterminada (409, #427)
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [409 Conflict, 1.38kB, 6ms]
+  ✓  Status code es 409 Conflict
+  ✓  Devuelve DEFAULT_PRESENTATION_MISMATCH con los datos de la presentación predeterminada
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.46kB, 5ms]
+  ✓  El costo del insumo no fue modificado
+
+↳ PUT Actualizar la presentación con un precio del bulto fuera de rango (422, #427)
+  PUT http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [422 Unprocessable Entity, 1.06kB, 7ms]
+  ✓  Status code es 422
+  ✓  El mensaje explica el límite del precio del bulto
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.46kB, 8ms]
+  ✓  El costo del insumo no fue modificado
+
+❏ 02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A)
+↳ GET Insumo ajeno (404)
+  GET http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef [401 Unauthorized, 942B, 3ms]
+  1. Status code es 404 Not Found (nunca 403, ni 200)
+  2. El mensaje es el uniforme de recurso no encontrado
+  ✓  No se filtra información del insumo ajeno (sin campo ingredient)
+
+↳ PUT Insumo ajeno (404)
+  PUT http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef [401 Unauthorized, 942B, 2ms]
+  3. Status code es 404 Not Found (nunca 403, ni 200)
+  4. El mensaje es el uniforme de recurso no encontrado
+
+↳ DELETE Insumo ajeno (404)
+  DELETE http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef [401 Unauthorized, 942B, 3ms]
+  5. Status code es 404 Not Found (nunca 403, ni 200)
+  6. El mensaje es el uniforme de recurso no encontrado
+
+↳ GET Confirmar que el insumo de Cuenta A sigue intacto
+  GET http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef [200 OK, 1.14kB, 6ms]
+  ✓  Status code es 200 OK (el dueño real sigue viéndolo)
+  ✓  El insumo conserva sus datos originales (no fue alterado)
+
+↳ GET Productos que usan insumo ajeno (404)
+  GET http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef/products [401 Unauthorized, 942B, 1ms]
+  7. Status code es 404 Not Found (nunca 403, ni 200)
+  8. El mensaje es el uniforme de recurso no encontrado
+  ✓  No se filtra información de productos ajenos
+
+❏ 03 - Limpieza (Cuenta A)
+↳ DELETE Cleanup - Eliminar insumo de prueba (200)
+  DELETE http://localhost:3000/api/ingredients/a1fc37c5-74d8-47eb-b471-c7e18c9ab1ef [200 OK, 952B, 17ms]
+  ✓  Status code es 200 OK
+  ✓  Confirma la eliminación
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              22 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              19 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              50 │               8 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 543ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 18.11kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 7ms [min: 1ms, max: 37ms, s.d.: 7ms] │
+└─────────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                                                                                 
+                                                                                                                                            
+ 1.  AssertionError  Status code es 404 Not Found (nunca 403, ni 200)                                                                       
+                     expected response to have status code 404 but got 401                                                                  
+                     at assertion:0 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Insumo ajeno (404)"                    
+                                                                                                                                            
+ 2.  AssertionError  El mensaje es el uniforme de recurso no encontrado                                                                     
+                     expected 'No autorizado' to deeply equal 'Insumo no encontrado.'                                                       
+                     at assertion:1 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Insumo ajeno (404)"                    
+                                                                                                                                            
+ 3.  AssertionError  Status code es 404 Not Found (nunca 403, ni 200)                                                                       
+                     expected response to have status code 404 but got 401                                                                  
+                     at assertion:0 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / PUT Insumo ajeno (404)"                    
+                                                                                                                                            
+ 4.  AssertionError  El mensaje es el uniforme de recurso no encontrado                                                                     
+                     expected 'No autorizado' to deeply equal 'Insumo no encontrado.'                                                       
+                     at assertion:1 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / PUT Insumo ajeno (404)"                    
+                                                                                                                                            
+ 5.  AssertionError  Status code es 404 Not Found (nunca 403, ni 200)                                                                       
+                     expected response to have status code 404 but got 401                                                                  
+                     at assertion:0 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / DELETE Insumo ajeno (404)"                 
+                                                                                                                                            
+ 6.  AssertionError  El mensaje es el uniforme de recurso no encontrado                                                                     
+                     expected 'No autorizado' to deeply equal 'Insumo no encontrado.'                                                       
+                     at assertion:1 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / DELETE Insumo ajeno (404)"                 
+                                                                                                                                            
+ 7.  AssertionError  Status code es 404 Not Found (nunca 403, ni 200)                                                                       
+                     expected response to have status code 404 but got 401                                                                  
+                     at assertion:0 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Productos que usan insumo ajeno (404)" 
+                                                                                                                                            
+ 8.  AssertionError  El mensaje es el uniforme de recurso no encontrado                                                                     
+                     expected 'No autorizado' to deeply equal 'Insumo no encontrado.'                                                       
+                     at assertion:1 in test-script                                                                                          
+                     inside "02 - Aislamiento Multiempresa (Cuenta B contra datos de Cuenta A) / GET Productos que usan insumo ajeno (404)" 
+# Código de salida de Newman: 1

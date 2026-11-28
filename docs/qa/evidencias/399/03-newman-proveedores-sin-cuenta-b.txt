@@ -1,0 +1,207 @@
+# Issue #399 — Proveedores y Conversiones, sin la Cuenta B (Química GyJ no existe en Clerk de QA)
+# Fecha: 28/11/2026 11:29. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman: ./run-tests-proveedores.sh <token de panaderia-admin> sin-cuenta-b --color off --reporters cli,junit --reporter-junit-export 03-newman-proveedores-sin-cuenta-b.xml
+# Token B inválido a propósito: la carpeta de aislamiento (Cuenta B) da 401. Tokens reemplazados por [TOKEN].
+newman
+
+MargenX - Proveedores y Conversiones
+
+❏ 01 - Setup (Cuenta A)
+↳ POST Crear insumo base en litros (201)
+  POST http://localhost:3000/api/ingredients [201 Created, 1.14kB, 35ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de Ingredient
+  ✓  El insumo pertenece a la Cuenta A
+  ✓  El insumo se creó en litros con el costo base enviado
+
+↳ POST Crear proveedor válido - Distribuidora Uno (201)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 11ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de Supplier
+  ✓  El proveedor pertenece a la Cuenta A y queda activo por defecto
+
+↳ GET Detalle de proveedor paginado con meta (200)
+  GET http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9?page=1&limit=20 [200 OK, 1.2kB, 7ms]
+  ✓  Status code es 200 OK
+  ✓  Estructura paginada contiene supplier y meta
+
+↳ GET Detalle de proveedor con búsqueda de presentaciones (200)
+  GET http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9?search=azucar [200 OK, 1.2kB, 9ms]
+  ✓  Status code es 200 OK
+  ✓  Responde estructura paginada
+
+↳ POST Crear segundo proveedor válido - Distribuidora Dos (201)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 11ms]
+  ✓  Status code es 201 Created
+  ✓  El segundo proveedor también pertenece a la Cuenta A
+
+❏ 02 - Asociacion y Calculo Exacto (Gherkin: 20 litros x $15.000 = $750,00)
+↳ POST Asociar insumo con empaque de 20L a $15.000, predeterminado (201)
+  POST http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9/ingredients [201 Created, 1.64kB, 21ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de la asociación
+  ✓  El costo unitario calculado es exactamente $750 (15000 / 20)
+  ✓  La respuesta incluye ingestEnabled: true y registra el supplierCode
+  ✓  La asociación conserva los valores enviados y queda marcada como predeterminada
+  ✓  El costo activo del insumo se actualizó al valor calculado
+
+↳ GET Consultar el insumo vinculado - currentCost refleja $750,00 exacto (200)
+  GET http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432 [200 OK, 1.76kB, 7ms]
+  ✓  Status code es 200 OK
+  ✓  El campo currentCost refleja exactamente $750,00
+
+↳ GET Historial de precios - primer cambio registrado 100 -> 750 (200)
+  GET http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432/history [200 OK, 1.09kB, 8ms]
+  ✓  Status code es 200 OK
+  ✓  El body respeta el schema de historial
+  ✓  Se registró exactamente una entrada tras asociar el proveedor predeterminado
+  ✓  La entrada refleja el cambio de costo 100 -> 750
+
+❏ 03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado)
+↳ POST Asociar el mismo insumo al segundo proveedor: 40L a $67, predeterminado (201)
+  POST http://localhost:3000/api/suppliers/98ea9568-4856-4b00-b008-504eb4c40f45/ingredients [201 Created, 1.73kB, 19ms]
+  ✓  Status code es 201 Created
+  ✓  El costo unitario redondea 1,675 hacia arriba a 1,68 (ROUND_HALF_UP)
+  ✓  El costo activo del insumo refleja el redondeo correcto
+
+↳ GET Consultar el insumo - costo unitario ahora refleja el redondeo (1.68) (200)
+  GET http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432 [200 OK, 2.34kB, 7ms]
+  ✓  Status code es 200 OK
+  ✓  currentCost quedó en 1.68 tras el cambio de predeterminado
+  ✓  E7: tras cambiar de proveedor predeterminado queda exactamente una presentación con isDefault: true
+
+↳ GET Historial de precios - segunda entrada encadenada 750 -> 1.68 (200)
+  GET http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432/history [200 OK, 1.26kB, 7ms]
+  ✓  Status code es 200 OK
+  ✓  Ahora hay dos entradas en orden cronológico
+  ✓  La primera entrada sigue intacta (100 -> 750)
+  ✓  La segunda entrada encadena desde el costo anterior (750 -> 1.68)
+
+↳ PUT E7 - Actualizar costo manual con update-presentation mantiene una sola predeterminada (200)
+  PUT http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432 [200 OK, 1.2kB, 15ms]
+  ✓  Status code es 200 OK
+  GET http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432 [200 OK, 2.34kB, 7ms]
+  ✓  El insumo sigue teniendo exactamente una presentación predeterminada
+
+❏ 04 - Validaciones Negativas de la Formula
+↳ POST Validacion - tamano de empaque en 0 (400)
+  POST http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9/ingredients [400 Bad Request, 975B, 7ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El mensaje indica que packageSize debe ser mayor a cero
+  ✓  No se creó ninguna asociación (sin campo supplierIngredient)
+
+↳ POST Validacion - precio de empaque negativo (400)
+  POST http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9/ingredients [400 Bad Request, 976B, 5ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El mensaje indica que packagePrice debe ser mayor a cero
+  ✓  No se creó ninguna asociación (sin campo supplierIngredient)
+
+❏ 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B)
+↳ POST Setup - Crear proveedor ajeno (Cuenta B) (201)
+  POST http://localhost:3000/api/suppliers [401 Unauthorized, 942B, 2ms]
+  1. Status code es 201 Created
+  2. El proveedor pertenece a la Cuenta B, no a la Cuenta A
+  3⠄ TypeError in test-script
+
+↳ GET Listar proveedores (Cuenta A) no incluye el proveedor de Cuenta B (200)
+  GET http://localhost:3000/api/suppliers [200 OK, 2.23kB, 6ms]
+  ✓  Status code es 200 OK
+  ✓  Control positivo: los proveedores propios de la Cuenta A sí aparecen
+  ✓  El proveedor de la Cuenta B NO aparece en el listado de la Cuenta A
+
+↳ GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404)
+  GET http://localhost:3000/api/suppliers/ [200 OK, 2.23kB, 6ms]
+  4. Status code es 404 Not Found (nunca 403, ni 200)
+  5. El mensaje es el uniforme de recurso no encontrado
+  ✓  No se filtra información del proveedor ajeno
+
+↳ POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404)
+  POST http://localhost:3000/api/suppliers//ingredients [404 Not Found, 799B, 4ms]
+  ✓  Status code es 404 Not Found (nunca 403, ni 200/201)
+  6. El mensaje es el uniforme de recurso no encontrado
+  7. No se creó ninguna asociación cruzada entre cuentas
+
+❏ 06 - Limpieza (Cuenta A y Cuenta B)
+↳ DELETE Cleanup - Eliminar proveedor ajeno de Cuenta B (200)
+  DELETE http://localhost:3000/api/suppliers/ [401 Unauthorized, 942B, 2ms]
+  8. Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar segundo proveedor de Cuenta A (200)
+  DELETE http://localhost:3000/api/suppliers/98ea9568-4856-4b00-b008-504eb4c40f45 [200 OK, 955B, 16ms]
+  ✓  Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar primer proveedor de Cuenta A (200)
+  DELETE http://localhost:3000/api/suppliers/ae22183e-b290-454e-ab5f-b59af432bff9 [200 OK, 955B, 9ms]
+  ✓  Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar insumo de prueba, cascada PriceHistory (200)
+  DELETE http://localhost:3000/api/ingredients/c9fe57e9-0935-4739-8812-93c066d93432 [200 OK, 952B, 10ms]
+  ✓  Status code es 200 OK
+  ✓  Confirma la eliminación
+
+┌─────────────────────────┬──────────────────┬─────────────────┐
+│                         │         executed │          failed │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              iterations │                1 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│                requests │               23 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│            test-scripts │               22 │               1 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│      prerequest-scripts │                0 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              assertions │               59 │               7 │
+├─────────────────────────┴──────────────────┴─────────────────┤
+│ total run duration: 627ms                                    │
+├──────────────────────────────────────────────────────────────┤
+│ total data received: 10.45kB (approx)                        │
+├──────────────────────────────────────────────────────────────┤
+│ average response time: 10ms [min: 2ms, max: 35ms, s.d.: 7ms] │
+└──────────────────────────────────────────────────────────────┘
+
+  #  failure         detail                                                                                                                                                  
+                                                                                                                                                                             
+ 1.  AssertionError  Status code es 201 Created                                                                                                                              
+                     expected response to have status code 201 but got 401                                                                                                   
+                     at assertion:0 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201)"                        
+                                                                                                                                                                             
+ 2.  TypeError       El proveedor pertenece a la Cuenta B, no a la Cuenta A                                                                                                  
+                     Cannot read properties of undefined (reading 'accountId')                                                                                               
+                     at assertion:1 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201)"                        
+                                                                                                                                                                             
+ 3.  TypeError                                                                                                                                                               
+                     Cannot read properties of undefined (reading 'id')                                                                                                      
+                     at test-script                                                                                                                                          
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201)"                        
+                                                                                                                                                                             
+ 4.  AssertionError  Status code es 404 Not Found (nunca 403, ni 200)                                                                                                        
+                     expected response to have status code 404 but got 200                                                                                                   
+                     at assertion:0 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404)"                
+                                                                                                                                                                             
+ 5.  AssertionError  El mensaje es el uniforme de recurso no encontrado                                                                                                      
+                     expected undefined to deeply equal 'Proveedor no encontrado.'                                                                                           
+                     at assertion:1 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404)"                
+                                                                                                                                                                             
+ 6.  JSONError       El mensaje es el uniforme de recurso no encontrado                                                                                                      
+                     Unexpected token '<' at 1:1                                                                                                                             
+                     <!DOCTYPE html>                                                                                                                                         
+                     ^                                                                                                                                                       
+                     at assertion:1 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404)" 
+                                                                                                                                                                             
+ 7.  JSONError       No se creó ninguna asociación cruzada entre cuentas                                                                                                     
+                     Unexpected token '<' at 1:1                                                                                                                             
+                     <!DOCTYPE html>                                                                                                                                         
+                     ^                                                                                                                                                       
+                     at assertion:2 in test-script                                                                                                                           
+                     inside "05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404)" 
+                                                                                                                                                                             
+ 8.  AssertionError  Status code es 200 OK                                                                                                                                   
+                     expected response to have status code 200 but got 401                                                                                                   
+                     at assertion:0 in test-script                                                                                                                           
+                     inside "06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar proveedor ajeno de Cuenta B (200)"                                              
+# Código de salida de Newman: 1

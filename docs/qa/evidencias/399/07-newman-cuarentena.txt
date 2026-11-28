@@ -1,0 +1,140 @@
+# Issue #399 — MargenX - Cuarentena API
+# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-cuarentena.sh <token de panaderia-admin> --color off --reporters cli,junit --reporter-junit-export 07-newman-cuarentena.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Cuarentena API
+
+❏ 01 - Setup de Datos (Crear Insumo, Proveedor y Presentaciones)
+↳ 1. GET Extraer Slug de la Cuenta (Admin)
+  GET http://localhost:3000/api/auth/me [200 OK, 1.25kB, 23ms]
+  ✓  Status code 200
+  ✓  Obtuvo el slug
+
+↳ 2. POST Crear Insumo para Cuarentena
+  POST http://localhost:3000/api/ingredients [201 Created, 1.14kB, 19ms]
+  ✓  Status 201
+
+↳ 3. POST Crear Proveedor A (Predeterminado)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 9ms]
+  ✓  Status 201
+
+↳ 4. POST Asociar Presentación a Proveedor A (isDefault: true)
+  POST http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e/ingredients [201 Created, 1.61kB, 16ms]
+  ✓  Status 201
+
+↳ 5. POST Crear Proveedor B (No predeterminado)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 10ms]
+  ✓  Status 201
+
+↳ 6. POST Asociar Presentación a Proveedor B (isDefault: false)
+  POST http://localhost:3000/api/suppliers/5a1eca4b-e389-4d92-b441-069efd90eb90/ingredients [201 Created, 1.43kB, 11ms]
+  ✓  Status 201
+
+❏ 02 - Reglas de Borrado (DELETE)
+↳ DELETE Presentación Predeterminada con Alternativas (409 Conflict)
+  DELETE http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [409 Conflict, 1.04kB, 7ms]
+  ✓  Status 409
+  ✓  Mensaje de error indica elegir otra predeterminada
+
+↳ DELETE Presentación No Predeterminada (200 OK)
+  DELETE http://localhost:3000/api/suppliers/5a1eca4b-e389-4d92-b441-069efd90eb90/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [200 OK, 959B, 10ms]
+  ✓  Status 200
+  ✓  Mensaje de exito
+
+↳ DELETE Presentación Predeterminada Única (200 OK)
+  DELETE http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [200 OK, 959B, 11ms]
+  ✓  Status 200
+
+❏ 03 - Flujo de Cuarentena (Reject & Release)
+↳ Setup - Volver a Asociar Proveedor A para Cuarentena
+  POST http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e/ingredients [201 Created, 1.61kB, 16ms]
+  ✓  Status 201
+
+↳ 1. POST Webhook de Ingesta (Forzar Aumento >50%)
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.14kB, 10ms]
+  ✓  Status 200
+  ✓  El item fue enviado a cuarentena
+
+↳ 2. GET Listado de Proveedores (ingredientCount y quarantineCount)
+  GET http://localhost:3000/api/suppliers [200 OK, 2.23kB, 7ms]
+  ✓  Status 200
+  ✓  El proveedor reporta quarantineCount en 1
+  ✓  Cada proveedor reporta ingredientCount entero y mayor o igual a quarantineCount
+  ✓  El proveedor con un precio retenido tiene al menos una presentación
+
+↳ 3. GET Detalle de Proveedor (Presentaciones)
+  GET http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e [200 OK, 1.69kB, 7ms]
+  ✓  Status 200
+  ✓  Retorna el array ingredients
+
+↳ 4. GET Bandeja de Cuarentena (Capturar ID)
+  GET http://localhost:3000/api/suppliers/quarantine [200 OK, 1.63kB, 6ms]
+  ✓  Status 200
+  ✓  El item propuesto ($500) esta en la bandeja
+
+↳ 5. POST Reject (Rechazar Precio)
+  POST http://localhost:3000/api/suppliers/quarantine/e4d9e767-53f6-496e-a0f5-8d5c3ee78b2a/reject [200 OK, 1.37kB, 10ms]
+  ✓  Status 200
+  ✓  Mensaje informa que se mantiene el precio viejo
+
+↳ 6. GET Insumo conserva costo original 100
+  GET http://localhost:3000/api/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [200 OK, 1.73kB, 6ms]
+  ✓  Status 200
+  ✓  Costo sigue siendo 100
+
+↳ 7. POST Webhook de Ingesta (Forzar Aumento de Nuevo)
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 1.14kB, 10ms]
+  ✓  Status 200
+  ✓  El item fue enviado a cuarentena nuevamente
+
+↳ 8. GET Bandeja de Cuarentena (Capturar ID nuevo)
+  GET http://localhost:3000/api/suppliers/quarantine [200 OK, 1.63kB, 6ms]
+  ✓  Status 200
+  ✓  El item nuevo propuesto ($600) esta en la bandeja
+
+↳ 9. POST Release (Liberar Precio)
+  POST http://localhost:3000/api/suppliers/quarantine/e4d9e767-53f6-496e-a0f5-8d5c3ee78b2a/release [200 OK, 1.39kB, 13ms]
+  ✓  Status 200
+  ✓  El payload responde con unitCost = 600
+
+↳ 10. GET Insumo actualizado al nuevo costo 600
+  GET http://localhost:3000/api/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [200 OK, 1.73kB, 6ms]
+  ✓  Status 200
+  ✓  Costo es 600 tras liberar
+
+❏ 04 - Cleanup Final
+↳ DELETE Eliminar Insumo Cuarentena
+  DELETE http://localhost:3000/api/ingredients/41606777-809a-42d0-a86b-6cd08c9b049f [200 OK, 952B, 10ms]
+  ✓  Status 200
+
+↳ DELETE Eliminar Proveedor A
+  DELETE http://localhost:3000/api/suppliers/c59bd2b3-293e-4453-bad1-8d8a5375ea5e [200 OK, 955B, 8ms]
+  ✓  Status 200
+
+↳ DELETE Eliminar Proveedor B
+  DELETE http://localhost:3000/api/suppliers/5a1eca4b-e389-4d92-b441-069efd90eb90 [200 OK, 955B, 8ms]
+  ✓  Status 200
+
+┌─────────────────────────┬──────────────────┬─────────────────┐
+│                         │         executed │          failed │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              iterations │                1 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│                requests │               23 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│            test-scripts │               23 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│      prerequest-scripts │                0 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              assertions │               38 │               0 │
+├─────────────────────────┴──────────────────┴─────────────────┤
+│ total run duration: 587ms                                    │
+├──────────────────────────────────────────────────────────────┤
+│ total data received: 9.86kB (approx)                         │
+├──────────────────────────────────────────────────────────────┤
+│ average response time: 10ms [min: 6ms, max: 23ms, s.d.: 4ms] │
+└──────────────────────────────────────────────────────────────┘

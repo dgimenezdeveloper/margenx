@@ -1,0 +1,196 @@
+# Issue #399 — MargenX - Ventas API
+# Fecha: 28/11/2026 11:28. Commit: f152b45. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-ventas.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 12-newman-ventas.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Ventas API
+
+→ 01 - GET /api/products (toma un producto con receta de la cuenta)
+  GET http://localhost:3000/api/products?limit=100 [200 OK, 15.01kB, 24ms]
+  ✓  Status 200 OK
+  ✓  La cuenta tiene un producto con receta y precio
+
+→ 02 - GET /api/sales sin token → 401
+  GET http://localhost:3000/api/sales [401 Unauthorized, 942B, 3ms]
+  ✓  Status 401
+
+→ 03 - GET /api/sales (ADMIN): listado paginado de la cuenta
+  GET http://localhost:3000/api/sales [200 OK, 3.29kB, 10ms]
+  ✓  Status 200 OK (si es 404, el módulo está apagado: ver README-Ventas.md)
+  ✓  Contrato { data, meta }
+  ✓  Cache-Control: private, no-store
+
+→ 04 - GET /api/sales (COLLABORATOR): solo sus ventas y sin costos
+  GET http://localhost:3000/api/sales [200 OK, 3.29kB, 9ms]
+  ✓  Status 200 OK
+  ✓  Sin costos ni márgenes para el colaborador
+
+→ 05 - GET /api/sales?date=24-11-2026 → 400
+  GET http://localhost:3000/api/sales?date=24-11-2026 [400 Bad Request, 1.01kB, 6ms]
+  ✓  Status 400
+  ✓  Mensaje del formato
+
+→ 06 - GET /api/sales?date=2026-11-24 (día de Argentina)
+  GET http://localhost:3000/api/sales?date=2026-11-24 [200 OK, 1.01kB, 9ms]
+  ✓  Status 200 OK
+
+→ 07 - GET /api/sales/:id inexistente → 404
+  GET http://localhost:3000/api/sales/00000000-0000-4000-8000-000000000000 [404 Not Found, 979B, 7ms]
+  ✓  Status 404
+  ✓  Mensaje
+
+→ 08 - POST /api/sales sin productos → 400
+  POST http://localhost:3000/api/sales [400 Bad Request, 1.01kB, 8ms]
+  ✓  Status 400
+
+→ 09 - POST /api/sales con medio de pago inválido → 400
+  POST http://localhost:3000/api/sales [400 Bad Request, 1.03kB, 8ms]
+  ✓  Status 400
+  ✓  Pide el medio de pago
+
+→ 10 - POST /api/cash-shifts/open con monto negativo → 400
+  POST http://localhost:3000/api/cash-shifts/open [400 Bad Request, 1.05kB, 6ms]
+  ✓  Status 400
+  ✓  Pide el monto inicial
+
+→ 11 - GET /api/cash-shifts/current (anota si quedó un turno abierto)
+  GET http://localhost:3000/api/cash-shifts/current [200 OK, 954B, 6ms]
+  ✓  Status 200 OK
+  ✓  Contrato { shift }
+
+→ 12 - POST /api/cash-shifts/:id/close de un turno de antes (200 si había, 404 si no)
+  POST http://localhost:3000/api/cash-shifts/00000000-0000-4000-8000-000000000000/close [404 Not Found, 979B, 8ms]
+  ✓  Status 200 (cerró un turno que quedó abierto) o 404 (no había)
+
+→ 13 - POST /api/sales sin turno abierto → 409
+  POST http://localhost:3000/api/sales [409 Conflict, 1.03kB, 7ms]
+  ✓  Status 409
+  ✓  Mensaje del turno
+
+→ 14 - POST /api/cash-shifts/open (COLLABORATOR) con $10.000 → 201
+  POST http://localhost:3000/api/cash-shifts/open [201 Created, 1.58kB, 19ms]
+  ✓  Status 201 Created
+  ✓  Turno abierto con el monto inicial
+
+→ 15 - POST /api/cash-shifts/open con un turno abierto → 409
+  POST http://localhost:3000/api/cash-shifts/open [409 Conflict, 1.02kB, 7ms]
+  ✓  Status 409
+  ✓  Un turno por vez
+
+→ 16 - POST /api/sales (COLLABORATOR): 2 unidades en efectivo → 201, sin costos
+  POST http://localhost:3000/api/sales [201 Created, 1.4kB, 15ms]
+  ✓  Status 201 Created
+  ✓  Ticket con número, comercio, ítems y total
+  ✓  Sin costos ni márgenes para el colaborador
+
+→ 17 - GET /api/sales/:id (ADMIN): el ticket con costo y margen congelados
+  GET http://localhost:3000/api/sales/80fdf688-af09-4038-8b85-3e9e4c45b77b [200 OK, 1.48kB, 7ms]
+  ✓  Status 200 OK
+  ✓  El ADMIN recibe costo y margen de cada renglón
+
+→ 18 - GET /api/sales?cashShiftId= (ventas del turno)
+  GET http://localhost:3000/api/sales?cashShiftId=3af3b802-005b-4720-a1bd-fb364a4e6693 [200 OK, 1.24kB, 7ms]
+  ✓  Status 200 OK
+  ✓  Incluye la venta del turno
+
+→ 19 - POST /api/sales/:id/void sin motivo → 400
+  POST http://localhost:3000/api/sales/80fdf688-af09-4038-8b85-3e9e4c45b77b/void [400 Bad Request, 998B, 6ms]
+  ✓  Status 400
+
+→ 20 - POST /api/sales/:id/void (COLLABORATOR, su venta del turno abierto) → 200
+  POST http://localhost:3000/api/sales/80fdf688-af09-4038-8b85-3e9e4c45b77b/void [200 OK, 1.44kB, 13ms]
+  ✓  Status 200 OK
+  ✓  Queda anulada con el motivo, sin borrarse
+  ✓  Sin costos ni márgenes para el colaborador
+
+→ 21 - POST /api/sales/:id/void de una venta ya anulada → 409
+  POST http://localhost:3000/api/sales/80fdf688-af09-4038-8b85-3e9e4c45b77b/void [409 Conflict, 985B, 8ms]
+  ✓  Status 409
+
+→ 22 - POST /api/sales (COLLABORATOR): 1 unidad en efectivo → 201
+  POST http://localhost:3000/api/sales [201 Created, 1.4kB, 15ms]
+  ✓  Status 201 Created
+
+→ 23 - GET /api/cash-shifts/current (COLLABORATOR): lo esperado sin la anulada
+  GET http://localhost:3000/api/cash-shifts/current [200 OK, 1.59kB, 8ms]
+  ✓  Status 200 OK
+  ✓  1 venta, 1 anulada y el efectivo esperado = inicial + la venta válida
+  ✓  Sin costos ni márgenes
+
+→ 24 - POST /api/cash-shifts/:id/close sin lo contado de los tres medios → 400
+  POST http://localhost:3000/api/cash-shifts/3af3b802-005b-4720-a1bd-fb364a4e6693/close [400 Bad Request, 1.06kB, 6ms]
+  ✓  Status 400
+
+→ 25 - POST /api/cash-shifts/:id/close (COLLABORATOR) contando $500 menos → diferencia −500
+  POST http://localhost:3000/api/cash-shifts/3af3b802-005b-4720-a1bd-fb364a4e6693/close [200 OK, 1.66kB, 14ms]
+  ✓  Status 200 OK
+  ✓  Arqueo con diferencia: −500 en efectivo y en el total
+
+→ 26 - POST /api/cash-shifts/:id/close de un turno cerrado → 409
+  POST http://localhost:3000/api/cash-shifts/3af3b802-005b-4720-a1bd-fb364a4e6693/close [409 Conflict, 985B, 7ms]
+  ✓  Status 409
+
+→ 27 - POST /api/sales (venta con el turno cerrado) → 409
+  POST http://localhost:3000/api/sales [409 Conflict, 1.03kB, 7ms]
+  ✓  Status 409
+
+→ 28 - POST /api/sales/:id/void (ADMIN) de una venta válida con el turno cerrado → 403
+  POST http://localhost:3000/api/sales/a5dcafce-0e83-4f71-8872-a18302259b93/void [403 Forbidden, 1.07kB, 8ms]
+  ✓  Status 403
+  ✓  El arqueo cerrado no cambia
+
+→ 29 - GET /api/cash-shifts (ADMIN): historial con el turno cerrado
+  GET http://localhost:3000/api/cash-shifts [200 OK, 5.31kB, 10ms]
+  ✓  Status 200 OK
+  ✓  Contrato { data, meta } con el turno
+
+→ 30 - GET /api/cash-shifts/:id: resumen imprimible con el comercio
+  GET http://localhost:3000/api/cash-shifts/3af3b802-005b-4720-a1bd-fb364a4e6693 [200 OK, 1.7kB, 9ms]
+  ✓  Status 200 OK
+  ✓  Cerrado, con el nombre del comercio y el arqueo guardado
+
+→ 31 - GET /api/cash-shifts/:id inexistente → 404
+  GET http://localhost:3000/api/cash-shifts/00000000-0000-4000-8000-000000000000 [404 Not Found, 979B, 6ms]
+  ✓  Status 404
+  ✓  Mensaje
+
+→ 32 - GET /api/sales/summary (ADMIN): ganancia real de la semana, sin las anuladas
+  GET http://localhost:3000/api/sales/summary?period=week [200 OK, 1.67kB, 17ms]
+  ✓  Status 200 OK
+  ✓  Contrato del resumen
+  ✓  Ganancia = ventas − costo, con dos decimales
+  ✓  Incluye la venta válida de la corrida y no la anulada
+  ✓  Cache-Control: private, no-store
+
+→ 33 - GET /api/sales/summary?period=year → 400
+  GET http://localhost:3000/api/sales/summary?period=year [400 Bad Request, 1.01kB, 8ms]
+  ✓  Status 400
+  ✓  Pide un período válido
+
+→ 34 - GET /api/sales/summary (COLLABORATOR) → 403, sin datos financieros
+  GET http://localhost:3000/api/sales/summary?period=day [403 Forbidden, 999B, 5ms]
+  ✓  Status 403
+  ✓  Sin montos en la respuesta
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              34 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              34 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              65 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 810ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 30.04kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 9ms [min: 3ms, max: 24ms, s.d.: 4ms] │
+└─────────────────────────────────────────────────────────────┘

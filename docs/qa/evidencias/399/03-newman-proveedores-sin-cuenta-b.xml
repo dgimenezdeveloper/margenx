@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Proveedores y Conversiones" tests="22" time="0.216">
+  <testsuite name="01 - Setup (Cuenta A) / POST Crear insumo base en litros (201)" id="388c200f-2221-41eb-bec3-1817643aa200" timestamp="2026-11-28T11:29:07.469Z" tests="4" failures="0" errors="0" time="0.035">
+    <testcase name="Status code es 201 Created" time="0.035" classname="01SetupCuentaAPostCrearInsumoBaseEnLitros201"/>
+    <testcase name="El body respeta el schema de Ingredient" time="0.035" classname="01SetupCuentaAPostCrearInsumoBaseEnLitros201"/>
+    <testcase name="El insumo pertenece a la Cuenta A" time="0.035" classname="01SetupCuentaAPostCrearInsumoBaseEnLitros201"/>
+    <testcase name="El insumo se creó en litros con el costo base enviado" time="0.035" classname="01SetupCuentaAPostCrearInsumoBaseEnLitros201"/>
+  </testsuite>
+  <testsuite name="01 - Setup (Cuenta A) / POST Crear proveedor válido - Distribuidora Uno (201)" id="60c171c5-be03-4a31-9378-4315ed17f729" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.011">
+    <testcase name="Status code es 201 Created" time="0.011" classname="01SetupCuentaAPostCrearProveedorValidoDistribuidoraUno201"/>
+    <testcase name="El body respeta el schema de Supplier" time="0.011" classname="01SetupCuentaAPostCrearProveedorValidoDistribuidoraUno201"/>
+    <testcase name="El proveedor pertenece a la Cuenta A y queda activo por defecto" time="0.011" classname="01SetupCuentaAPostCrearProveedorValidoDistribuidoraUno201"/>
+  </testsuite>
+  <testsuite name="01 - Setup (Cuenta A) / GET Detalle de proveedor paginado con meta (200)" id="e01d0359-8d8b-4d4d-b283-0223c6dc675c" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="01SetupCuentaAGetDetalleDeProveedorPaginadoConMeta200"/>
+    <testcase name="Estructura paginada contiene supplier y meta" time="0.007" classname="01SetupCuentaAGetDetalleDeProveedorPaginadoConMeta200"/>
+  </testsuite>
+  <testsuite name="01 - Setup (Cuenta A) / GET Detalle de proveedor con búsqueda de presentaciones (200)" id="c30097cf-922a-4295-a2db-04de8e568d60" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Status code es 200 OK" time="0.009" classname="01SetupCuentaAGetDetalleDeProveedorConBusquedaDePresentaciones200"/>
+    <testcase name="Responde estructura paginada" time="0.009" classname="01SetupCuentaAGetDetalleDeProveedorConBusquedaDePresentaciones200"/>
+  </testsuite>
+  <testsuite name="01 - Setup (Cuenta A) / POST Crear segundo proveedor válido - Distribuidora Dos (201)" id="fc2f09c7-a791-4aae-ba8e-634e94ac5d66" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status code es 201 Created" time="0.011" classname="01SetupCuentaAPostCrearSegundoProveedorValidoDistribuidoraDos201"/>
+    <testcase name="El segundo proveedor también pertenece a la Cuenta A" time="0.011" classname="01SetupCuentaAPostCrearSegundoProveedorValidoDistribuidoraDos201"/>
+  </testsuite>
+  <testsuite name="02 - Asociacion y Calculo Exacto (Gherkin: 20 litros x $15.000 = $750,00) / POST Asociar insumo con empaque de 20L a $15.000, predeterminado (201)" id="ec5d7380-31b3-417e-9f4d-102ed2480929" timestamp="2026-11-28T11:29:07.469Z" tests="6" failures="0" errors="0" time="0.021">
+    <testcase name="Status code es 201 Created" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+    <testcase name="El body respeta el schema de la asociación" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+    <testcase name="El costo unitario calculado es exactamente $750 (15000 / 20)" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+    <testcase name="La respuesta incluye ingestEnabled: true y registra el supplierCode" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+    <testcase name="La asociación conserva los valores enviados y queda marcada como predeterminada" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+    <testcase name="El costo activo del insumo se actualizó al valor calculado" time="0.021" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000PostAsociarInsumoConEmpaqueDe20LA15000Predeterminado201"/>
+  </testsuite>
+  <testsuite name="02 - Asociacion y Calculo Exacto (Gherkin: 20 litros x $15.000 = $750,00) / GET Consultar el insumo vinculado - currentCost refleja $750,00 exacto (200)" id="65ef2199-520a-45ad-9817-992cc7223ac6" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetConsultarElInsumoVinculadoCurrentCostRefleja75000Exacto200"/>
+    <testcase name="El campo currentCost refleja exactamente $750,00" time="0.007" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetConsultarElInsumoVinculadoCurrentCostRefleja75000Exacto200"/>
+  </testsuite>
+  <testsuite name="02 - Asociacion y Calculo Exacto (Gherkin: 20 litros x $15.000 = $750,00) / GET Historial de precios - primer cambio registrado 100 -> 750 (200)" id="e5cad8da-8c8b-4ea4-8638-c9d1a9fc86d5" timestamp="2026-11-28T11:29:07.469Z" tests="4" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 200 OK" time="0.008" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetHistorialDePreciosPrimerCambioRegistrado100750200"/>
+    <testcase name="El body respeta el schema de historial" time="0.008" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetHistorialDePreciosPrimerCambioRegistrado100750200"/>
+    <testcase name="Se registró exactamente una entrada tras asociar el proveedor predeterminado" time="0.008" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetHistorialDePreciosPrimerCambioRegistrado100750200"/>
+    <testcase name="La entrada refleja el cambio de costo 100 -> 750" time="0.008" classname="02AsociacionYCalculoExactoGherkin20LitrosX1500075000GetHistorialDePreciosPrimerCambioRegistrado100750200"/>
+  </testsuite>
+  <testsuite name="03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado) / POST Asociar el mismo insumo al segundo proveedor: 40L a $67, predeterminado (201)" id="d640780d-f6aa-4314-978d-da77636465ea" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.019">
+    <testcase name="Status code es 201 Created" time="0.019" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoPostAsociarElMismoInsumoAlSegundoProveedor40LA67Predeterminado201"/>
+    <testcase name="El costo unitario redondea 1,675 hacia arriba a 1,68 (ROUND_HALF_UP)" time="0.019" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoPostAsociarElMismoInsumoAlSegundoProveedor40LA67Predeterminado201"/>
+    <testcase name="El costo activo del insumo refleja el redondeo correcto" time="0.019" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoPostAsociarElMismoInsumoAlSegundoProveedor40LA67Predeterminado201"/>
+  </testsuite>
+  <testsuite name="03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado) / GET Consultar el insumo - costo unitario ahora refleja el redondeo (1.68) (200)" id="1dc7f421-681a-4d72-b1f1-909e50fe9799" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetConsultarElInsumoCostoUnitarioAhoraReflejaElRedondeo168200"/>
+    <testcase name="currentCost quedó en 1.68 tras el cambio de predeterminado" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetConsultarElInsumoCostoUnitarioAhoraReflejaElRedondeo168200"/>
+    <testcase name="E7: tras cambiar de proveedor predeterminado queda exactamente una presentación con isDefault: true" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetConsultarElInsumoCostoUnitarioAhoraReflejaElRedondeo168200"/>
+  </testsuite>
+  <testsuite name="03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado) / GET Historial de precios - segunda entrada encadenada 750 -> 1.68 (200)" id="850e86ea-b434-4965-8e70-5085c9be5242" timestamp="2026-11-28T11:29:07.469Z" tests="4" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetHistorialDePreciosSegundaEntradaEncadenada750168200"/>
+    <testcase name="Ahora hay dos entradas en orden cronológico" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetHistorialDePreciosSegundaEntradaEncadenada750168200"/>
+    <testcase name="La primera entrada sigue intacta (100 -> 750)" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetHistorialDePreciosSegundaEntradaEncadenada750168200"/>
+    <testcase name="La segunda entrada encadena desde el costo anterior (750 -> 1.68)" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoGetHistorialDePreciosSegundaEntradaEncadenada750168200"/>
+  </testsuite>
+  <testsuite name="03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado) / PUT E7 - Actualizar costo manual con update-presentation mantiene una sola predeterminada (200)" id="cbbc63e9-06ac-49f7-9f25-408ca9d37069" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoPutE7ActualizarCostoManualConUpdatePresentationMantieneUnaSolaPredeterminada200"/>
+    <testcase name="El insumo sigue teniendo exactamente una presentación predeterminada" time="0.007" classname="03PrecisionAritmeticaRedondeoRoundHalfUpAlCambiarElPredeterminadoPutE7ActualizarCostoManualConUpdatePresentationMantieneUnaSolaPredeterminada200"/>
+  </testsuite>
+  <testsuite name="04 - Validaciones Negativas de la Formula / POST Validacion - tamano de empaque en 0 (400)" id="a5436be8-42d2-4c7f-8108-41956cbcd9bd" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 400 Bad Request" time="0.007" classname="04ValidacionesNegativasDeLaFormulaPostValidacionTamanoDeEmpaqueEn0400"/>
+    <testcase name="El mensaje indica que packageSize debe ser mayor a cero" time="0.007" classname="04ValidacionesNegativasDeLaFormulaPostValidacionTamanoDeEmpaqueEn0400"/>
+    <testcase name="No se creó ninguna asociación (sin campo supplierIngredient)" time="0.007" classname="04ValidacionesNegativasDeLaFormulaPostValidacionTamanoDeEmpaqueEn0400"/>
+  </testsuite>
+  <testsuite name="04 - Validaciones Negativas de la Formula / POST Validacion - precio de empaque negativo (400)" id="6f6af6bd-e0db-4ca8-80f7-7ebacd7ff378" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 400 Bad Request" time="0.005" classname="04ValidacionesNegativasDeLaFormulaPostValidacionPrecioDeEmpaqueNegativo400"/>
+    <testcase name="El mensaje indica que packagePrice debe ser mayor a cero" time="0.005" classname="04ValidacionesNegativasDeLaFormulaPostValidacionPrecioDeEmpaqueNegativo400"/>
+    <testcase name="No se creó ninguna asociación (sin campo supplierIngredient)" time="0.005" classname="04ValidacionesNegativasDeLaFormulaPostValidacionPrecioDeEmpaqueNegativo400"/>
+  </testsuite>
+  <testsuite name="05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201)" id="997bdd72-21de-402a-ae04-4b8d39a60660" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="2" errors="1" time="0.002">
+    <system-err><![CDATA[Iteration: 0
+
+---
+testScriptError: Cannot read properties of undefined (reading 'id')
+---
+]]></system-err>
+    <testcase name="Status code es 201 Created" time="0.002" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBPostSetupCrearProveedorAjenoCuentaB201">
+      <failure type="AssertionFailure" message="expected response to have status code 201 but got 401">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201).]]>
+        <![CDATA[Test description: Status code es 201 Created.]]>
+        <![CDATA[Error message: expected response to have status code 201 but got 401.]]>
+        <![CDATA[Stacktrace: AssertionError: expected response to have status code 201 but got 401
+   at Object.eval sandbox-script.js:1:15).]]>
+      </failure>
+    </testcase>
+    <testcase name="El proveedor pertenece a la Cuenta B, no a la Cuenta A" time="0.002" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBPostSetupCrearProveedorAjenoCuentaB201">
+      <failure type="AssertionFailure" message="Cannot read properties of undefined (reading 'accountId')">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Setup - Crear proveedor ajeno (Cuenta B) (201).]]>
+        <![CDATA[Test description: El proveedor pertenece a la Cuenta B, no a la Cuenta A.]]>
+        <![CDATA[Error message: Cannot read properties of undefined (reading 'accountId').]]>
+        <![CDATA[Stacktrace: TypeError: Cannot read properties of undefined (reading 'accountId')
+   at Object.eval sandbox-script.js:2:15).]]>
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Listar proveedores (Cuenta A) no incluye el proveedor de Cuenta B (200)" id="21439239-58e6-40d7-b88c-547b56ca554f" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 200 OK" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetListarProveedoresCuentaANoIncluyeElProveedorDeCuentaB200"/>
+    <testcase name="Control positivo: los proveedores propios de la Cuenta A sí aparecen" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetListarProveedoresCuentaANoIncluyeElProveedorDeCuentaB200"/>
+    <testcase name="El proveedor de la Cuenta B NO aparece en el listado de la Cuenta A" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetListarProveedoresCuentaANoIncluyeElProveedorDeCuentaB200"/>
+  </testsuite>
+  <testsuite name="05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404)" id="c95aab30-2f9a-4cd1-b26c-80ad66667d52" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="2" errors="0" time="0.006">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200)" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetProveedorAjenoPorIdCuentaAContraCuentaB404">
+      <failure type="AssertionFailure" message="expected response to have status code 404 but got 200">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404).]]>
+        <![CDATA[Test description: Status code es 404 Not Found (nunca 403, ni 200).]]>
+        <![CDATA[Error message: expected response to have status code 404 but got 200.]]>
+        <![CDATA[Stacktrace: AssertionError: expected response to have status code 404 but got 200
+   at Object.eval sandbox-script.js:1:17).]]>
+      </failure>
+    </testcase>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetProveedorAjenoPorIdCuentaAContraCuentaB404">
+      <failure type="AssertionFailure" message="expected undefined to deeply equal 'Proveedor no encontrado.'">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404).]]>
+        <![CDATA[Test description: El mensaje es el uniforme de recurso no encontrado.]]>
+        <![CDATA[Error message: expected undefined to deeply equal 'Proveedor no encontrado.'.]]>
+        <![CDATA[Stacktrace: AssertionError: expected undefined to deeply equal 'Proveedor no encontrado.'
+   at Object.eval sandbox-script.js:2:17).]]>
+      </failure>
+    </testcase>
+    <testcase name="No se filtra información del proveedor ajeno" time="0.006" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBGetProveedorAjenoPorIdCuentaAContraCuentaB404"/>
+  </testsuite>
+  <testsuite name="05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404)" id="0aa4e75c-b50d-4423-a5c4-dd50772c4e07" timestamp="2026-11-28T11:29:07.469Z" tests="3" failures="2" errors="0" time="0.004">
+    <testcase name="Status code es 404 Not Found (nunca 403, ni 200/201)" time="0.004" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBPostAsociarInsumoUsandoUnProveedorAjenoCuentaACuentaB404"/>
+    <testcase name="El mensaje es el uniforme de recurso no encontrado" time="0.004" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBPostAsociarInsumoUsandoUnProveedorAjenoCuentaACuentaB404">
+      <failure type="AssertionFailure" message="Unexpected token '&lt;' at 1:1&#xA;&lt;!DOCTYPE html>&#xA;^">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404).]]>
+        <![CDATA[Test description: El mensaje es el uniforme de recurso no encontrado.]]>
+        <![CDATA[Error message: Unexpected token '<' at 1:1
+<!DOCTYPE html>
+^.]]>
+        <![CDATA[Stacktrace: JSONError: Unexpected token '<' at 1:1
+<!DOCTYPE html>
+^
+   at Object.eval sandbox-script.js:2:18).]]>
+      </failure>
+    </testcase>
+    <testcase name="No se creó ninguna asociación cruzada entre cuentas" time="0.004" classname="05AislamientoMultiTenantCuentaAContraDatosDeCuentaBPostAsociarInsumoUsandoUnProveedorAjenoCuentaACuentaB404">
+      <failure type="AssertionFailure" message="Unexpected token '&lt;' at 1:1&#xA;&lt;!DOCTYPE html>&#xA;^">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B) / POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404).]]>
+        <![CDATA[Test description: No se creó ninguna asociación cruzada entre cuentas.]]>
+        <![CDATA[Error message: Unexpected token '<' at 1:1
+<!DOCTYPE html>
+^.]]>
+        <![CDATA[Stacktrace: JSONError: Unexpected token '<' at 1:1
+<!DOCTYPE html>
+^
+   at Object.eval sandbox-script.js:3:18).]]>
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar proveedor ajeno de Cuenta B (200)" id="beb194d0-9569-4e0e-9419-ac2ab932585a" timestamp="2026-11-28T11:29:07.469Z" tests="1" failures="1" errors="0" time="0.002">
+    <testcase name="Status code es 200 OK" time="0.002" classname="06LimpiezaCuentaAYCuentaBDeleteCleanupEliminarProveedorAjenoDeCuentaB200">
+      <failure type="AssertionFailure" message="expected response to have status code 200 but got 401">
+        <![CDATA[Failed 1 times.]]>
+        <![CDATA[Collection JSON ID: f7a2c9e1-4b6d-4e3a-9c1f-7d2b8a5e6c30.]]>
+        <![CDATA[Collection name: MargenX - Proveedores y Conversiones.]]>
+        <![CDATA[Request name: 06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar proveedor ajeno de Cuenta B (200).]]>
+        <![CDATA[Test description: Status code es 200 OK.]]>
+        <![CDATA[Error message: expected response to have status code 200 but got 401.]]>
+        <![CDATA[Stacktrace: AssertionError: expected response to have status code 200 but got 401
+   at Object.eval sandbox-script.js:1:19).]]>
+      </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar segundo proveedor de Cuenta A (200)" id="7868decb-7541-4ffd-9126-0c9cece724fc" timestamp="2026-11-28T11:29:07.469Z" tests="1" failures="0" errors="0" time="0.016">
+    <testcase name="Status code es 200 OK" time="0.016" classname="06LimpiezaCuentaAYCuentaBDeleteCleanupEliminarSegundoProveedorDeCuentaA200"/>
+  </testsuite>
+  <testsuite name="06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar primer proveedor de Cuenta A (200)" id="fcf52f5e-e206-457d-8f87-8d1e7da445ec" timestamp="2026-11-28T11:29:07.469Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Status code es 200 OK" time="0.009" classname="06LimpiezaCuentaAYCuentaBDeleteCleanupEliminarPrimerProveedorDeCuentaA200"/>
+  </testsuite>
+  <testsuite name="06 - Limpieza (Cuenta A y Cuenta B) / DELETE Cleanup - Eliminar insumo de prueba, cascada PriceHistory (200)" id="534da8f9-df01-4d0c-b460-123a34a199e0" timestamp="2026-11-28T11:29:07.469Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Status code es 200 OK" time="0.010" classname="06LimpiezaCuentaAYCuentaBDeleteCleanupEliminarInsumoDePruebaCascadaPriceHistory200"/>
+    <testcase name="Confirma la eliminación" time="0.010" classname="06LimpiezaCuentaAYCuentaBDeleteCleanupEliminarInsumoDePruebaCascadaPriceHistory200"/>
+  </testsuite>
+</testsuites>
