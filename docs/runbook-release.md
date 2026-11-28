@@ -110,6 +110,11 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    # Restauración: anotar el tiempo "real", es el que usa la vuelta atrás (§5.2)
    time docker exec -i margenx_postgres_prod sh -c 'pg_restore -U "$POSTGRES_USER" -d margenx_release_test --no-owner' < "$COPIA"
 
+   # v1.0.0: insumos con más de una presentación predeterminada en la copia, antes de migrar
+   docker exec -i margenx_postgres_prod sh -c 'psql -U "$POSTGRES_USER" -d margenx_release_test -v ON_ERROR_STOP=1' <<'SQL'
+   SELECT count(*) AS insumos_con_mas_de_una_predeterminada FROM (SELECT "ingredientId" FROM "SupplierIngredient" WHERE "isDefault" GROUP BY "ingredientId" HAVING count(*) > 1) t;
+   SQL
+
    # Migraciones con la imagen de develop. DATABASE_URL se arma dentro del contenedor y no se imprime.
    # < /dev/null: `docker compose run` lee la entrada estándar; si estos pasos van por `ssh ... bash -s`,
    # sin la redirección consume el resto del script (aplicación de v0.6.0).
@@ -120,6 +125,8 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3;
    SELECT count(*) AS migraciones_sin_terminar FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL;
    SELECT indexname FROM pg_indexes WHERE indexname LIKE '%lower_name_key' ORDER BY 1;
+   SELECT indexname FROM pg_indexes WHERE indexname = 'SupplierIngredient_ingredientId_default_key';
+   SELECT count(*) AS insumos_con_mas_de_una_predeterminada FROM (SELECT "ingredientId" FROM "SupplierIngredient" WHERE "isDefault" GROUP BY "ingredientId" HAVING count(*) > 1) t;
    SQL
 
    docker exec -i margenx_postgres_prod sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1' <<'SQL'
@@ -130,11 +137,12 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    - `pg_restore` termina sin líneas `error:`.
    - `prisma migrate deploy` termina con `All migrations have been successfully applied.` y lista las migraciones nuevas del paso 6 del §2.1.
    - La primera consulta muestra la última migración nueva con `finished_at` completo y la segunda da `0`.
-   - En v0.6.0, la tercera lista `Ingredient_accountId_lower_name_key`, `Product_accountId_lower_name_key` y `Supplier_accountId_lower_name_key`.
+   - En v0.6.0, la tercera lista `Ingredient_accountId_lower_name_key`, `Product_accountId_lower_name_key` y `Supplier_accountId_lower_name_key` (en v1.0.0 siguen los mismos).
+   - En v1.0.0, la cuarta muestra `SupplierIngredient_ingredientId_default_key` y la quinta da `0`. El conteo de antes de migrar dice cuántos insumos tenían más de una presentación predeterminada: la migración deja en cada uno la que da el costo actual del insumo (o, si ninguna, la de menor id) y desmarca las demás, sin cambiar precios ni costos.
 
    Si algo falla, el release se detiene: se corrige en `develop` y se repite el §2 completo.
 
-Dejar en la issue un comentario con: el nombre del archivo de la copia, su tamaño, la cantidad de `TABLE DATA`, los dos IDs de imagen, la salida de las tres consultas y los dos tiempos medidos.
+Dejar en la issue un comentario con: el nombre del archivo de la copia, su tamaño, la cantidad de `TABLE DATA`, los dos IDs de imagen, la salida de las consultas (también el conteo de antes de migrar) y los dos tiempos medidos.
 
 ## 3. Publicar
 
@@ -208,6 +216,7 @@ Con la cuenta Demo MargenX, nunca con la cuenta de un comercio (DoD §4).
    ```bash
    curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/health   # 200
    curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://margenx.tech/manifest.webmanifest   # 200 application/manifest+json (nuevo en v0.6.0)
+   curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/docs/openapi.json   # 200 (nuevo en v1.0.0; la v0.6.0 no lo tiene)
    ```
 2. **Migraciones aplicadas e imagen nueva** (en la VPS):
    ```bash
@@ -244,7 +253,12 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/health   
 
 No correr `docker compose pull` de `backend-prod` ni `frontend-prod` hasta publicar la corrección: Docker Hub sigue teniendo la versión con el fallo como `:latest`.
 
-La base queda con las migraciones nuevas aplicadas. En v0.6.0 eso es compatible con la imagen anterior: la migración solo cambia índices y el backend no corre migraciones al arrancar (`backend/Dockerfile`). La diferencia visible es que un nombre repetido con otras mayúsculas puede responder con otro código de error. Si un release futuro trae migraciones que la imagen anterior no soporta (por ejemplo, una columna renombrada), hay que aplicar también el §5.2.
+La base queda con las migraciones nuevas aplicadas, porque el backend no corre migraciones al arrancar (`backend/Dockerfile`). Si un release trae migraciones que la imagen anterior no soporta (por ejemplo, una columna renombrada), hay que aplicar también el §5.2.
+
+- **v0.6.0:** compatible con la imagen anterior, porque la migración solo cambia índices. La diferencia visible es que un nombre repetido con otras mayúsculas puede responder con otro código de error.
+- **v1.0.0:** la imagen anterior (v0.6.0) funciona con la base migrada salvo en un punto. El índice único de `20261127130811_add_unique_default_supplier_ingredient` rechaza el orden en que la v0.6.0 cambia la presentación predeterminada (marca la nueva antes de desmarcar la anterior): mientras dure la vuelta atrás, marcar otra presentación como predeterminada responde `409` "Ya existe un registro con esos datos únicos.". Si no hay datos dañados, alcanza con el §5.1 y avisar en Discord que no se cambie la presentación predeterminada hasta volver a publicar.
+  - Lo demás funciona: la v0.6.0 ya usa la unidad `u`, las tablas de ventas solo se agregan y `searchName` admite nulos.
+  - Lo que se cree durante la vuelta atrás queda con `searchName` vacío: se encuentra por nombre, pero sin ignorar las tildes. Al volver a publicar, se completa corriendo otra vez los dos `UPDATE … WHERE "searchName" IS NULL` de `20261111180000_add_search_name_to_ingredient_and_product`.
 
 ### 5.2. Restaurar la copia de la base (pierde lo escrito después de la copia)
 
