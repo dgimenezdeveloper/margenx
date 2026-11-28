@@ -336,8 +336,8 @@ const accounts = [
     businessName: "Química GyJ",
     slug: "quimica-gyj",
     users: [
-      { id: "30d00002-0000-4000-8000-000000000001", email: "admin.quimica@seed.example.test", role: Role.ADMIN, authProviderId: "user_3J3QxljX607yJ96D5uYViLqZYvD" },
-      { id: "30d00002-0000-4000-8000-000000000002", email: "colab.quimica@seed.example.test", role: Role.COLLABORATOR, authProviderId: "user_3J3R65zdLKecDm1vFiUZhOvgWq7" },
+      { id: "30d00002-0000-4000-8000-000000000001", email: "admin.quimica@seed.example.test", role: Role.ADMIN, authProviderId: "user_3Mjbct7vt0kk19TQ33j6lgkUwvZ" },
+      { id: "30d00002-0000-4000-8000-000000000002", email: "colab.quimica@seed.example.test", role: Role.COLLABORATOR, authProviderId: "user_3Mjbt471go1KJUWu7AYPbHRVMdY" },
     ],
     suppliers: [
       {

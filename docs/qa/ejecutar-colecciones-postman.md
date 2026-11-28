@@ -81,9 +81,9 @@ Para la regresión final, la carpeta es `../../../docs/qa/evidencias/399`. Antes
 
 ## Antes de la regresión final: usuarios de Química GyJ en Clerk
 
-Insumos, Productos y Proveedores prueban el aislamiento entre cuentas con un token de `quimica-admin` (Cuenta B). Esos usuarios todavía no existen en la instancia de Clerk de QA, y sin ellos la carpeta de aislamiento (la "02" en Insumos y Productos, la "05" en Proveedores) da 401 ([Sprint 7 §2.4](reporte-calidad-sprint7.md#24-lo-no-cubierto)). Los pasos:
+Insumos, Productos y Proveedores prueban el aislamiento entre cuentas con un token de `quimica-admin` (Cuenta B). Sin ese usuario en Clerk, la carpeta de aislamiento (la "02" en Insumos y Productos, la "05" en Proveedores) da 401 ([Sprint 7 §2.4](reporte-calidad-sprint7.md#24-lo-no-cubierto)). En la instancia de QA se crearon el 28/11/2026 (#399) y sus IDs ya están en el repositorio. Los pasos quedan para una instancia nueva:
 
-1. **Crear los usuarios (Scrum Master o Tech Lead, con acceso al panel de Clerk).** En la instancia de QA, la de la `CLERK_SECRET_KEY` de `backend/.env`, crear dos usuarios con los correos ficticios del seed: `admin.quimica@seed.example.test` y `colab.quimica@seed.example.test`.
+1. **Crear los usuarios (Scrum Master o Tech Lead, con acceso al panel de Clerk).** En la instancia de QA, la de la `CLERK_SECRET_KEY` de `backend/.env`, crear dos usuarios, con usernames `quimica-admin` y `quimica-colab` si la instancia los pide. El correo de Clerk puede ser cualquiera que no reciba mails de MargenX: el backend reconoce al usuario por su ID, no por el correo, y en la base quedan los ficticios del seed (`admin.quimica@seed.example.test` y `colab.quimica@seed.example.test`).
 2. **Anotar sus IDs en el repositorio.** Clerk asigna el ID (`user_…`) y no se puede elegir. Reemplazar los de `quimica-admin` y `quimica-colab`:
    - en `backend/prisma/seed.ts`, cuenta Química GyJ;
    - en `USERS` de `backend/scripts/get-test-token.ts`.
