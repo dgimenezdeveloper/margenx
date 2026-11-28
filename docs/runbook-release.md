@@ -66,7 +66,7 @@ Requisitos:
 
 ### 2.2. En la VPS
 
-El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma sesión SSH** (`ssh vps-donweb`), porque usan las variables de los anteriores: al entrar, volver a definir `VERSION` y `ANTERIOR`.
+El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma sesión SSH** (`ssh vps-donweb`), porque usan las variables de los anteriores: al entrar, volver a definir `VERSION` y `ANTERIOR`. Van **como root** (`su -`): `docker compose` lee `/opt/margenx-infra/.env`, que es de root con permisos `600`, y como `deploy` falla con `open /opt/margenx-infra/.env: permission denied`. Esa falla no frena la secuencia: el paso 5 seguiría sin migrar nada y las consultas mostrarían la base sin las migraciones nuevas. Si aparece ese mensaje, el ensayo no vale.
 
 1. **Compose y variables al día.** El compose de la VPS es una copia de `infra/vps/docker-compose.prod.yml` (`infra/vps/README.md` §6). Desde la máquina local, sin imprimir valores:
    ```bash
