@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import '@testing-library/jest-dom'
 import { useForm } from 'react-hook-form'
 import type { z } from 'zod'
@@ -20,6 +21,7 @@ import type { SupplierSummary } from '@/services/supplierService'
 import type { Ingredient } from '@/services/ingredientService'
 import type { productSchema } from '@/schemas/productSchema'
 import type { ingredientSchema } from '@/schemas/ingredientSchema'
+import { QuickCreateIngredientModal } from '@/components/quick-create-ingredient-modal'
 
 vi.mock('@clerk/clerk-react', () => ({
   useAuth: () => ({ getToken: vi.fn().mockResolvedValue('token-de-prueba') }),
@@ -91,30 +93,37 @@ function SimulatorSheetHarness() {
 function IngredientSheetHarness({ selected, showDeleteConfirm = false }: { selected: Ingredient | null; showDeleteConfirm?: boolean }) {
   const { register, setValue, formState } = useForm<IngredientInput>()
   return (
-    <IngredientUpsertSheet
-      selected={selected}
-      newOpen={!selected}
-      showDeleteConfirm={showDeleteConfirm}
-      isCollaborator={false}
-      onSubmit={vi.fn()}
-      onRequestClose={vi.fn()}
-      onRequestDelete={vi.fn()}
-      onDeleteConfirm={vi.fn()}
-      onCancelDelete={vi.fn()}
-      onOpenHistory={vi.fn()}
-      onOpenPackaging={vi.fn()}
-      onEditConnection={vi.fn()}
-      onMakeDefault={vi.fn()}
-      register={register}
-      setValue={setValue}
-      errors={formState.errors}
-      selectedUnit="kg"
-      money={(value) => `$${value}`}
-      onNumericKeyDown={vi.fn()}
-      onDecimalChange={vi.fn()}
-    />
+    <MemoryRouter>
+      <IngredientUpsertSheet
+        selected={selected}
+        newOpen={!selected}
+        showDeleteConfirm={showDeleteConfirm}
+        isCollaborator={false}
+        onSubmit={vi.fn()}
+        onRequestClose={vi.fn()}
+        onRequestDelete={vi.fn()}
+        onDeleteConfirm={vi.fn()}
+        onCancelDelete={vi.fn()}
+        onOpenHistory={vi.fn()}
+        onOpenPackaging={vi.fn()}
+        onEditConnection={vi.fn()}
+        onMakeDefault={vi.fn()}
+        register={register}
+        setValue={setValue}
+        errors={formState.errors}
+        selectedUnit="kg"
+        money={(value) => `$${value}`}
+        onNumericKeyDown={vi.fn()}
+        onDecimalChange={vi.fn()}
+      />
+    </MemoryRouter>
   )
 }
+
+// SupplierFormDialog usa useBlocker (cambios sin guardar), que exige un router de datos.
+const enRouterDeDatos = (ui: ReactElement) => (
+  <RouterProvider router={createMemoryRouter([{ path: '/', element: ui }])} />
+)
 
 const casos: Array<{ nombre: string; ui: ReactElement; titulo: string | RegExp }> = [
   {
@@ -130,7 +139,7 @@ const casos: Array<{ nombre: string; ui: ReactElement; titulo: string | RegExp }
   {
     nombre: 'Soporte y documentación',
     ui: <SupportDocsModal isOpen onClose={vi.fn()} />,
-    titulo: 'Soporte y Documentación',
+    titulo: 'Soporte y documentación',
   },
   {
     nombre: 'Historial de precios',
@@ -158,22 +167,22 @@ const casos: Array<{ nombre: string; ui: ReactElement; titulo: string | RegExp }
         onAdd={vi.fn().mockResolvedValue(undefined)}
       />
     ),
-    titulo: 'Sumar Insumo a la Receta',
+    titulo: 'Sumar insumo a la receta',
   },
   {
     nombre: 'Simulador de precio (mobile)',
     ui: <SimulatorSheetHarness />,
-    titulo: /Simulador de Precio/,
+    titulo: /Simulador de precio/,
   },
   {
     nombre: 'Nuevo insumo',
     ui: <IngredientSheetHarness selected={null} />,
-    titulo: 'Nuevo Insumo',
+    titulo: 'Nuevo insumo',
   },
   {
-    nombre: 'Actualizar costo de insumo',
+    nombre: 'Editar insumo',
     ui: <IngredientSheetHarness selected={harina} />,
-    titulo: 'Actualizar Costo',
+    titulo: 'Editar insumo',
   },
   {
     nombre: 'Eliminar insumo',
@@ -182,12 +191,12 @@ const casos: Array<{ nombre: string; ui: ReactElement; titulo: string | RegExp }
   },
   {
     nombre: 'Nuevo proveedor',
-    ui: <SupplierFormDialog open supplier={null} onClose={vi.fn()} onSaved={vi.fn()} />,
+    ui: enRouterDeDatos(<SupplierFormDialog open supplier={null} onClose={vi.fn()} onSaved={vi.fn()} />),
     titulo: 'Nuevo proveedor',
   },
   {
     nombre: 'Editar proveedor',
-    ui: <SupplierFormDialog open supplier={molino} onClose={vi.fn()} onSaved={vi.fn()} />,
+    ui: enRouterDeDatos(<SupplierFormDialog open supplier={molino} onClose={vi.fn()} onSaved={vi.fn()} />),
     titulo: 'Editar proveedor',
   },
   {
@@ -196,6 +205,11 @@ const casos: Array<{ nombre: string; ui: ReactElement; titulo: string | RegExp }
       <SupplierDeleteDialog open supplier={molino} onClose={vi.fn()} onDeleted={vi.fn()} onDeactivated={vi.fn()} />
     ),
     titulo: '¿Dar de baja a Molino Olavarriense?',
+  },
+  {
+    nombre: 'Alta rápida de insumo desde la receta',
+    ui: <QuickCreateIngredientModal isOpen onClose={vi.fn()} onCreated={vi.fn()} />,
+    titulo: 'Nuevo insumo',
   },
 ]
 
@@ -207,7 +221,6 @@ describe('Diálogos de MargenX: título, descripción y botones con nombre acces
     expect(dialog).toHaveAccessibleName(titulo)
     expect(dialog).toHaveAccessibleDescription(/\S/)
 
-    // Un botón solo con ícono (por ejemplo, la X de cerrar) necesita aria-label para el lector de pantalla
     for (const button of within(dialog).getAllByRole('button')) {
       expect(button).toHaveAccessibleName(/\S/)
     }

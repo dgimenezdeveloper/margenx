@@ -7,6 +7,7 @@ import {
   calculateMarginPercent,
   calculateUnitCost,
 } from "../src/services/marginCalculator";
+import { normalizeSearchText } from "../src/utils/pagination";
 import { type DemoAuthProviderIds, hasIdentityConflict, resolveDemoAuthProviderIds } from "./seed-identity";
 
 // Cuenta de demostración "Demo MargenX": script independiente de seed.ts.
@@ -54,7 +55,7 @@ const ingredients = [
   { id: ING.harina, name: "Harina 000 (demo)", unit: "kg" },
   { id: ING.azucar, name: "Azúcar común (demo)", unit: "kg" },
   { id: ING.manteca, name: "Manteca (demo)", unit: "kg" },
-  { id: ING.huevos, name: "Huevos (demo)", unit: "unit" },
+  { id: ING.huevos, name: "Huevos (demo)", unit: "u" },
   { id: ING.leche, name: "Leche entera (demo)", unit: "l" },
   { id: ING.cacao, name: "Cacao amargo (demo)", unit: "kg" },
   { id: ING.dulceDeLeche, name: "Dulce de leche repostero (demo)", unit: "kg" },
@@ -107,7 +108,7 @@ const suppliers: Array<{
     email: "ventas@proveedor-demo-sin-codigos.example",
     address: "Avenida Inventada 200, Ciudad Demo",
     ingredients: [
-      { id: "31e00001-0000-4000-8000-000000000007", ingredientId: ING.huevos, rawDescription: "Maple de huevos x30", packageSize: "30.000", packageUnit: "unit", packagePrice: "7500.00", isDefault: true },
+      { id: "31e00001-0000-4000-8000-000000000007", ingredientId: ING.huevos, rawDescription: "Maple de huevos x30", packageSize: "30.000", packageUnit: "u", packagePrice: "7500.00", isDefault: true },
       { id: "31e00001-0000-4000-8000-000000000008", ingredientId: ING.leche, rawDescription: "Leche entera sachet, caja x12 L", packageSize: "12.000", packageUnit: "l", packagePrice: "14400.00", isDefault: true },
       { id: "31e00001-0000-4000-8000-000000000009", ingredientId: ING.azucar, rawDescription: "Azúcar 10 kg", packageSize: "10.000", packageUnit: "kg", packagePrice: "11500.00", isDefault: false },
     ],
@@ -263,7 +264,12 @@ async function main() {
         });
       }
 
-      const values = { name: ingredient.name, unit: ingredient.unit, currentCost: cost };
+      const values = {
+        name: ingredient.name,
+        searchName: normalizeSearchText(ingredient.name),
+        unit: ingredient.unit,
+        currentCost: cost,
+      };
       await tx.ingredient.upsert({
         where: { id: ingredient.id },
         create: { id: ingredient.id, accountId: ACCOUNT.id, ...values },
@@ -306,6 +312,18 @@ async function main() {
           quarantinedAt: quarantined ? new Date() : null,
           quarantineReason: quarantined ? item.quarantineReason ?? null : null,
         };
+
+        if (item.isDefault) {
+          await tx.supplierIngredient.updateMany({
+            where: {
+              ingredientId: item.ingredientId,
+              supplierId: { not: supplier.id },
+              isDefault: true,
+            },
+            data: { isDefault: false },
+          });
+        }
+
         await tx.supplierIngredient.upsert({
           where: { supplierId_ingredientId: { supplierId: supplier.id, ingredientId: item.ingredientId } },
           create: { id: item.id, supplierId: supplier.id, ingredientId: item.ingredientId, ...values },
@@ -333,6 +351,7 @@ async function main() {
 
       const values = {
         name: product.name,
+        searchName: normalizeSearchText(product.name),
         salePrice,
         minMarginPercent: new Prisma.Decimal(product.minMarginPercent),
         cost,

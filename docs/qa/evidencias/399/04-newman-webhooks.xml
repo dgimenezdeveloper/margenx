@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Webhooks API" tests="5" time="0.058">
+  <testsuite name="01 - Rechaza sin secreto interno" id="b40ab4c3-8a99-4d13-a4e1-aff051d57fd1" timestamp="2026-11-28T12:03:59.156Z" tests="2" failures="0" errors="0" time="0.022">
+    <testcase name="Status code es 401" time="0.022" classname="01RechazaSinSecretoInterno"/>
+    <testcase name="Respuesta indica Unauthorized" time="0.022" classname="01RechazaSinSecretoInterno"/>
+  </testsuite>
+  <testsuite name="02 - Rechaza secreto inválido" id="9eae4052-dba4-42a6-ba61-6a49822d218c" timestamp="2026-11-28T12:03:59.156Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status code es 401" time="0.003" classname="02RechazaSecretoInvalido"/>
+    <testcase name="Respuesta indica Unauthorized" time="0.003" classname="02RechazaSecretoInvalido"/>
+  </testsuite>
+  <testsuite name="03 - Rechaza slug inexistente" id="f7d10f36-a982-4b3f-acf3-1ec2021c3342" timestamp="2026-11-28T12:03:59.156Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 404" time="0.006" classname="03RechazaSlugInexistente"/>
+    <testcase name="Respuesta indica que la cuenta no existe o está inactiva" time="0.006" classname="03RechazaSlugInexistente"/>
+  </testsuite>
+  <testsuite name="04 - Acepta payload válido para cuenta activa" id="ede5ea42-88a4-4660-a871-c32aa862f291" timestamp="2026-11-28T12:03:59.156Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Status code es 200" time="0.015" classname="04AceptaPayloadValidoParaCuentaActiva"/>
+    <testcase name="Respuesta confirma recepcion del lote (contrato vigente)" time="0.015" classname="04AceptaPayloadValidoParaCuentaActiva"/>
+  </testsuite>
+  <testsuite name="05 - Rechaza payload > 5000 items" id="5d18c9ee-d9b5-4202-ba45-cd3a0739dc7b" timestamp="2026-11-28T12:03:59.156Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Status code es 400" time="0.012" classname="05RechazaPayload5000Items"/>
+    <testcase name="Respuesta indica límite de 5000" time="0.012" classname="05RechazaPayload5000Items"/>
+  </testsuite>
+</testsuites>

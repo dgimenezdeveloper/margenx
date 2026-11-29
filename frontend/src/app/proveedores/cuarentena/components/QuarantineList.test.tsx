@@ -70,12 +70,12 @@ describe('QuarantineList', () => {
     // Caso 1: 18.406,25 / 25 = 736,25 actual vs 50.000 / 25 = 2.000,00 propuesto (+171,6%)
     expect(screen.getAllByText('$736,25').length).toBeGreaterThan(0)
     expect(screen.getAllByText('$2.000,00').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('+171.6%').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('+171,6 %').length).toBeGreaterThan(0)
 
     // Caso 2: 18.000 / 25 = 720,00 actual vs 40.000 / 25 = 1.600,00 propuesto (+122,2%)
     expect(screen.getAllByText('$720,00').length).toBeGreaterThan(0)
     expect(screen.getAllByText('$1.600,00').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('+122.2%').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('+122,2 %').length).toBeGreaterThan(0)
 
     // Motivos basados en quarantineReason y signo
     expect(screen.getAllByText('Aumento > 50%').length).toBeGreaterThan(0)
@@ -134,11 +134,46 @@ describe('QuarantineList', () => {
     await waitFor(() => {
       expect(supplierService.releaseQuarantine).toHaveBeenCalledWith(expect.anything(), 'q1')
       expect(onShowToast).toHaveBeenCalledWith(
-        'Precio liberado. Recálculo: 3 afectados, 1 críticos.',
+        'Precio liberado: 3 productos afectados, 1 queda en riesgo o en pérdida.',
         'success'
       )
     })
   })
+
+  it.each([
+    [1, 0, 'Precio liberado: 1 producto afectado, ninguno queda en riesgo ni en pérdida.'],
+    [4, 2, 'Precio liberado: 4 productos afectados, 2 quedan en riesgo o en pérdida.'],
+    [0, 0, 'Precio liberado: no cambia el costo de ningún producto.'],
+  ])(
+    'el aviso de liberar usa los nombres de estado vigentes: %i afectados y %i debajo de su mínimo (#430)',
+    async (afectados, debajoDelMinimo, aviso) => {
+      const onShowToast = vi.fn()
+      vi.mocked(supplierService.releaseQuarantine).mockResolvedValueOnce({
+        supplierIngredient: {
+          id: 'q1',
+          supplierId: 'sup1',
+          ingredientId: 'ing1',
+          packageSize: 25,
+          packageUnit: 'kg',
+          packagePrice: 50000,
+          isDefault: true,
+        },
+        unitCost: 2000,
+        affectedProductsCount: afectados,
+        affectedProducts: [],
+        criticalProducts: Array.from({ length: debajoDelMinimo }, (_, i) => ({ id: `medialuna-${i}` })),
+      })
+
+      render(<QuarantineList items={mockItems} onShowToast={onShowToast} />)
+      fireEvent.click(screen.getAllByText('Liberar')[0])
+      fireEvent.click(screen.getByRole('button', { name: /sí, liberar/i }))
+
+      await waitFor(() => {
+        expect(onShowToast).toHaveBeenCalledWith(aviso, 'success')
+      })
+      expect(onShowToast.mock.calls[0][0]).not.toMatch(/cr[ií]tic/i)
+    }
+  )
 
   it('muestra diálogo aclaratorio al liberar una presentación que no es predeterminada', () => {
     render(<QuarantineList items={mockItems} onShowToast={vi.fn()} />)
@@ -146,7 +181,7 @@ describe('QuarantineList', () => {
     const releaseButtons = screen.getAllByText('Liberar')
     fireEvent.click(releaseButtons[1]) // q2 no es default
 
-    expect(screen.getByText(/no afectará las recetas porque no es el proveedor predeterminado/i)).toBeInTheDocument()
+    expect(screen.getByText(/no afectará las recetas porque no es la presentación predeterminada/i)).toBeInTheDocument()
   })
 
   describe('Escenario Gherkin: error al liberar o rechazar', () => {
@@ -229,5 +264,24 @@ describe('QuarantineList', () => {
       expect(screen.getByText('¿Rechazar precio?')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
+  })
+
+  it('con un nombre largo, los badges de Motivo y Variación no se parten en dos líneas', () => {
+    const itemLargo: QuarantinedItem = {
+      ...mockItems[0]!,
+      ingredient: {
+        id: 'ing-largo',
+        name: 'Cacao amargo de la deliciosa fabrica de chocolate (demo)',
+        currentCost: 13000,
+      },
+    }
+    render(<QuarantineList items={[itemLargo]} onShowToast={vi.fn()} />)
+
+    for (const badge of screen.getAllByText('Aumento > 50%')) {
+      expect(badge.className).toContain('whitespace-nowrap')
+    }
+    for (const badge of screen.getAllByText('+171,6 %')) {
+      expect(badge.className).toContain('whitespace-nowrap')
+    }
   })
 })

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { SignIn, useAuth, useClerk } from '@clerk/clerk-react'
+import { SignIn, SignUp, useAuth, useClerk } from '@clerk/clerk-react'
 import { ArrowLeft, Check, LoaderCircle } from 'lucide-react'
 import { isClerkConfigured } from '@/lib/clerkConfig'
 import { isStandaloneMode } from '@/lib/displayMode'
@@ -19,6 +19,9 @@ export default function LoginPage() {
   const wasLoggedOutRef = useRef(false)
   // Destino tras el login (por ejemplo, el producto del enlace "Ajustar"); se resuelve una vez al montar
   const [returnUrl] = useState(() => resolveReturnUrl(location.search))
+  // El enlace del mail de invitación trae __clerk_ticket, y el ticket lo procesa <SignUp> (ADR-008).
+  // Se resuelve una vez: los pasos siguientes del alta (/login/verify-…) ya no traen el parámetro.
+  const [isInvitation] = useState(() => new URLSearchParams(location.search).has('__clerk_ticket'))
 
   const isE2E = (import.meta.env.DEV || import.meta.env.MODE === 'test') &&
     typeof window !== 'undefined' && Boolean(window.navigator.webdriver)
@@ -103,6 +106,21 @@ export default function LoginPage() {
     }
   }, [toast])
 
+  const clerkAppearance = {
+    variables: isDark
+      ? {
+          colorBackground: '#111827',
+          colorText: '#f9fafb',
+          colorInputBackground: '#1f2937',
+          colorInputText: '#f9fafb',
+          colorPrimary: '#4f46e5',
+          colorTextSecondary: '#9ca3af',
+        }
+      : {
+          colorPrimary: '#4f46e5',
+        },
+  }
+
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-gray-50 px-5 py-10 text-gray-950 dark:bg-gray-950 dark:text-gray-100">
       {toast && (
@@ -122,56 +140,70 @@ export default function LoginPage() {
           <img
             src="/logo.png"
             alt="MargenX"
+            width={644}
+            height={249}
+            fetchPriority="high"
             className="mx-auto h-20 w-auto object-contain transition-all duration-150 dark:brightness-0 dark:invert"
           />
-          <h1 className="mt-4 text-base font-medium text-gray-500">Inicia sesión en tu comercio</h1>
+          <h1 className="mt-4 text-base font-medium text-gray-500">
+            {isInvitation ? 'Creá tu acceso a MargenX' : 'Iniciá sesión en tu comercio'}
+          </h1>
         </div>
 
-        <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white/80 p-3 text-xs text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300">
-          <Link to="/privacidad" className="inline-flex items-center gap-2 font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200">
+        {/* El espacio del formulario mide lo mismo con el spinner y con Clerk (402 px en el celular,
+            384 px en escritorio): si crece al cargar, la página centrada salta (CLS, #398). */}
+        <div data-testid="login-auth-slot" className="min-h-[25.125rem] sm:min-h-96">
+          {!isLoaded || isStaleSession ? (
+            <div className="flex h-[25.125rem] items-center justify-center sm:h-96">
+              <LoaderCircle className="size-8 animate-spin text-indigo-600 dark:text-indigo-400" />
+            </div>
+          ) : isClerkConfigured ? (
+            <div
+              onClickCapture={authorizeSession}
+              onKeyDownCapture={authorizeSession}
+              onFocusCapture={authorizeSession}
+            >
+              {isInvitation ? (
+                <SignUp
+                  fallbackRedirectUrl={returnUrl}
+                  forceRedirectUrl={returnUrl}
+                  routing="path"
+                  path="/login"
+                  appearance={clerkAppearance}
+                />
+              ) : (
+                <SignIn
+                  fallbackRedirectUrl={returnUrl}
+                  forceRedirectUrl={returnUrl}
+                  routing="path"
+                  path="/login"
+                  appearance={clerkAppearance}
+                />
+              )}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-800 shadow-sm">
+              Configurá una clave válida de Clerk en <strong>frontend/.env</strong> para habilitar el inicio de sesión.
+            </div>
+          )}
+        </div>
+
+        {/* Enlaces públicos al pie, discretos: el formulario es lo primero que se ve. */}
+        <footer className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <Link
+            to="/privacidad"
+            className="underline-offset-2 hover:text-indigo-600 hover:underline focus-visible:underline dark:hover:text-indigo-300"
+          >
             Política de privacidad
           </Link>
-          <Link to="/instalar" className="inline-flex items-center gap-2 font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-300 dark:hover:text-indigo-200">
+          <span aria-hidden="true">·</span>
+          <Link
+            to="/instalar"
+            className="underline-offset-2 hover:text-indigo-600 hover:underline focus-visible:underline dark:hover:text-indigo-300"
+          >
             Guía de instalación
           </Link>
-        </div>
-
-        {!isLoaded || isStaleSession ? (
-          <div className="flex h-64 items-center justify-center">
-            <LoaderCircle className="size-8 animate-spin text-indigo-600 dark:text-indigo-400" />
-          </div>
-        ) : isClerkConfigured ? (
-          <div
-            onClickCapture={authorizeSession}
-            onKeyDownCapture={authorizeSession}
-            onFocusCapture={authorizeSession}
-          >
-            <SignIn
-              fallbackRedirectUrl={returnUrl}
-              forceRedirectUrl={returnUrl}
-              routing="path"
-              path="/login"
-              appearance={{
-                variables: isDark
-                  ? {
-                      colorBackground: '#111827',
-                      colorText: '#f9fafb',
-                      colorInputBackground: '#1f2937',
-                      colorInputText: '#f9fafb',
-                      colorPrimary: '#4f46e5',
-                      colorTextSecondary: '#9ca3af',
-                    }
-                  : {
-                      colorPrimary: '#4f46e5',
-                    },
-              }}
-            />
-          </div>
-        ) : (
-          <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-800 shadow-sm">
-            Configura una clave válida de Clerk en <strong>frontend/.env</strong> para habilitar el inicio de sesión.
-          </div>
-        )}
+        </footer>
       </section>
     </main>
   )

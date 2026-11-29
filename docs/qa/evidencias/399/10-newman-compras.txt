@@ -1,0 +1,122 @@
+# Issue #399 — MargenX - Compras API
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-compras.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 10-newman-compras.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Compras API
+
+→ 01 - GET /api/purchasing/suggestions sin token (401)
+  GET http://localhost:3000/api/purchasing/suggestions [401 Unauthorized, 942B, 19ms]
+  ✓  Status 401 Unauthorized
+  ✓  Mensaje uniforme de autenticación
+
+→ 02 - GET /api/purchasing/suggestions como COLLABORATOR (403)
+  GET http://localhost:3000/api/purchasing/suggestions [403 Forbidden, 965B, 6ms]
+  ✓  Status 403 Forbidden
+  ✓  Mensaje RBAC de rol ADMIN requerido
+
+→ 03 - GET /api/purchasing/suggestions como ADMIN (200)
+  GET http://localhost:3000/api/purchasing/suggestions [200 OK, 6.98kB, 12ms]
+  ✓  Status 200 OK
+  ✓  Contiene estructura completa de sugerencias y resumen
+  ✓  Harina 000 del seed muestra ahorro con Distribuidora Mayorista Molinera
+
+→ 04 - GET /api/ingredients/:id confirma que el costo vigente no cambió (200)
+  GET http://localhost:3000/api/ingredients/30b00001-0000-4000-8000-000000000001 [200 OK, 2.47kB, 8ms]
+  ✓  Status 200 OK
+  ✓  El costo vigente de Harina 000 sigue en 736.25
+
+→ 05 - POST /api/purchasing/order-preview sin token (401)
+  POST http://localhost:3000/api/purchasing/order-preview [401 Unauthorized, 942B, 3ms]
+  ✓  Status 401 Unauthorized
+
+→ 06 - POST /api/purchasing/order-preview como COLLABORATOR (403)
+  POST http://localhost:3000/api/purchasing/order-preview [403 Forbidden, 965B, 4ms]
+  ✓  Status 403 Forbidden
+
+→ 07 - POST /api/purchasing/order-preview con bultos inválidos (400)
+  POST http://localhost:3000/api/purchasing/order-preview [400 Bad Request, 972B, 6ms]
+  ✓  Status 400 Bad Request
+  ✓  Error uniforme de validación
+
+→ 08 - POST /api/purchasing/order-preview con presentación inexistente (404)
+  POST http://localhost:3000/api/purchasing/order-preview [404 Not Found, 975B, 8ms]
+  ✓  Status 404 Not Found
+  ✓  No expone si pertenece a otra cuenta
+
+→ 09 - POST /api/purchasing/order-preview pedido válido (200)
+  POST http://localhost:3000/api/purchasing/order-preview [200 OK, 1.68kB, 12ms]
+  ✓  Status 200 OK
+  ✓  Calcula subtotal, total y ahorro exactos para 2 bultos de Harina Molinera
+
+→ 10 - POST /api/purchasing/order-preview supera tope de bultos (400)
+  POST http://localhost:3000/api/purchasing/order-preview [400 Bad Request, 986B, 6ms]
+  ✓  Status 400 Bad Request
+  ✓  Informa el límite máximo de 100.000 bultos
+
+→ 11 - GET /api/purchasing/margin-impact sin token (401)
+  GET http://localhost:3000/api/purchasing/margin-impact [401 Unauthorized, 942B, 3ms]
+  ✓  Status 401 Unauthorized
+  ✓  Mensaje uniforme de autenticación
+
+→ 12 - GET /api/purchasing/margin-impact como COLLABORATOR (403)
+  GET http://localhost:3000/api/purchasing/margin-impact [403 Forbidden, 965B, 3ms]
+  ✓  Status 403 Forbidden
+  ✓  Mensaje RBAC de rol ADMIN requerido
+
+→ 13 - GET /api/purchasing/margin-impact como ADMIN (200)
+  GET http://localhost:3000/api/purchasing/margin-impact [200 OK, 3.13kB, 17ms]
+  ✓  Status 200 OK
+  ✓  Estructura summary y byIngredient completa
+  ✓  Harina 000 proyecta ahorro unitario de 16.25 e impacto en Pan flauta
+
+→ 14 - GET /api/purchasing/margin-impact/:id sin token (401)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001?supplierIngredientId=2bf41b21-d5c4-4faf-8398-2dc16fe2976a [401 Unauthorized, 942B, 3ms]
+  ✓  Status 401 Unauthorized
+
+→ 15 - GET /api/purchasing/margin-impact/:id como COLLABORATOR (403)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001?supplierIngredientId=2bf41b21-d5c4-4faf-8398-2dc16fe2976a [403 Forbidden, 965B, 4ms]
+  ✓  Status 403 Forbidden
+
+→ 16 - GET /api/purchasing/margin-impact/:id sin supplierIngredientId (400)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001 [400 Bad Request, 982B, 4ms]
+  ✓  Status 400 Bad Request
+  ✓  Informa parámetro obligatorio
+
+→ 17 - GET /api/purchasing/margin-impact/:id con presentación predeterminada (422)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001?supplierIngredientId=2d130d11-6c44-4414-854f-ee7849260bd1 [422 Unprocessable Entity, 989B, 11ms]
+  ✓  Status 422 Unprocessable Entity
+  ✓  Rechaza evaluar la presentación predeterminada
+
+→ 18 - GET /api/purchasing/margin-impact/:id con presentación inexistente (404)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001?supplierIngredientId=00000000-0000-4000-8000-000000000000 [404 Not Found, 954B, 10ms]
+  ✓  Status 404 Not Found
+  ✓  Mensaje uniforme
+
+→ 19 - GET /api/purchasing/margin-impact/:id como ADMIN (200)
+  GET http://localhost:3000/api/purchasing/margin-impact/30b00001-0000-4000-8000-000000000001?supplierIngredientId=2bf41b21-d5c4-4faf-8398-2dc16fe2976a [200 OK, 3.02kB, 10ms]
+  ✓  Status 200 OK
+  ✓  Proyecta el impacto de Harina 000 sin alterar el costo vigente
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              19 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              19 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              36 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 444ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 13.39kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 7ms [min: 3ms, max: 19ms, s.d.: 4ms] │
+└─────────────────────────────────────────────────────────────┘

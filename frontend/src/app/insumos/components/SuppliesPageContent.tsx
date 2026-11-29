@@ -3,7 +3,7 @@
 import { useAuth } from '@clerk/clerk-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Boxes, FileSpreadsheet, LoaderCircle, Plus, Search, ShieldAlert } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
@@ -11,27 +11,48 @@ import { z } from 'zod'
 import { BottomNav } from '@/components/bottom-nav'
 import { DesktopFooter } from '@/components/desktop-footer'
 import { EmptyState } from '@/components/empty-state'
+import { Pagination } from '@/components/pagination'
 import { ErrorState } from '@/components/error-state'
 import { Navbar } from '@/components/navbar'
 import { PriceHistoryModal } from '@/components/price-history-modal'
 import { SupplierPackagingModal } from '@/components/supplier-packaging-modal'
 import { ToastAlert } from '@/components/ToastAlert'
 import { UnsavedChangesDialog } from '@/components/unsaved-changes-dialog'
-import { handleNumericKeyDown, sanitizeDecimal } from '@/lib/numericInput'
+import { handleDecimalARKeyDown, sanitizeDecimalAR } from '@/lib/numericInput'
+import { formatMoney } from '@/lib/format'
+import { formatNumeroAR, parseNumeroAR } from '@/lib/numericFormat'
+import { TOAST_DURATION_MS } from '@/lib/toast'
+import { usePaginatedList } from '@/hooks/usePaginatedList'
+import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
+import type { PageParams } from '@/services/pagination'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import { CANONICAL_FOCUS_CLASSES } from '@/lib/accessibility'
 import { ingredientSchema, type IngredientFormValues } from '@/schemas/ingredientSchema'
 import { ApiError } from '@/services/api'
-import { ingredientService, type Ingredient } from '@/services/ingredientService'
+import {
+  defaultPresentationMismatch,
+  ingredientService,
+  type DefaultPresentationAction,
+  type DefaultPresentationConflict,
+  type Ingredient,
+  type IngredientProductUsage,
+} from '@/services/ingredientService'
 import { supplierService, type SupplierIngredient } from '@/services/supplierService'
 import { BulkIngredientsModal } from './BulkIngredientsModal'
+import { MakeDefaultDialog } from '@/components/make-default-dialog'
+import { bulkUploadNotice } from '@/lib/bulkUploadNotice'
 import { IngredientUpsertSheet } from './IngredientUpsertSheet'
+import { DefaultPresentationDialog } from './DefaultPresentationDialog'
 import { SuppliesCardsMobile } from './SuppliesCardsMobile'
 import { SuppliesTableDesktop } from './SuppliesTableDesktop'
 
+/** "Cargar desde planilla" (escritorio y celular): respuesta visible al pasar el mouse y foco canónico (#362). */
+const BULK_BUTTON_HOVER_CLASSES = `transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-700 dark:hover:bg-gray-700 dark:hover:text-indigo-300 ${CANONICAL_FOCUS_CLASSES}`
+
 const MAX_INGREDIENT_COST = 99_999_999.99
-const money = (val: number) => `$${Math.round(val).toLocaleString('es-AR')}`
-const sortIngredients = (ingredients: Ingredient[]) =>
-  [...ingredients].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+const money = (val: number) => formatMoney(val)
+/** "Se usa en" lista hasta esta cantidad de productos; el contador usa el total real (meta.total). */
+const USED_PRODUCTS_LIMIT = 100
 
 let toastIdCounter = 0
 
@@ -47,16 +68,42 @@ export default function SuppliesPageContent() {
   const { user } = useCurrentUser()
   const navigate = useNavigate()
   const isCollaborator = user?.role === 'COLLABORATOR'
-  // La carga masiva es solo del administrador: mientras el rol no se conoce, no se muestra.
   const canBulkUpload = user?.role === 'ADMIN'
 
-  const [supplies, setSupplies] = useState<Ingredient[]>([])
+  const fetchSupplies = useCallback((params: PageParams) => ingredientService.list(getToken, params), [getToken])
+  const {
+    items: supplies,
+    meta,
+    catalogTotal,
+    error: loadError,
+    isLoading,
+    isLoadingMore,
+    page,
+    limit,
+    search: query,
+    appliedSearch,
+    hasMore,
+    setSearch: setQuery,
+    goToPage,
+    setLimit,
+    loadMore,
+    reload: reloadSupplies,
+    setItems: setSupplies,
+  } = usePaginatedList(fetchSupplies, { errorMessage: 'No se pudieron cargar los insumos.' })
+
   const [quarantineCount, setQuarantineCount] = useState(0)
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-  const [query, setQuery] = useState('')
+  // Si la consulta de cuarentena falla, la tarjeta lo dice en lugar de mostrar 0 ([RV385-I1]).
+  const [quarantineError, setQuarantineError] = useState(false)
+  const [quarantineReloadKey, setQuarantineReloadKey] = useState(0)
+  const [bulkCatalog, setBulkCatalog] = useState<Ingredient[]>([])
   const [selected, setSelected] = useState<Ingredient | null>(null)
+  // Costo manual que contradice la presentación predeterminada: lo que se quiso guardar y la presentación (#427).
+  const [presentationConflict, setPresentationConflict] = useState<{
+    data: z.input<typeof ingredientSchema>
+    cost: number
+    presentation: DefaultPresentationConflict
+  } | null>(null)
+  const [savingAction, setSavingAction] = useState<DefaultPresentationAction | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
@@ -65,52 +112,53 @@ export default function SuppliesPageContent() {
   const [showBulkModal, setShowBulkModal] = useState(false)
   const [editingConnection, setEditingConnection] = useState<SupplierIngredient | undefined>(undefined)
 
+  const [usedProducts, setUsedProducts] = useState<IngredientProductUsage[]>([])
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false)
+  // Total real de productos que usan el insumo (meta.total): la lista trae hasta USED_PRODUCTS_LIMIT.
+  const [usedProductsTotal, setUsedProductsTotal] = useState(0)
+  // La consulta falló: no se sabe si el insumo se usa, así que no se muestra "no se usa".
+  const [productsError, setProductsError] = useState(false)
+
   const [toastQueue, setToastQueue] = useState<ToastMsg[]>([])
   const [currentToast, setCurrentToast] = useState<ToastMsg | null>(null)
 
-  const handleRetry = () => {
-    setIsLoading(true)
-    setLoadError(null)
-    setReloadKey((prev) => prev + 1)
+  const handleRetry = reloadSupplies
+
+  const toCostInput = (val: number | string) => formatNumeroAR(val)
+
+  const handleCostBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    const parsed = parseNumeroAR(event.target.value)
+    if (parsed !== '') {
+      const formatted = formatNumeroAR(parsed)
+      setValue('currentCost', formatted, { shouldValidate: true })
+    }
   }
 
-  // Tras la carga masiva se recarga la lista sin reemplazarla por el indicador de carga.
-  const refreshSupplies = () => setReloadKey((prev) => prev + 1)
-  const openBulkModal = () => setShowBulkModal(true)
+  const openBulkModal = () => {
+    ingredientService
+      .getAll(getToken)
+      .then(setBulkCatalog)
+      .catch(() => setBulkCatalog([]))
+      .finally(() => setShowBulkModal(true))
+  }
 
   useEffect(() => {
+    if (isCollaborator) return
     let active = true
-
-    Promise.all([
-      ingredientService.getAll(getToken),
-      !isCollaborator
-        ? supplierService.getQuarantine(getToken).catch(() => [])
-        : Promise.resolve([]),
-    ])
-      .then(([ingredients, quarantined]) => {
-        if (active) {
-          setSupplies(sortIngredients(ingredients ?? []))
-          setQuarantineCount(quarantined.length)
-        }
+    supplierService
+      .getQuarantine(getToken)
+      .then((quarantined) => {
+        if (!active) return
+        setQuarantineCount(quarantined.length)
+        setQuarantineError(false)
       })
-      .catch((error: unknown) => {
-        if (active) {
-          const msg = error instanceof ApiError ? error.message : 'No se pudieron cargar los insumos.'
-          setLoadError(msg)
-          setSupplies([])
-          setQuarantineCount(0)
-        }
+      .catch(() => {
+        if (active) setQuarantineError(true)
       })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false)
-        }
-      })
-
     return () => {
       active = false
     }
-  }, [getToken, isCollaborator, reloadKey])
+  }, [getToken, isCollaborator, quarantineReloadKey])
 
   useEffect(() => {
     if (!currentToast && toastQueue.length > 0) {
@@ -127,9 +175,10 @@ export default function SuppliesPageContent() {
   useEffect(() => {
     if (!currentToast) return
 
+    // Los errores y advertencias quedan más tiempo que los éxitos (#364).
     const timer = setTimeout(() => {
       setCurrentToast(null)
-    }, 3000)
+    }, TOAST_DURATION_MS[currentToast.type])
 
     return () => clearTimeout(timer)
   }, [currentToast])
@@ -168,6 +217,7 @@ export default function SuppliesPageContent() {
     handleSubmit,
     reset,
     setValue,
+    setError,
     control,
     formState: { errors, isDirty },
   } = useForm<z.input<typeof ingredientSchema>>({
@@ -176,25 +226,65 @@ export default function SuppliesPageContent() {
     defaultValues: { name: '', unit: 'kg', currentCost: '' },
   })
 
+  // Con la ficha abierta y cambios sin guardar, salir de la pantalla o cerrar la pestaña pide confirmación (#364).
+  const isSheetOpen = selected !== null || newOpen
+  const {
+    showDialog: showLeaveConfirm,
+    confirmNavigation: confirmLeave,
+    cancelNavigation: cancelLeave,
+  } = useUnsavedChangesWarning(isSheetOpen && isDirty)
+
   const selectedUnit = useWatch({ control, name: 'unit' })
 
-  const filtered = useMemo(
-    () => supplies.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())),
-    [supplies, query]
-  )
-  const isTotalEmpty = !isLoading && supplies.length === 0
-  const isSearchEmpty = !isLoading && filtered.length === 0 && !isTotalEmpty
+  const isTotalEmpty = !isLoading && meta?.total === 0 && !appliedSearch
+  const isSearchEmpty = !isLoading && meta?.total === 0 && Boolean(appliedSearch)
+
+  const resetUsedProducts = () => {
+    setUsedProducts([])
+    setUsedProductsTotal(0)
+    setProductsError(false)
+    setIsLoadingProducts(false)
+  }
+
+  const loadUsedProducts = (ingredientId: string) => {
+    setIsLoadingProducts(true)
+    setProductsError(false)
+    ingredientService
+      .getProducts(getToken, ingredientId, { page: 1, limit: USED_PRODUCTS_LIMIT })
+      .then((res) => {
+        setUsedProducts(res.data)
+        setUsedProductsTotal(res.meta.total)
+      })
+      .catch(() => {
+        setUsedProducts([])
+        setUsedProductsTotal(0)
+        setProductsError(true)
+      })
+      .finally(() => {
+        setIsLoadingProducts(false)
+      })
+  }
 
   const handleOpenEdit = (supply: Ingredient) => {
     setSelected(supply)
     setShowDeleteConfirm(false)
+    setPresentationConflict(null)
     const formUnit = supply.unit === 'l' ? 'litro' : supply.unit === 'u' ? 'unidad' : supply.unit
-    reset({ name: supply.name, unit: formUnit as IngredientFormValues['unit'], currentCost: String(supply.currentCost) })
+    reset({ name: supply.name, unit: formUnit as IngredientFormValues['unit'], currentCost: toCostInput(supply.currentCost) })
+
+    // GET /api/ingredients/:id/products es solo ADMIN: el colaborador no lo consulta ni ve la sección.
+    if (isCollaborator) {
+      resetUsedProducts()
+      return
+    }
+    loadUsedProducts(supply.id)
   }
 
   const handleOpenNew = () => {
     setSelected(null)
     setShowDeleteConfirm(false)
+    setPresentationConflict(null)
+    resetUsedProducts()
     reset({ name: '', unit: 'kg', currentCost: '' })
     setNewOpen(true)
   }
@@ -203,6 +293,8 @@ export default function SuppliesPageContent() {
     setSelected(null)
     setNewOpen(false)
     setShowDeleteConfirm(false)
+    setPresentationConflict(null)
+    resetUsedProducts()
     reset({ name: '', unit: 'kg', currentCost: '' })
   }
 
@@ -214,31 +306,41 @@ export default function SuppliesPageContent() {
     handleCloseSheet()
   }
 
-  const handleSave = async (data: z.input<typeof ingredientSchema>) => {
-    const numericCost = Number(data.currentCost)
+  const executeSave = async (data: z.input<typeof ingredientSchema>, defaultPresentationAction?: DefaultPresentationAction) => {
+    const rawCost = typeof data.currentCost === 'string' ? parseNumeroAR(data.currentCost) : data.currentCost
+    const numericCost = Number(rawCost)
     if (!Number.isFinite(numericCost) || numericCost <= 0 || numericCost > MAX_INGREDIENT_COST) {
       notify('El insumo no puede superar $99.999.999,99.', 'error')
       return
     }
 
+    const canonicalUnit = data.unit === 'litro' ? 'l' : data.unit === 'unidad' ? 'u' : data.unit
     const input = {
-      name: selected?.name ?? data.name,
-      unit: data.unit === 'litro' ? 'l' : data.unit === 'unidad' ? 'u' : data.unit,
+      name: data.name.trim(),
+      unit: canonicalUnit,
       currentCost: numericCost,
+      ...(defaultPresentationAction ? { defaultPresentationAction } : {}),
     }
 
     try {
       if (selected) {
         const response = await ingredientService.update(getToken, selected.id, input)
-        const ingredient = response.ingredient
+        // La respuesta del PUT no trae los proveedores: se conservan los que ya tenía el insumo, así la
+        // ficha los sigue mostrando sin recargar la página (#427).
+        const ingredient = { ...response.ingredient, supplierConnections: selected.supplierConnections }
 
-        setSupplies((current) =>
-          sortIngredients(current.map((item) => (item.id === ingredient.id ? ingredient : item)))
-        )
+        setSupplies((current) => current.map((item) => (item.id === ingredient.id ? ingredient : item)))
+        setSelected(ingredient)
+        setPresentationConflict(null)
+        // Con una acción sobre la presentación predeterminada, el precio del bulto o la marca de predeterminada
+        // los calcula el backend: se vuelve a pedir la lista para mostrarlos como quedaron.
+        if (defaultPresentationAction) reloadSupplies()
 
         notify(
-          `Costo de ${selected.name} actualizado`,
-          `Nuevo valor: ${money(Number(data.currentCost))}`,
+          `Insumo "${ingredient.name}" actualizado correctamente`,
+          // El costo que guardó el backend: con "Actualizar el precio" y un bulto fraccionario puede diferir en
+          // centavos del tipeado (ADR-011).
+          `Nuevo valor: ${money(ingredient.currentCost)}`,
           'success'
         )
 
@@ -257,21 +359,42 @@ export default function SuppliesPageContent() {
           )
         }
       } else {
-        const ingredient = await ingredientService.create(getToken, input)
-        setSupplies((current) => sortIngredients([...current, ingredient]))
+        await ingredientService.create(getToken, input)
+        reloadSupplies()
         notify(`Insumo "${data.name}" creado correctamente`, 'success')
       }
       handleCloseSheet()
     } catch (error: unknown) {
+      // El costo manual contradice la presentación predeterminada: el dueño elige qué hacer (#427, ADR-011).
+      const conflict = defaultPresentationMismatch(error)
+      if (conflict && !defaultPresentationAction) {
+        setPresentationConflict({ data, cost: numericCost, presentation: conflict })
+        return
+      }
+      setPresentationConflict(null)
+      if (error instanceof ApiError && error.status === 409) {
+        if (/unidad/i.test(error.message)) {
+          setError('unit', { type: 'server', message: error.message })
+        } else {
+          setError('name', { type: 'server', message: error.message }, { shouldFocus: true })
+        }
+        return
+      }
       notify(error instanceof ApiError ? error.message : 'No se pudo guardar el insumo.', 'error')
     }
+  }
+
+  // Desde #426 el backend responde 409 si cambia la unidad de un insumo usado, y executeSave lo muestra en la
+  // ficha: ya no hace falta confirmar el cambio de unidad antes de guardar.
+  const handleSave = async (data: z.input<typeof ingredientSchema>) => {
+    await executeSave(data)
   }
 
   const confirmDelete = async () => {
     if (!selected) return
     try {
       await ingredientService.delete(getToken, selected.id)
-      setSupplies((current) => current.filter((item) => item.id !== selected.id))
+      reloadSupplies()
       notify(`Insumo "${selected.name}" eliminado correctamente.`, 'success')
       handleCloseSheet()
     } catch (error: unknown) {
@@ -299,20 +422,23 @@ export default function SuppliesPageContent() {
       currentCost: newCost ?? selected.currentCost,
       supplierConnections: updatedConnections,
     }
-    setSupplies((current) =>
-      sortIngredients(current.map((item) => (item.id === selected.id ? updatedIngredient : item)))
-    )
+    setSupplies((current) => current.map((item) => (item.id === selected.id ? updatedIngredient : item)))
     setSelected(updatedIngredient)
 
     if (newCost !== undefined) {
-      setValue('currentCost', String(newCost), { shouldDirty: false })
-      notify(`Presentación vinculada y costo activo actualizado a ${money(newCost)} por proveedor predeterminado.`, 'success')
+      setValue('currentCost', toCostInput(newCost), { shouldDirty: false })
+      notify(`Presentación vinculada y costo actualizado a ${money(newCost)} por ser la presentación predeterminada.`, 'success')
     } else {
       notify('Presentación mayorista asociada correctamente al proveedor.', 'success')
     }
   }
 
+  // Presentación que espera confirmación antes de pasar a ser la predeterminada (#434).
+  const [defaultCandidate, setDefaultCandidate] = useState<SupplierIngredient | null>(null)
+  const [isSettingDefault, setIsSettingDefault] = useState(false)
+
   const handleMakeDefault = async (conn: SupplierIngredient) => {
+    setIsSettingDefault(true)
     try {
       const result = await supplierService.addPackaging(getToken, conn.supplierId, {
         ingredientId: selected!.id,
@@ -320,6 +446,9 @@ export default function SuppliesPageContent() {
         packageUnit: conn.packageUnit as 'kg' | 'l' | 'u',
         packagePrice: conn.packagePrice,
         isDefault: true,
+        // El alta reemplaza la presentación entera: sin estos dos campos se borran y se corta la ingesta de precios (#486).
+        supplierCode: conn.supplierCode ?? null,
+        rawDescription: conn.rawDescription ?? null,
       })
 
       const newCost = typeof result.unitCost === 'number' ? result.unitCost : Number(result.unitCost)
@@ -327,17 +456,18 @@ export default function SuppliesPageContent() {
         selected!.supplierConnections?.map((item) => ({ ...item, isDefault: item.id === conn.id })) || []
       const updatedIngredient = { ...selected!, currentCost: newCost, supplierConnections: updatedConnections }
 
-      setSupplies((current) =>
-        sortIngredients(current.map((item) => (item.id === selected!.id ? updatedIngredient : item)))
-      )
+      setSupplies((current) => current.map((item) => (item.id === selected!.id ? updatedIngredient : item)))
       setSelected(updatedIngredient)
-      setValue('currentCost', String(newCost), { shouldDirty: false })
+      setValue('currentCost', toCostInput(newCost), { shouldDirty: false })
       notify(
-        `Proveedor ${conn.supplier?.name || 'seleccionado'} establecido como predeterminado. Costo activo actualizado a ${money(newCost)}.`,
+        `La presentación de ${conn.supplier?.name || 'este proveedor'} es la predeterminada. Costo actualizado a ${money(newCost)}.`,
         'success'
       )
     } catch (error: unknown) {
-      notify(error instanceof ApiError ? error.message : 'Error al cambiar proveedor predeterminado.', 'error')
+      notify(error instanceof ApiError ? error.message : 'No se pudo cambiar la presentación predeterminada.', 'error')
+    } finally {
+      setIsSettingDefault(false)
+      setDefaultCandidate(null)
     }
   }
 
@@ -359,7 +489,7 @@ export default function SuppliesPageContent() {
             <div>
               <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Insumos</h1>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Administra los costos de tus materias primas y empaques mayoristas.
+                Administra los costos de tus materias primas y sus presentaciones mayoristas.
               </p>
             </div>
             <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-end">
@@ -376,31 +506,32 @@ export default function SuppliesPageContent() {
                   className="h-11 w-full rounded-2xl border border-gray-200 bg-white pl-10 pr-4 text-sm text-gray-900 outline-none transition-colors focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:placeholder-gray-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-500/20"
                 />
               </div>
+              {/* Orden del encabezado (#362): Cuarentena es navegación; las dos altas van juntas y la principal al final. */}
+              {!isCollaborator && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/proveedores/cuarentena')}
+                  className="hidden md:inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-bold text-amber-700 shadow-sm transition hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:bg-amber-900/40"
+                >
+                  <ShieldAlert className="size-4" />
+                  Cuarentena
+                  {quarantineCount > 0 && (
+                    <span className="ml-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] text-amber-950">
+                      {quarantineCount}
+                    </span>
+                  )}
+                </button>
+              )}
               {canBulkUpload && (
                 <button
                   type="button"
                   onClick={openBulkModal}
                   aria-label="Cargar desde planilla"
-                  className="hidden md:inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+                  className={`hidden md:inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-700 shadow-sm dark:text-gray-200 ${BULK_BUTTON_HOVER_CLASSES}`}
                 >
                   <FileSpreadsheet className="size-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
                   <span className="lg:hidden">Planilla</span>
                   <span className="hidden lg:inline">Cargar desde planilla</span>
-                </button>
-              )}
-              {!isCollaborator && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/proveedores/cuarentena')}
-                  className="hidden md:inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-bold text-amber-700 shadow-sm transition hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400"
-                >
-                  <ShieldAlert className="size-4" />
-                  Cuarentena
-                  {quarantineCount > 0 && (
-                    <span className="ml-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] text-white">
-                      {quarantineCount}
-                    </span>
-                  )}
                 </button>
               )}
               <button
@@ -408,7 +539,7 @@ export default function SuppliesPageContent() {
                 onClick={handleOpenNew}
                 className="hidden md:inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700"
               >
-                <Plus className="size-4" /> Nuevo Insumo
+                <Plus className="size-4" /> Nuevo insumo
               </button>
             </div>
           </section>
@@ -426,7 +557,7 @@ export default function SuppliesPageContent() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400">
                       <ShieldAlert className="size-5" />
-                      <span className="text-sm font-bold">Precios en Cuarentena ({quarantineCount})</span>
+                      <span className="text-sm font-bold">Precios en cuarentena ({quarantineCount})</span>
                     </div>
                     <button
                       type="button"
@@ -439,23 +570,34 @@ export default function SuppliesPageContent() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-indigo-50 p-4 dark:bg-indigo-950/60">
                   <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Insumos activos</p>
-                  <p className="mt-1 text-2xl font-black text-indigo-950 dark:text-indigo-100">{supplies.length}</p>
+                  <p className="mt-1 text-2xl font-black text-indigo-950 dark:text-indigo-100">{catalogTotal ?? 0}</p>
                 </div>
-                <div className="rounded-2xl bg-rose-50 p-4 dark:bg-rose-950/60">
-                  <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Variaciones recientes</p>
-                  <p className="mt-1 text-2xl font-black text-rose-950 dark:text-rose-100">2</p>
-                </div>
-                <div className="hidden rounded-2xl bg-emerald-50 p-4 md:block dark:bg-emerald-950/60">
-                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Recálculo</p>
-                  <p className="mt-1 text-2xl font-black text-emerald-950 dark:text-emerald-100">Activo</p>
-                </div>
-                <div className="hidden rounded-2xl bg-slate-100 p-4 md:block dark:bg-slate-900">
-                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">Afectan a</p>
-                  <p className="mt-1 text-2xl font-black text-slate-900 dark:text-slate-100">Catálogo general</p>
-                </div>
+                {/* Solo para el ADMIN: al colaborador no se le consulta la cuarentena ([RV385-I1]). */}
+                {!isCollaborator && (
+                  <div className="rounded-2xl bg-rose-50 p-4 dark:bg-rose-950/60">
+                    <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Variaciones recientes</p>
+                    {quarantineError ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="text-sm font-bold text-rose-950 dark:text-rose-100">No se pudo cargar</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuarantineError(false)
+                            setQuarantineReloadKey((key) => key + 1)
+                          }}
+                          className={`min-h-11 cursor-pointer text-xs font-bold text-rose-800 underline dark:text-rose-200 ${CANONICAL_FOCUS_CLASSES}`}
+                        >
+                          Reintentar
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-2xl font-black text-rose-950 dark:text-rose-100">{quarantineCount}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <section>
@@ -468,7 +610,7 @@ export default function SuppliesPageContent() {
                         onClick={openBulkModal}
                         aria-label="Cargar desde planilla"
                         title="Cargar desde planilla"
-                        className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-indigo-600 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-indigo-400"
+                        className={`flex size-11 cursor-pointer items-center justify-center rounded-xl border border-gray-200 bg-white text-indigo-600 shadow-sm dark:text-indigo-400 ${BULK_BUTTON_HOVER_CLASSES}`}
                       >
                         <FileSpreadsheet className="size-5" aria-hidden="true" />
                       </button>
@@ -478,7 +620,7 @@ export default function SuppliesPageContent() {
                       onClick={handleOpenNew}
                       className="min-h-11 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700"
                     >
-                      + Nuevo Insumo
+                      + Nuevo insumo
                     </button>
                   </div>
                 </div>
@@ -491,7 +633,7 @@ export default function SuppliesPageContent() {
                   <EmptyState
                     icon={<Boxes className="size-6" />}
                     title="Sin insumos en la despensa"
-                    description="Agrega tus materias primas para poder armar las recetas y calcular los costos de tus productos."
+                    description="Agregá tus materias primas para poder armar las recetas y calcular los costos de tus productos."
                     actionLabel="Crear nuevo insumo"
                     onAction={handleOpenNew}
                   />
@@ -512,13 +654,28 @@ export default function SuppliesPageContent() {
                   <EmptyState
                     icon={<Search className="size-6" />}
                     title="Insumo no encontrado"
-                    description={`No existe ningún insumo con el nombre "${query}".`}
+                    description={`No existe ningún insumo con el nombre "${appliedSearch}".`}
                   />
                 )}
                 {!isLoading && !isTotalEmpty && !isSearchEmpty && (
                   <>
-                    <SuppliesCardsMobile supplies={filtered} onSelect={handleOpenEdit} money={money} />
-                    <SuppliesTableDesktop supplies={filtered} onSelect={handleOpenEdit} money={money} />
+                    <SuppliesCardsMobile supplies={supplies} onSelect={handleOpenEdit} money={money} />
+                    <SuppliesTableDesktop supplies={supplies} onSelect={handleOpenEdit} money={money} />
+                    {meta && (
+                      <Pagination
+                        page={page}
+                        totalPages={meta.totalPages}
+                        total={meta.total}
+                        limit={limit}
+                        shown={supplies.length}
+                        itemLabel="insumos"
+                        hasMore={hasMore}
+                        isLoadingMore={isLoadingMore}
+                        onPageChange={goToPage}
+                        onLimitChange={setLimit}
+                        onLoadMore={loadMore}
+                      />
+                    )}
                   </>
                 )}
               </section>
@@ -547,17 +704,26 @@ export default function SuppliesPageContent() {
           setEditingConnection(connection)
           setShowPackagingModal(true)
         }}
-        onMakeDefault={handleMakeDefault}
+        onMakeDefault={setDefaultCandidate}
         register={register}
         setValue={setValue}
         errors={errors}
         selectedUnit={selectedUnit}
         money={money}
-        onNumericKeyDown={handleNumericKeyDown}
+        onNumericKeyDown={handleDecimalARKeyDown}
         onDecimalChange={(event) => {
-          const clean = sanitizeDecimal(event.target.value)
+          const clean = sanitizeDecimalAR(event.target.value)
           setValue('currentCost', clean, { shouldValidate: true, shouldDirty: true })
         }}
+        onCostBlur={handleCostBlur}
+        usedProducts={usedProducts}
+        usedProductsTotal={usedProductsTotal}
+        isLoadingProducts={isLoadingProducts}
+        productsError={productsError}
+        onRetryProducts={() => {
+          if (selected) loadUsedProducts(selected.id)
+        }}
+        showUsedProducts={!isCollaborator}
       />
       <UnsavedChangesDialog
         open={showDiscardConfirm}
@@ -567,12 +733,26 @@ export default function SuppliesPageContent() {
         }}
         onCancel={() => setShowDiscardConfirm(false)}
       />
+      <UnsavedChangesDialog open={showLeaveConfirm} onConfirm={confirmLeave} onCancel={cancelLeave} />
+      <DefaultPresentationDialog
+        presentation={presentationConflict?.presentation ?? null}
+        newCost={presentationConflict?.cost ?? 0}
+        unit={selected?.unit ?? ''}
+        savingAction={savingAction}
+        onChoose={(action) => {
+          if (!presentationConflict) return
+          setSavingAction(action)
+          void executeSave(presentationConflict.data, action).finally(() => setSavingAction(null))
+        }}
+        onCancel={() => setPresentationConflict(null)}
+      />
       {selected && (
         <PriceHistoryModal
           isOpen={showHistoryModal}
           onClose={() => setShowHistoryModal(false)}
           ingredientId={selected.id}
           ingredientName={selected.name}
+          ingredientUnit={selected.unit}
         />
       )}
       {selected && (
@@ -588,10 +768,26 @@ export default function SuppliesPageContent() {
         <BulkIngredientsModal
           isOpen={showBulkModal}
           onClose={() => setShowBulkModal(false)}
-          existingSupplies={supplies}
-          onSuccess={refreshSupplies}
+          existingSupplies={bulkCatalog}
+          onSuccess={(result) => {
+            reloadSupplies()
+            notify(bulkUploadNotice(result), result.created > 0 ? 'success' : 'info')
+          }}
         />
       )}
+      <MakeDefaultDialog
+        open={defaultCandidate !== null}
+        ingredientName={selected?.name ?? ''}
+        supplierName={defaultCandidate?.supplier?.name ?? 'este proveedor'}
+        currentSupplierName={selected?.supplierConnections?.find((conn) => conn.isDefault)?.supplier?.name ?? null}
+        unitCost={defaultCandidate ? defaultCandidate.packagePrice / (defaultCandidate.packageSize || 1) : 0}
+        unit={selected?.unit ?? ''}
+        isSaving={isSettingDefault}
+        onConfirm={() => {
+          if (defaultCandidate) void handleMakeDefault(defaultCandidate)
+        }}
+        onCancel={() => setDefaultCandidate(null)}
+      />
     </main>
   )
 }

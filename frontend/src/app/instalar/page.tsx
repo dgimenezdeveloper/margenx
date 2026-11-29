@@ -3,10 +3,16 @@
 import { ArrowLeft, Check, Monitor, Phone, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { PublicSessionLink } from '@/components/public-session-link'
+
 interface GuideStep {
   text: string
   image?: string
   imageAlt?: string
+  /** Capturas apaisadas (escritorio): se muestran más anchas para que se lean, sin pasar el ancho de la tarjeta. */
+  imageWide?: boolean
+  /** Ancho y alto reales del PNG: el navegador reserva el lugar antes de bajarlo y la lista no se corre (#398). */
+  imageSize?: { width: number; height: number }
 }
 
 interface GuideSection {
@@ -19,9 +25,30 @@ const guideSections: GuideSection[] = [
   {
     title: 'Android · Chrome',
     steps: [
-      { text: 'Abre MargenX en Chrome y toca el botón de menú en la esquina superior derecha.' },
-      { text: 'Selecciona “Instalar app” o “Agregar a pantalla de inicio”.' },
-      { text: 'Confirmá la instalación y accederás desde el acceso directo en la pantalla principal.' },
+      {
+        text: 'Abrí MargenX en Chrome. Si arriba aparece el aviso “Instalar MargenX”, tocá “Instalar” y listo.',
+        image: '/guia-instalacion/android-1-aviso-instalar.png',
+        imageSize: { width: 640, height: 1323 },
+        imageAlt: 'Landing de MargenX en Chrome con el aviso “Instalar MargenX” y su botón Instalar arriba',
+      },
+      {
+        text: 'Si el aviso no aparece o lo cerraste, tocá el botón de menú (tres puntos) en la esquina superior derecha.',
+        image: '/guia-instalacion/android-2-chrome-menu.png',
+        imageSize: { width: 640, height: 1323 },
+        imageAlt: 'Landing de MargenX en Chrome sin el aviso, con el botón de menú de tres puntos en la esquina superior derecha',
+      },
+      {
+        text: 'Seleccioná “Instalar y crear acceso directo” (en otras versiones de Chrome: “Instalar app” o “Agregar a pantalla de inicio”).',
+        image: '/guia-instalacion/android-3-instalar-app.png',
+        imageSize: { width: 640, height: 1323 },
+        imageAlt: 'Menú de Chrome abierto con la opción “Instalar y crear acceso directo”',
+      },
+      {
+        text: 'Elegí “Instalar” (no “Crear acceso directo”, que abre MargenX dentro de Chrome) y accederás desde el ícono en la pantalla principal.',
+        image: '/guia-instalacion/android-4-confirmar.png',
+        imageSize: { width: 640, height: 338 },
+        imageAlt: 'Opciones de Chrome “Instalar” y “Crear acceso directo” para MargenX',
+      },
     ],
     icon: Smartphone,
   },
@@ -29,18 +56,21 @@ const guideSections: GuideSection[] = [
     title: 'iPhone · Safari',
     steps: [
       {
-        text: 'Abre la web en Safari y toca el botón de compartir en la parte inferior.',
+        text: 'Abrí la web en Safari y tocá el botón de compartir en la parte inferior.',
         image: '/guia-instalacion/iphone-1-safari-compartir.png',
+        imageSize: { width: 640, height: 1302 },
         imageAlt: 'Landing de MargenX en Safari con el botón de compartir resaltado en la barra inferior',
       },
       {
         text: 'Elegí “Agregar a Inicio” (puede que tengas que deslizar la lista para encontrarla).',
         image: '/guia-instalacion/iphone-2-agregar-a-inicio.png',
+        imageSize: { width: 640, height: 1302 },
         imageAlt: 'Panel para compartir de Safari con la opción “Agregar a Inicio” visible en la lista',
       },
       {
         text: 'Confirmá el nombre y tocá “Agregar”: el acceso quedará disponible desde tu home screen.',
         image: '/guia-instalacion/iphone-3-confirmar.png',
+        imageSize: { width: 1290, height: 650 },
         imageAlt: 'Diálogo de confirmación “Agregar a Inicio” con el botón Agregar',
       },
     ],
@@ -49,9 +79,27 @@ const guideSections: GuideSection[] = [
   {
     title: 'Escritorio · Chrome o Edge',
     steps: [
-      { text: 'Entrá a MargenX desde Chrome o Edge.' },
-      { text: 'Buscá el ícono de instalación en la barra de direcciones o el menú de la pestaña.' },
-      { text: 'Elegí “Instalar” para crear un acceso directo del sistema en tu computadora.' },
+      {
+        text: 'Entrá a MargenX desde Chrome o Edge.',
+        image: '/guia-instalacion/escritorio-1-abrir-margenx.png',
+        imageSize: { width: 940, height: 620 },
+        imageAlt: 'MargenX abierto en Edge, con margenx.tech en la barra de direcciones',
+        imageWide: true,
+      },
+      {
+        text: 'Buscá el ícono de instalación en la barra de direcciones o el menú de la pestaña.',
+        image: '/guia-instalacion/escritorio-2-icono-instalar.png',
+        imageSize: { width: 250, height: 50 },
+        imageAlt: 'Ícono de instalación de la app, marcado en la barra de direcciones de Edge',
+        imageWide: true,
+      },
+      {
+        text: 'Elegí “Instalar” para crear un acceso directo del sistema en tu computadora.',
+        image: '/guia-instalacion/escritorio-3-confirmar.png',
+        imageSize: { width: 502, height: 369 },
+        imageAlt: 'Cuadro “Instalar MargenX” de Edge con los botones Instalar y Ahora no',
+        imageWide: true,
+      },
     ],
     icon: Monitor,
   },
@@ -68,12 +116,10 @@ export default function InstallPage() {
           >
             <ArrowLeft className="size-4" /> Volver
           </Link>
-          <Link
-            to="/login"
+          <PublicSessionLink
+            signedOut={{ to: '/login', label: 'Ingresar' }}
             className="rounded-full bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
-          >
-            Ingresar
-          </Link>
+          />
         </div>
 
         <article className="rounded-[28px] border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:p-8">
@@ -90,7 +136,6 @@ export default function InstallPage() {
 
           <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-3">
             {guideSections.map(({ title, steps, icon: Icon }) => {
-              const hasAnyImage = steps.some((step) => step.image)
               return (
                 <section key={title} className="rounded-3xl border border-gray-100 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800/60">
                   <div className="mb-4 flex items-center gap-3">
@@ -99,14 +144,6 @@ export default function InstallPage() {
                     </div>
                     <h2 className="text-sm font-bold text-gray-900 dark:text-white md:text-lg">{title}</h2>
                   </div>
-
-                  {!hasAnyImage && (
-                    <div className="mb-4 rounded-2xl border border-dashed border-gray-300 bg-white p-3 dark:border-gray-600 dark:bg-gray-900/80">
-                      <div className="flex h-36 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-gray-100 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400 dark:from-gray-800 dark:to-gray-900 dark:text-gray-500">
-                        <span className="block">Captura pendiente</span>
-                      </div>
-                    </div>
-                  )}
 
                   <ol className="space-y-4">
                     {steps.map((step, idx) => (
@@ -121,8 +158,10 @@ export default function InstallPage() {
                           <img
                             src={step.image}
                             alt={step.imageAlt ?? ''}
+                            width={step.imageSize?.width}
+                            height={step.imageSize?.height}
                             loading="lazy"
-                            className="ml-8 w-36 rounded-2xl border border-gray-200 shadow-sm dark:border-gray-700"
+                            className={`ml-8 h-auto ${step.imageWide ? 'w-56' : 'w-36'} max-w-[calc(100%-2rem)] rounded-2xl border border-gray-200 shadow-sm dark:border-gray-700`}
                           />
                         )}
                       </li>

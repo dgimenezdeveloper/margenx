@@ -6,9 +6,23 @@ import { supplierService } from '@/services/supplierService'
 import { ApiError } from '@/services/api'
 import { useQuarantineStore } from '@/stores/useQuarantineStore'
 import { Dialog, DialogPortal, DialogBackdrop, DialogPopup, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog'
+import { formatMoney, formatPercent } from '@/lib/format'
 
-const money = (val: number) =>
-  `$${Number(val).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const money = (val: number) => formatMoney(val)
+
+/**
+ * Aviso de "Liberar" con los nombres de estado del glosario (especificación funcional §6).
+ * `belowMinimum` son los productos que este cambio dejó debajo de su mínimo: En riesgo o Pérdida.
+ */
+function releaseSummary(affected: number, belowMinimum: number): string {
+  if (affected === 0) return 'Precio liberado: no cambia el costo de ningún producto.'
+  const affectedText = affected === 1 ? '1 producto afectado' : `${affected} productos afectados`
+  const belowText =
+    belowMinimum === 0
+      ? 'ninguno queda en riesgo ni en pérdida'
+      : `${belowMinimum} ${belowMinimum === 1 ? 'queda' : 'quedan'} en riesgo o en pérdida`
+  return `Precio liberado: ${affectedText}, ${belowText}.`
+}
 
 interface QuarantineListProps {
   items: QuarantinedItem[]
@@ -38,10 +52,7 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
     try {
       if (actionType === 'release') {
         const res = await supplierService.releaseQuarantine(getToken, selectedItem.id)
-        onShowToast(
-          `Precio liberado. Recálculo: ${res.affectedProductsCount} afectados, ${res.criticalProducts.length} críticos.`,
-          'success'
-        )
+        onShowToast(releaseSummary(res.affectedProductsCount, res.criticalProducts.length), 'success')
       } else {
         await supplierService.rejectQuarantine(getToken, selectedItem.id)
         onShowToast('Precio rechazado. Se mantiene el costo anterior.', 'success')
@@ -98,12 +109,12 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
               key={item.id}
               className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-amber-900/50 dark:bg-gray-900"
             >
-              <div className="flex justify-between items-start mb-2">
-                <div>
-                  <h3 className="font-bold text-gray-900 dark:text-white">{item.ingredient.name}</h3>
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="wrap-break-word font-bold text-gray-900 dark:text-white">{item.ingredient.name}</h3>
                   <p className="text-xs text-gray-500">{item.supplier.name}</p>
                 </div>
-                <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
                   {reason}
                 </span>
               </div>
@@ -123,13 +134,12 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
 
               <div className="flex items-center justify-between mt-4">
                 <span
-                  className={`flex items-center gap-1 text-xs font-bold ${
+                  className={`flex items-center gap-1 whitespace-nowrap text-xs font-bold ${
                     isIncrease ? 'text-rose-600' : 'text-emerald-600'
                   }`}
                 >
                   {isIncrease ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
-                  {percent > 0 ? '+' : ''}
-                  {percent.toFixed(1)}%
+                  {formatPercent(percent, { signed: true })}
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -160,7 +170,7 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
         <table className="w-full text-left text-sm text-gray-700 dark:text-gray-300">
           <thead className="border-b border-gray-200 bg-gray-50 text-gray-900 dark:border-gray-800 dark:bg-gray-800/50 dark:text-gray-100">
             <tr>
-              <th className="px-4 py-3 font-bold">Insumo / Proveedor</th>
+              <th className="px-4 py-3 font-bold">Insumo / proveedor</th>
               <th className="px-4 py-3 font-bold">Actual</th>
               <th className="px-4 py-3 font-bold">Propuesto</th>
               <th className="px-4 py-3 font-bold">Variación</th>
@@ -177,23 +187,22 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
                     <p className="font-bold text-gray-900 dark:text-white">{item.ingredient.name}</p>
                     <p className="text-xs text-gray-500">{item.supplier.name}</p>
                   </td>
-                  <td className="px-4 py-3 text-gray-500 line-through">{money(actual)}</td>
-                  <td className="px-4 py-3 font-black text-gray-900 dark:text-white">{money(proposed)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-gray-500 line-through">{money(actual)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap font-black text-gray-900 dark:text-white">{money(proposed)}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
+                      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${
                         isIncrease
                           ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-400'
                           : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400'
                       }`}
                     >
                       {isIncrease ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
-                      {percent > 0 ? '+' : ''}
-                      {percent.toFixed(1)}%
+                      {formatPercent(percent, { signed: true })}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-md bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
                       {reason}
                     </span>
                   </td>
@@ -243,7 +252,7 @@ export function QuarantineList({ items, onShowToast }: QuarantineListProps) {
               {actionType === 'release'
                 ? selectedItem?.isDefault
                   ? `El costo de ${selectedItem?.ingredient.name} se actualizará y recalculará las recetas afectadas.`
-                  : `Se actualizará la presentación de ${selectedItem?.ingredient.name}. No afectará las recetas porque no es el proveedor predeterminado.`
+                  : `Se actualizará la presentación de ${selectedItem?.ingredient.name}. No afectará las recetas porque no es la presentación predeterminada.`
                 : `El precio anómalo será descartado y ${selectedItem?.ingredient.name} mantendrá su costo actual.`}
             </DialogDescription>
             {actionError && (

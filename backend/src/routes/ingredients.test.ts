@@ -6,6 +6,8 @@ import { Prisma } from '@prisma/client';
 
 import type { AuthenticatedRequest } from '../middlewares/auth';
 import type { Response, NextFunction } from 'express';
+import { prisma } from '../lib/prisma';
+import * as marginCalculator from '../services/marginCalculator';
 
 const authMiddlewareMock = vi.fn((req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
   const role = (req.headers['x-role'] as string | undefined) === 'COLLABORATOR' ? 'COLLABORATOR' : 'ADMIN';
@@ -24,16 +26,17 @@ const createMock = vi.fn();
 const updateMock = vi.fn();
 const deleteMock = vi.fn();
 const productIngredientFindManyMock = vi.fn();
+const productIngredientCountMock = vi.fn();
 const productFindUniqueMock = vi.fn();
 const productUpdateMock = vi.fn();
+const priceHistoryFindManyMock = vi.hoisted(() => vi.fn());
 
-// El recálculo en lote pide todos los productos con un solo findMany;
-// se resuelve con el mismo mock por id que ya configuran los tests.
 const productFindManyMock = vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => {
   const found = await Promise.all(where.id.in.map((id) => productFindUniqueMock({ where: { id } })));
   return found.filter(Boolean);
 });
 const priceHistoryCreateMock = vi.fn();
+const supplierIngredientUpdateMock = vi.fn();
 const accountFindUniqueMock = vi.fn();
 
 const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) => {
@@ -42,6 +45,7 @@ const transactionMock = vi.fn(async (callback: (tx: unknown) => unknown) => {
     productIngredient: { findMany: productIngredientFindManyMock },
     product: { findUnique: productFindUniqueMock, findMany: productFindManyMock, update: productUpdateMock },
     priceHistory: { create: priceHistoryCreateMock },
+    supplierIngredient: { update: supplierIngredientUpdateMock },
   });
 });
 
@@ -61,12 +65,14 @@ vi.mock('../lib/prisma', () => ({
     },
     productIngredient: {
       findMany: (...args: unknown[]) => productIngredientFindManyMock(...args),
+      count: (...args: unknown[]) => productIngredientCountMock(...args),
     },
     product: {
       findUnique: (...args: unknown[]) => productFindUniqueMock(...args),
       update: (...args: unknown[]) => productUpdateMock(...args),
     },
     priceHistory: {
+      findMany: priceHistoryFindManyMock,
       create: (...args: unknown[]) => priceHistoryCreateMock(...args),
     },
   },
@@ -91,14 +97,16 @@ beforeEach(() => {
   updateMock.mockReset();
   deleteMock.mockReset();
   productIngredientFindManyMock.mockReset();
+  productIngredientCountMock.mockReset();
   productFindUniqueMock.mockReset();
   productUpdateMock.mockReset();
+  priceHistoryFindManyMock.mockReset();
   priceHistoryCreateMock.mockReset();
+  supplierIngredientUpdateMock.mockReset();
   accountFindUniqueMock.mockReset();
   transactionMock.mockClear();
   authMiddlewareMock.mockClear();
 
-  // Mock predeterminado para resolver los datos de la cuenta en despachos dinámicos
   accountFindUniqueMock.mockResolvedValue({
     id: 'account-1',
     businessName: 'Panadería Central',
@@ -157,6 +165,81 @@ describe('GET /api/ingredients - paginación', () => {
   });
 });
 
+describe('GET /api/ingredients - Búsqueda por nombre (search)', () => {
+  it('aplica filtro de búsqueda por searchName y name insensitive, y count recibe el mismo where', async () => {
+    findManyMock.mockResolvedValue([
+      { id: 'ing-sesamo', name: 'Semillas de sésamo La Molinera', searchName: 'semillas de sesamo la molinera', unit: 'kg', currentCost: '1500.00' },
+    ]);
+    countMock.mockResolvedValue(1);
+
+    const res = await request(buildApp()).get('/api/ingredients?search=sesamo');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].name).toBe('Semillas de sésamo La Molinera');
+    expect(res.body.meta.total).toBe(1);
+
+    const expectedWhere = {
+      accountId: 'account-1',
+      OR: [
+        { searchName: { contains: 'sesamo', mode: 'insensitive' } },
+        { name: { contains: 'sesamo', mode: 'insensitive' } },
+      ],
+    };
+
+    expect(findManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expectedWhere,
+        skip: 0,
+        take: 20,
+      })
+    );
+    expect(countMock).toHaveBeenCalledWith({ where: expectedWhere });
+  });
+
+  it('encuentra nombres reales con múltiples tildes o con eñe ("azucar comun", "almidon de maiz", "jabon liquido", "canoncitos")', async () => {
+    const testCases = [
+      { search: 'azucar comun', expectedName: 'Azúcar común tipo A', normalized: 'azucar comun' },
+      { search: 'almidon de maiz', expectedName: 'Almidón de maíz', normalized: 'almidon de maiz' },
+      { search: 'jabon liquido', expectedName: 'Jabón líquido', normalized: 'jabon liquido' },
+      { search: 'canoncitos', expectedName: 'Cañoncitos', normalized: 'canoncitos' },
+    ];
+
+    for (const tc of testCases) {
+      findManyMock.mockResolvedValueOnce([
+        { id: 'ing-x', name: tc.expectedName, searchName: tc.normalized, unit: 'kg', currentCost: '100' },
+      ]);
+      countMock.mockResolvedValueOnce(1);
+
+      const res = await request(buildApp()).get(`/api/ingredients?search=${encodeURIComponent(tc.search)}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(1);
+      expect(res.body.data[0].name).toBe(tc.expectedName);
+      expect(findManyMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: [
+              { searchName: { contains: tc.normalized, mode: 'insensitive' } },
+              { name: { contains: tc.search, mode: 'insensitive' } },
+            ],
+          }),
+        })
+      );
+    }
+  });
+
+  it('devuelve array vacío y meta.total: 0 cuando no hay coincidencias', async () => {
+    findManyMock.mockResolvedValue([]);
+    countMock.mockResolvedValue(0);
+
+    const res = await request(buildApp()).get('/api/ingredients?search=inexistente');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta.total).toBe(0);
+  });
+});
+
 describe('GET /api/ingredients/:id', () => {
   it('devuelve 200 con el insumo incluyendo proveedores asociados si pertenece a la cuenta', async () => {
     const ingredient = {
@@ -181,6 +264,7 @@ describe('GET /api/ingredients/:id', () => {
     expect(res.body.ingredient).toEqual(ingredient);
     expect(findFirstMock).toHaveBeenCalledWith({
       where: { id: 'ing-1', accountId: 'account-1' },
+      omit: { searchName: true },
       include: {
         suppliers: {
           include: {
@@ -201,12 +285,245 @@ describe('GET /api/ingredients/:id', () => {
   });
 });
 
+describe('GET /api/ingredients/:id/history', () => {
+  it('devuelve 200 con el historial ordenado por changedAt asc', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    const changedAt = new Date();
+    const history = [
+      { id: 'h-1', ingredientId: 'ing-1', oldCost: '100', newCost: '120', changedAt },
+    ];
+    priceHistoryCreateMock.mockReset();
+    vi.mocked(prisma.priceHistory.findMany).mockResolvedValueOnce(history as any);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-1/history');
+
+    expect(res.status).toBe(200);
+    expect(res.body.history).toHaveLength(1);
+    expect(res.body.history[0]).toMatchObject({
+      id: 'h-1',
+      ingredientId: 'ing-1',
+      oldCost: '100',
+      newCost: '120',
+      changedAt: changedAt.toISOString(),
+    });
+  });
+
+  it('devuelve 404 si el insumo no existe para el historial', async () => {
+    findFirstMock.mockResolvedValue(null);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-inexistente/history');
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('Insumo no encontrado.');
+  });
+});
+
+describe('GET /api/ingredients/:id/products', () => {
+  const buildUsageRow = (index: number, overrides?: {
+    quantity?: string;
+    marginPercent?: string;
+    minMarginPercent?: string;
+    name?: string;
+  }) => ({
+    quantity: new Prisma.Decimal(overrides?.quantity ?? '0.500'),
+    product: {
+      id: `prod-${index}`,
+      name: overrides?.name ?? `Producto ${index}`,
+      salePrice: new Prisma.Decimal('4000.00'),
+      cost: new Prisma.Decimal('1500.00'),
+      marginAmount: new Prisma.Decimal('2500.00'),
+      marginPercent: new Prisma.Decimal(overrides?.marginPercent ?? '62.50'),
+      minMarginPercent: new Prisma.Decimal(overrides?.minMarginPercent ?? '30.00'),
+      updatedAt: new Date('2026-11-12T10:00:00.000Z'),
+    },
+  });
+
+  it('Gherkin "Dónde se usa": devuelve los 27 productos con nombre, cantidad y estado de margen al pedir limit=50', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    const rows = Array.from({ length: 27 }, (_, i) =>
+      buildUsageRow(i + 1, {
+        quantity: i === 0 ? '0.250' : '1.000',
+        marginPercent: i === 0 ? '-10.00' : i === 1 ? '20.00' : i === 2 ? '45.00' : '70.00',
+        minMarginPercent: '30.00',
+      })
+    );
+    productIngredientFindManyMock.mockResolvedValue(rows);
+    productIngredientCountMock.mockResolvedValue(27);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-1/products?limit=50');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(27);
+    expect(res.body.meta).toEqual({ total: 27, page: 1, limit: 50, totalPages: 1 });
+    expect(res.body.data[0]).toMatchObject({
+      id: 'prod-1',
+      name: 'Producto 1',
+      quantity: '0.25',
+      marginStatus: 'loss',
+    });
+    expect(res.body.data[1].marginStatus).toBe('risk');
+    expect(res.body.data[2].marginStatus).toBe('target');
+    expect(res.body.data[3].marginStatus).toBe('surplus');
+    expect(findFirstMock).toHaveBeenCalledWith({
+      where: { id: 'ing-1', accountId: 'account-1' },
+      select: { id: true },
+    });
+    expect(productIngredientFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ingredientId: 'ing-1',
+          product: { accountId: 'account-1' },
+        },
+        orderBy: { product: { name: 'asc' } },
+        skip: 0,
+        take: 50,
+      })
+    );
+  });
+
+  it('Gherkin "Mínimo propio": usa el mínimo de cada producto y devuelve "risk" si tiene margen 35 % y mínimo 40 %', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    productIngredientFindManyMock.mockResolvedValue([
+      buildUsageRow(1, {
+        name: 'Medialunas de manteca',
+        marginPercent: '35.00',
+        minMarginPercent: '40.00',
+      }),
+    ]);
+    productIngredientCountMock.mockResolvedValue(1);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-1/products');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0]).toMatchObject({
+      id: 'prod-1',
+      name: 'Medialunas de manteca',
+      marginPercent: '35',
+      minMarginPercent: '40',
+      marginStatus: 'risk',
+    });
+  });
+
+  it('pagina de a 20 por defecto cuando hay 27 productos (page 1 -> 20, page 2 -> 7)', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    productIngredientFindManyMock.mockResolvedValue(Array.from({ length: 7 }, (_, i) => buildUsageRow(21 + i)));
+    productIngredientCountMock.mockResolvedValue(27);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-1/products?page=2');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(7);
+    expect(res.body.meta).toEqual({ total: 27, page: 2, limit: 20, totalPages: 2 });
+    expect(productIngredientFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 20,
+        take: 20,
+      })
+    );
+  });
+
+  it('devuelve array vacío y totalPages 0 cuando el insumo no se usa en ningún producto', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-sin-uso' });
+    productIngredientFindManyMock.mockResolvedValue([]);
+    productIngredientCountMock.mockResolvedValue(0);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-sin-uso/products');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      data: [],
+      meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+    });
+  });
+
+  it('Gherkin "Otra cuenta": devuelve 404 si el insumo no existe o pertenece a otra cuenta', async () => {
+    findFirstMock.mockResolvedValue(null);
+
+    const res = await request(buildApp()).get('/api/ingredients/ing-ajeno/products');
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Insumo no encontrado.' });
+    expect(productIngredientFindManyMock).not.toHaveBeenCalled();
+    expect(productIngredientCountMock).not.toHaveBeenCalled();
+  });
+
+  it('bloquea a COLLABORATOR con 403 Forbidden sin consultar la base de datos', async () => {
+    const res = await request(buildApp())
+      .get('/api/ingredients/ing-1/products')
+      .set('x-role', 'COLLABORATOR');
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Acceso denegado. Se requiere rol ADMIN.');
+    expect(findFirstMock).not.toHaveBeenCalled();
+    expect(productIngredientFindManyMock).not.toHaveBeenCalled();
+  });
+
+  it('filtra por search normalizado (sin tildes) y soporta sortBy/order válidos', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    productIngredientFindManyMock.mockResolvedValue([
+      buildUsageRow(1, { name: 'Cañoncitos con dulce de leche' }),
+    ]);
+    productIngredientCountMock.mockResolvedValue(1);
+
+    const sortCases = [
+      { sortBy: 'quantity', order: 'desc', expected: { quantity: 'desc' } },
+      { sortBy: 'salePrice', order: 'asc', expected: { product: { salePrice: 'asc' } } },
+      { sortBy: 'cost', order: 'desc', expected: { product: { cost: 'desc' } } },
+      { sortBy: 'marginPercent', order: 'asc', expected: { product: { marginPercent: 'asc' } } },
+    ] as const;
+
+    for (const tc of sortCases) {
+      const res = await request(buildApp()).get(
+        `/api/ingredients/ing-1/products?search=cañoncito&sortBy=${tc.sortBy}&order=${tc.order}`
+      );
+
+      expect(res.status).toBe(200);
+      expect(productIngredientFindManyMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: {
+            ingredientId: 'ing-1',
+            product: {
+              accountId: 'account-1',
+              OR: [
+                { searchName: { contains: 'canoncito', mode: 'insensitive' } },
+                { name: { contains: 'cañoncito', mode: 'insensitive' } },
+              ],
+            },
+          },
+          orderBy: tc.expected,
+        })
+      );
+    }
+  });
+
+  it('aplica valores por defecto y límite máximo ante parámetros de paginación inválidos', async () => {
+    findFirstMock.mockResolvedValue({ id: 'ing-1' });
+    productIngredientFindManyMock.mockResolvedValue([]);
+    productIngredientCountMock.mockResolvedValue(0);
+
+    const res = await request(buildApp()).get(
+      '/api/ingredients/ing-1/products?page=abc&limit=999&sortBy=campo_raro&order=invalido'
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.meta).toEqual({ total: 0, page: 1, limit: 100, totalPages: 0 });
+    expect(productIngredientFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: { product: { name: 'asc' } },
+        skip: 0,
+        take: 100,
+      })
+    );
+  });
+});
+
 describe('POST /api/ingredients', () => {
-  it('crea el insumo con datos válidos, asignando accountId desde el token', async () => {
+  it('crea el insumo con datos válidos, asignando accountId y searchName', async () => {
     const created = {
       id: 'ing-1',
       accountId: 'account-1',
-      name: 'Harina',
+      name: 'Harina 000',
       unit: 'kg',
       currentCost: '100.00',
     };
@@ -214,12 +531,18 @@ describe('POST /api/ingredients', () => {
 
     const res = await request(buildApp())
       .post('/api/ingredients')
-      .send({ name: 'Harina', unit: 'kg', currentCost: '100.00' });
+      .send({ name: 'Harina 000', unit: 'kg', currentCost: '100.00' });
 
     expect(res.status).toBe(201);
     expect(res.body.ingredient).toEqual(created);
     expect(createMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ name: 'Harina', unit: 'kg', accountId: 'account-1' }),
+      omit: { searchName: true },
+      data: expect.objectContaining({
+        name: 'Harina 000',
+        searchName: 'harina 000',
+        unit: 'kg',
+        accountId: 'account-1',
+      }),
     });
   });
 
@@ -291,8 +614,7 @@ describe('POST /api/ingredients', () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
-  it('crea con 201 un insumo cuyo nombre solo existe en otra cuenta (la búsqueda se limita a la cuenta del token)', async () => {
-    // findFirst filtra por accountId del token: el "Harina 000" de otra cuenta no aparece.
+  it('crea con 201 un insumo cuyo nombre solo existe en otra cuenta', async () => {
     findFirstMock.mockResolvedValue(null);
     createMock.mockResolvedValue({ id: 'ing-b', name: 'Harina 000', unit: 'kg', currentCost: '10.00', accountId: 'account-1' });
 
@@ -305,6 +627,7 @@ describe('POST /api/ingredients', () => {
       where: { accountId: 'account-1', name: { equals: 'Harina 000', mode: 'insensitive' } },
     });
     expect(createMock).toHaveBeenCalledWith({
+      omit: { searchName: true },
       data: expect.objectContaining({ accountId: 'account-1', name: 'Harina 000' }),
     });
   });
@@ -354,6 +677,7 @@ describe('POST /api/ingredients', () => {
       .send({ name: 'Harina', unit: 'kg', currentCost: '10', accountId: 'account-ajena' });
 
     expect(createMock).toHaveBeenCalledWith({
+      omit: { searchName: true },
       data: expect.objectContaining({ accountId: 'account-1' }),
     });
   });
@@ -382,13 +706,6 @@ describe('POST /api/ingredients', () => {
 
       expect(res.status).toBe(201);
       expect(res.body.ingredient).toBeDefined();
-      expect(createMock).toHaveBeenLastCalledWith({
-        data: expect.objectContaining({
-          currentCost: expect.objectContaining({
-            toString: expect.any(Function),
-          }),
-        }),
-      });
 
       const lastCall = createMock.mock.calls[createMock.mock.calls.length - 1];
       const dataArg = lastCall?.[0]?.data as { currentCost: Prisma.Decimal };
@@ -486,6 +803,43 @@ describe('POST /api/ingredients/bulk', () => {
     });
     expect(createMock).not.toHaveBeenCalled();
   });
+
+  it('reporta error y no cuenta como skipped si una fila duplicada contiene campos inválidos', async () => {
+    findManyMock.mockResolvedValue([{ id: 'ing-1', name: 'Harina 000', accountId: 'account-1' }]);
+
+    const res = await request(buildApp())
+      .post('/api/ingredients/bulk')
+      .send([
+        { name: 'harina 000', unit: 'unidad-invalida', cost: '100' },
+      ]);
+
+    expect(res.status).toBe(200);
+    expect(res.body.created).toBe(0);
+    expect(res.body.skipped).toBe(0);
+    expect(res.body.errors).toHaveLength(1);
+    expect(res.body.errors[0]).toMatchObject({
+      row: 1,
+      reason: expect.stringMatching(/unit/i),
+    });
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it('falla con 500 y no confirma inserciones si ocurre un error inesperado durante la transacción', async () => {
+    findManyMock.mockResolvedValue([]);
+    createMock
+      .mockResolvedValueOnce({ id: 'ing-1' })
+      .mockRejectedValueOnce(new Error('Fallo simulado de conexión en base de datos'));
+
+    const res = await request(buildApp())
+      .post('/api/ingredients/bulk')
+      .send([
+        { name: 'Insumo 1', unit: 'kg', cost: '100' },
+        { name: 'Insumo 2', unit: 'kg', cost: '200' },
+      ]);
+
+    expect(res.status).toBe(500);
+    expect(transactionMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('PUT /api/ingredients/:id', () => {
@@ -522,7 +876,7 @@ describe('PUT /api/ingredients/:id', () => {
   });
 
   it('actualiza el insumo cuando pertenece a la cuenta y el payload es válido (sin productos afectados)', async () => {
-    findFirstMock.mockResolvedValue({ id: 'ing-1', name: 'Harina 000', unit: 'kg' });
+    findFirstMock.mockResolvedValue({ id: 'ing-1', name: 'Harina 000', unit: 'kg', currentCost: new Prisma.Decimal('100.00') });
     const updated = { id: 'ing-1', name: 'Harina 000', unit: 'kg', currentCost: '120.00' };
     updateMock.mockResolvedValue(updated);
     productIngredientFindManyMock.mockResolvedValue([]);
@@ -535,7 +889,8 @@ describe('PUT /api/ingredients/:id', () => {
     expect(res.body.ingredient).toEqual(updated);
     expect(updateMock).toHaveBeenCalledWith({
       where: { id: 'ing-1' },
-      data: expect.objectContaining({ name: 'Harina 000' }),
+      omit: { searchName: true },
+      data: expect.objectContaining({ name: 'Harina 000', searchName: 'harina 000' }),
     });
     expect(productFindUniqueMock).not.toHaveBeenCalled();
     expect(productUpdateMock).not.toHaveBeenCalled();
@@ -581,6 +936,47 @@ describe('PUT /api/ingredients/:id', () => {
     });
   });
 
+  it('permite actualizar el costo de un insumo con unidad "u" recalculando recetas (Escenario Gherkin Huevos demo)', async () => {
+    findFirstMock.mockResolvedValue({
+      id: 'ing-huevos-demo',
+      name: 'Huevos (demo)',
+      unit: 'u',
+      currentCost: new Prisma.Decimal('250.00'),
+    });
+    updateMock.mockResolvedValue({
+      id: 'ing-huevos-demo',
+      name: 'Huevos (demo)',
+      unit: 'u',
+      currentCost: new Prisma.Decimal('280.00'),
+    });
+    productIngredientFindManyMock.mockResolvedValue([{ productId: 'prod-torta-demo' }]);
+    productFindUniqueMock.mockResolvedValue({
+      id: 'prod-torta-demo',
+      name: 'Torta de chocolate — 1 unidad',
+      accountId: 'account-1',
+      salePrice: new Prisma.Decimal('9800.00'),
+      minMarginPercent: new Prisma.Decimal('30.00'),
+      cost: new Prisma.Decimal('5000.00'),
+      marginPercent: new Prisma.Decimal('48.98'),
+      ingredients: [
+        {
+          quantity: new Prisma.Decimal('5'),
+          ingredient: { currentCost: new Prisma.Decimal('280.00') },
+        },
+      ],
+    });
+    productUpdateMock.mockResolvedValue({});
+
+    const res = await request(buildApp())
+      .put('/api/ingredients/ing-huevos-demo')
+      .send({ name: 'Huevos (demo)', unit: 'u', currentCost: '280.00' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ingredient.unit).toBe('u');
+    expect(res.body.affectedProductsCount).toBe(1);
+    expect(productUpdateMock).toHaveBeenCalled();
+  });
+
   it('acepta correctamente importes válidos en formato argentino de miles en PUT verificando el valor procesado', async () => {
     const expectedValues: Record<string, string> = {
       '15.000': '15000',
@@ -610,57 +1006,11 @@ describe('PUT /api/ingredients/:id', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.ingredient).toBeDefined();
-      expect(updateMock).toHaveBeenLastCalledWith({
-        where: { id: 'ing-miles' },
-        data: expect.objectContaining({
-          currentCost: expect.objectContaining({
-            toString: expect.any(Function),
-          }),
-        }),
-      });
 
       const lastCall = updateMock.mock.calls[updateMock.mock.calls.length - 1];
       const dataArg = lastCall?.[0]?.data as { currentCost: Prisma.Decimal };
       expect(dataArg.currentCost.toString()).toBe(expectedStr);
     }
-  });
-  
-  it('reporta error y no cuenta como skipped si una fila duplicada contiene campos inválidos', async () => {
-    findManyMock.mockResolvedValue([{ id: 'ing-1', name: 'Harina 000', accountId: 'account-1' }]);
-
-    const res = await request(buildApp())
-      .post('/api/ingredients/bulk')
-      .send([
-        { name: 'harina 000', unit: 'unidad-invalida', cost: '100' },
-      ]);
-
-    expect(res.status).toBe(200);
-    expect(res.body.created).toBe(0);
-    expect(res.body.skipped).toBe(0); // No debe ser skipped, es un error de validación
-    expect(res.body.errors).toHaveLength(1);
-    expect(res.body.errors[0]).toMatchObject({
-      row: 1,
-      reason: expect.stringMatching(/unit/i),
-    });
-    expect(createMock).not.toHaveBeenCalled();
-  });
-
-  it('falla con 500 y no confirma inserciones si ocurre un error inesperado durante la transacción', async () => {
-    findManyMock.mockResolvedValue([]);
-    // Simulamos fallo en la segunda inserción
-    createMock
-      .mockResolvedValueOnce({ id: 'ing-1' })
-      .mockRejectedValueOnce(new Error('Fallo simulado de conexión en base de datos'));
-
-    const res = await request(buildApp())
-      .post('/api/ingredients/bulk')
-      .send([
-        { name: 'Insumo 1', unit: 'kg', cost: '100' },
-        { name: 'Insumo 2', unit: 'kg', cost: '200' },
-      ]);
-
-    expect(res.status).toBe(500);
-    expect(transactionMock).toHaveBeenCalledTimes(1);
   });
 
   it('no abre transacción ni crea PriceHistory cuando no hubo cambio real en costo, nombre ni unidad', async () => {
@@ -1095,6 +1445,8 @@ describe('PUT /api/ingredients/:id', () => {
     expect(transactionMock).toHaveBeenCalledTimes(1);
   });
 
+
+
   it('recalcula cost/marginAmount/marginPercent de cada producto afectado por el nuevo costo del insumo', async () => {
     findFirstMock.mockResolvedValue({ id: 'ing-1', name: 'Harina', unit: 'kg' });
     updateMock.mockResolvedValue({ id: 'ing-1', name: 'Harina', unit: 'kg', currentCost: '150.00' });
@@ -1162,6 +1514,112 @@ describe('PUT /api/ingredients/:id', () => {
 
     expect(productUpdateMock).toHaveBeenCalledTimes(1);
   });
+
+  it('responde 409 si cambia unit de "kg" a "l" y el insumo tiene recetas, sin modificar ni recalcular', async () => {
+    const applySpy = vi.spyOn(marginCalculator, 'applyIngredientCostChange');
+    findFirstMock.mockResolvedValue({
+      id: 'ing-1',
+      name: 'Harina 000',
+      unit: 'kg',
+      currentCost: new Prisma.Decimal('736.25'),
+      _count: { products: 2, suppliers: 0 },
+    });
+
+    const res = await request(buildApp())
+      .put('/api/ingredients/ing-1')
+      .send({ name: 'Harina 000', unit: 'l', currentCost: '736.25' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe(
+      'No se puede cambiar la unidad: el insumo está en 2 receta(s) y 0 presentación(es) de proveedor. Sacalo de las recetas y de los proveedores, o creá un insumo nuevo con la otra unidad.'
+    );
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(priceHistoryCreateMock).not.toHaveBeenCalled();
+    expect(applySpy).not.toHaveBeenCalled();
+    applySpy.mockRestore();
+  });
+
+  it('responde 409 si cambia unit de "kg" a "l" y el insumo tiene presentaciones de proveedor', async () => {
+    const applySpy = vi.spyOn(marginCalculator, 'applyIngredientCostChange');
+    findFirstMock.mockResolvedValue({
+      id: 'ing-1',
+      name: 'Harina 000',
+      unit: 'kg',
+      currentCost: new Prisma.Decimal('736.25'),
+      _count: { products: 0, suppliers: 1 },
+    });
+
+    const res = await request(buildApp())
+      .put('/api/ingredients/ing-1')
+      .send({ name: 'Harina 000', unit: 'l', currentCost: '900.00' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe(
+      'No se puede cambiar la unidad: el insumo está en 0 receta(s) y 1 presentación(es) de proveedor. Sacalo de las recetas y de los proveedores, o creá un insumo nuevo con la otra unidad.'
+    );
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(applySpy).not.toHaveBeenCalled();
+    applySpy.mockRestore();
+  });
+
+  it('permite cambiar unit de "kg" a "l" (200) cuando el insumo no tiene recetas ni presentaciones', async () => {
+    findFirstMock.mockResolvedValue({
+      id: 'ing-1',
+      name: 'Insumo sin uso',
+      unit: 'kg',
+      currentCost: new Prisma.Decimal('500.00'),
+      _count: { products: 0, suppliers: 0 },
+    });
+    updateMock.mockResolvedValue({
+      id: 'ing-1',
+      name: 'Insumo sin uso',
+      unit: 'l',
+      currentCost: new Prisma.Decimal('500.00'),
+    });
+    productIngredientFindManyMock.mockResolvedValue([]);
+
+    const res = await request(buildApp())
+      .put('/api/ingredients/ing-1')
+      .send({ name: 'Insumo sin uso', unit: 'l', currentCost: '500.00' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ingredient.unit).toBe('l');
+    expect(updateMock).toHaveBeenCalledWith({
+      where: { id: 'ing-1' },
+      omit: { searchName: true },
+      data: expect.objectContaining({ unit: 'l' }),
+    });
+  });
+
+  it('permite editar nombre y costo (200) sobre un insumo con recetas y presentaciones si la unidad no cambia', async () => {
+    findFirstMock
+      .mockResolvedValueOnce({
+        id: 'ing-1',
+        name: 'Harina 000',
+        unit: 'kg',
+        currentCost: new Prisma.Decimal('736.25'),
+        _count: { products: 3, suppliers: 2 },
+      })
+      .mockResolvedValueOnce(null);
+    updateMock.mockResolvedValue({
+      id: 'ing-1',
+      name: 'Harina 000 Olavarriense',
+      unit: 'kg',
+      currentCost: new Prisma.Decimal('800.00'),
+    });
+    productIngredientFindManyMock.mockResolvedValue([]);
+
+    const res = await request(buildApp())
+      .put('/api/ingredients/ing-1')
+      .send({ name: 'Harina 000 Olavarriense', unit: 'kg', currentCost: '800.00' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.ingredient.name).toBe('Harina 000 Olavarriense');
+    expect(res.body.ingredient.unit).toBe('kg');
+    expect(updateMock).toHaveBeenCalled();
+  });
 });
 
 describe('DELETE /api/ingredients/:id', () => {
@@ -1202,4 +1660,226 @@ describe('DELETE /api/ingredients/:id', () => {
     expect(res.body).toEqual({ message: 'Insumo eliminado correctamente.' });
     expect(deleteMock).toHaveBeenCalledWith({ where: { id: 'ing-1' } });
   });
+});
+
+/* ------------------------------------------------------------------ */
+/* #427: costo manual con presentación predeterminada                 */
+/* ------------------------------------------------------------------ */
+describe('PUT /api/ingredients/:id - costo manual con presentación predeterminada (#427)', () => {
+  // Harina 000 a $900/kg por la bolsa de 25 kg de Molinera a $22.500 (predeterminada).
+  const presentacionMolinera = {
+    id: 'si-molinera',
+    packageSize: new Prisma.Decimal('25.000'),
+    packageUnit: 'kg',
+    packagePrice: new Prisma.Decimal('22500.00'),
+    supplier: { id: 'sup-molinera', name: 'Distribuidora Mayorista Molinera' },
+  };
+  const harinaConPredeterminada = (overrides: Record<string, unknown> = {}) => ({
+    id: 'ing-harina',
+    name: 'Harina 000 Olavarriense',
+    unit: 'kg',
+    currentCost: new Prisma.Decimal('900.00'),
+    _count: { products: 3, suppliers: 2 },
+    suppliers: [presentacionMolinera],
+    ...overrides,
+  });
+
+  const guardar = (body: Record<string, unknown>) =>
+    request(buildApp()).put('/api/ingredients/ing-harina').send({ name: 'Harina 000 Olavarriense', unit: 'kg', ...body });
+
+  beforeEach(() => {
+    updateMock.mockResolvedValue({ id: 'ing-harina', name: 'Harina 000 Olavarriense', unit: 'kg', currentCost: new Prisma.Decimal('950.00') });
+    productIngredientFindManyMock.mockResolvedValue([]);
+  });
+
+  it('pide la presentación predeterminada del insumo en la misma consulta', async () => {
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+    await guardar({ currentCost: '950' });
+
+    const select = (findFirstMock.mock.calls[0]![0] as { select: { suppliers?: { where: unknown } } }).select;
+    expect(select.suppliers?.where).toEqual({ isDefault: true });
+  });
+
+  it('Escenario "Aviso al cambiar el costo a mano": 409 DEFAULT_PRESENTATION_MISMATCH con los datos de la presentación y sin guardar nada', async () => {
+    const applySpy = vi.spyOn(marginCalculator, 'applyIngredientCostChange');
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+
+    const res = await guardar({ currentCost: '950' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('DEFAULT_PRESENTATION_MISMATCH');
+    expect(res.body.error).toMatch(/presentación predeterminada/);
+    expect(res.body.defaultPresentation).toEqual({
+      id: 'si-molinera',
+      supplierId: 'sup-molinera',
+      supplierName: 'Distribuidora Mayorista Molinera',
+      packageSize: '25',
+      packageUnit: 'kg',
+      packagePrice: '22500.00',
+      unitCost: '900.00',
+    });
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+    expect(applySpy).not.toHaveBeenCalled();
+    applySpy.mockRestore();
+  });
+
+  it('Escenario "Actualizar la presentación": el bulto pasa a costo × tamaño y el insumo se recalcula con su historial', async () => {
+    const applySpy = vi.spyOn(marginCalculator, 'applyIngredientCostChange');
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+
+    const res = await guardar({ currentCost: '950', defaultPresentationAction: 'update-presentation' });
+
+    expect(res.status).toBe(200);
+    expect(supplierIngredientUpdateMock).toHaveBeenCalledTimes(1);
+    const arg = supplierIngredientUpdateMock.mock.calls[0]![0] as { where: { id: string }; data: { packagePrice: Prisma.Decimal } };
+    expect(arg.where).toEqual({ id: 'si-molinera' });
+    expect(arg.data.packagePrice.toFixed(2)).toBe('23750.00');
+    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ currentCost: new Prisma.Decimal('950') }) }));
+    // applyIngredientCostChange registra el PriceHistory del insumo (900 → 950) dentro de la misma transacción.
+    expect(applySpy).toHaveBeenCalledWith(expect.anything(), 'ing-harina', new Prisma.Decimal('900.00'), new Prisma.Decimal('950'));
+    applySpy.mockRestore();
+  });
+
+  it('actualizar la presentación redondea el precio del bulto con ROUND_HALF_UP a 2 decimales', async () => {
+    // Bolsa de 3,333 kg: 950,15 × 3,333 = 3166,84995 → 3166,85.
+    findFirstMock.mockResolvedValue(
+      harinaConPredeterminada({
+        suppliers: [{ ...presentacionMolinera, packageSize: new Prisma.Decimal('3.333'), packagePrice: new Prisma.Decimal('2999.70') }],
+      })
+    );
+
+    await guardar({ currentCost: '950.15', defaultPresentationAction: 'update-presentation' });
+
+    const arg = supplierIngredientUpdateMock.mock.calls[0]![0] as { data: { packagePrice: Prisma.Decimal } };
+    expect(arg.data.packagePrice.toFixed(2)).toBe('3166.85');
+  });
+
+  it('Escenario "Quitar el predeterminado": el insumo queda a $950 y la presentación deja de ser predeterminada', async () => {
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+
+    const res = await guardar({ currentCost: '950', defaultPresentationAction: 'clear-default' });
+
+    expect(res.status).toBe(200);
+    expect(supplierIngredientUpdateMock).toHaveBeenCalledWith({ where: { id: 'si-molinera' }, data: { isDefault: false } });
+    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ currentCost: new Prisma.Decimal('950') }) }));
+  });
+
+  it('sin presentación predeterminada, el costo manual se guarda como hoy', async () => {
+    findFirstMock.mockResolvedValue(harinaConPredeterminada({ suppliers: [] }));
+
+    const res = await guardar({ currentCost: '950' });
+
+    expect(res.status).toBe(200);
+    expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('con el mismo costo (solo cambia el nombre), no pide elegir', async () => {
+    // La segunda consulta es la del nombre duplicado: no hay otro insumo con ese nombre.
+    findFirstMock
+      .mockResolvedValueOnce(harinaConPredeterminada({ currentCost: new Prisma.Decimal('950.00') }))
+      .mockResolvedValueOnce(null);
+
+    const res = await guardar({ name: 'Harina 000 Olavarriense x 25', currentCost: '950' });
+
+    expect(res.status).toBe(200);
+    expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('si el costo nuevo coincide con el de la presentación predeterminada, guarda sin pedir elegir', async () => {
+    findFirstMock.mockResolvedValue(harinaConPredeterminada({ currentCost: new Prisma.Decimal('880.00') }));
+
+    const res = await guardar({ currentCost: '900' });
+
+    expect(res.status).toBe(200);
+    expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza una acción desconocida con 400', async () => {
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+
+    const res = await guardar({ currentCost: '950', defaultPresentationAction: 'borrar-todo' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/defaultPresentationAction/);
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('con un bulto de 0,5 kg, actualizar la presentación redondea el medio centavo hacia arriba y guarda el costo que da el bulto', async () => {
+    // Pan de manteca de 0,5 kg a $6.045 ($12.090/kg). 12.090,25 × 0,5 = 6.045,125 → 6.045,13 (ROUND_HALF_UP; con
+    // redondeo bancario daría 6.045,12). Ese bulto da 6.045,13 / 0,5 = 12.090,26 por kg: es el costo que se guarda,
+    // así el insumo y su presentación predeterminada coinciden (ADR-005, ADR-011).
+    const applySpy = vi.spyOn(marginCalculator, 'applyIngredientCostChange');
+    findFirstMock.mockResolvedValue(
+      harinaConPredeterminada({
+        name: 'Manteca en bloque mayorista',
+        currentCost: new Prisma.Decimal('12090.00'),
+        suppliers: [{ ...presentacionMolinera, packageSize: new Prisma.Decimal('0.500'), packagePrice: new Prisma.Decimal('6045.00') }],
+      })
+    );
+
+    const res = await guardar({ name: 'Manteca en bloque mayorista', currentCost: '12090.25', defaultPresentationAction: 'update-presentation' });
+
+    expect(res.status).toBe(200);
+    const arg = supplierIngredientUpdateMock.mock.calls[0]![0] as { data: { packagePrice: Prisma.Decimal } };
+    expect(arg.data.packagePrice.toFixed(2)).toBe('6045.13');
+    const data = (updateMock.mock.calls[0]![0] as { data: { currentCost: Prisma.Decimal } }).data;
+    expect(data.currentCost.toFixed(2)).toBe('12090.26');
+    expect((applySpy.mock.calls[0]![3] as Prisma.Decimal).toFixed(2)).toBe('12090.26');
+    applySpy.mockRestore();
+  });
+
+  it('si el precio del bulto superaría $99.999.999,99, responde 422 sin guardar nada', async () => {
+    // Bolsa de 25 kg: 4.000.000 × 25 = 100.000.000, que no entra en el precio del bulto (Decimal(10, 2)).
+    findFirstMock.mockResolvedValue(harinaConPredeterminada());
+
+    const res = await guardar({ currentCost: '4000000', defaultPresentationAction: 'update-presentation' });
+
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatch(/precio del bulto no puede superar/);
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('si el precio del bulto daría $0,00, responde 422 sin guardar nada', async () => {
+    // Bulto de 0,1 kg: 0,01 × 0,1 = 0,001 → 0,00.
+    findFirstMock.mockResolvedValue(
+      harinaConPredeterminada({
+        suppliers: [{ ...presentacionMolinera, packageSize: new Prisma.Decimal('0.100'), packagePrice: new Prisma.Decimal('90.00') }],
+      })
+    );
+
+    const res = await guardar({ currentCost: '0.01', defaultPresentationAction: 'update-presentation' });
+
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatch(/precio del bulto/);
+    expect(transactionMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['update-presentation', 'clear-default'])(
+    'con un costo igual al de la presentación, la acción "%s" no toca la presentación',
+    async (accion) => {
+      findFirstMock.mockResolvedValue(harinaConPredeterminada({ currentCost: new Prisma.Decimal('880.00') }));
+
+      const res = await guardar({ currentCost: '900', defaultPresentationAction: accion });
+
+      expect(res.status).toBe(200);
+      expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['update-presentation', 'clear-default'])(
+    'con el mismo costo (solo cambia el nombre), la acción "%s" no toca la presentación',
+    async (accion) => {
+      findFirstMock
+        .mockResolvedValueOnce(harinaConPredeterminada({ currentCost: new Prisma.Decimal('950.00') }))
+        .mockResolvedValueOnce(null);
+
+      const res = await guardar({ name: 'Harina 000 Olavarriense x 25', currentCost: '950', defaultPresentationAction: accion });
+
+      expect(res.status).toBe(200);
+      expect(supplierIngredientUpdateMock).not.toHaveBeenCalled();
+    }
+  );
 });

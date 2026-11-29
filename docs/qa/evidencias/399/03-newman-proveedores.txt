@@ -1,0 +1,161 @@
+# Issue #399 — MargenX - Proveedores y Conversiones
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-proveedores.sh <token de panaderia-admin> <token de quimica-admin> --color off --reporters cli,junit --reporter-junit-export 03-newman-proveedores.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Proveedores y Conversiones
+
+❏ 01 - Setup (Cuenta A)
+↳ POST Crear insumo base en litros (201)
+  POST http://localhost:3000/api/ingredients [201 Created, 1.14kB, 27ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de Ingredient
+  ✓  El insumo pertenece a la Cuenta A
+  ✓  El insumo se creó en litros con el costo base enviado
+
+↳ POST Crear proveedor válido - Distribuidora Uno (201)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 11ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de Supplier
+  ✓  El proveedor pertenece a la Cuenta A y queda activo por defecto
+
+↳ GET Detalle de proveedor paginado con meta (200)
+  GET http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed?page=1&limit=20 [200 OK, 1.2kB, 10ms]
+  ✓  Status code es 200 OK
+  ✓  Estructura paginada contiene supplier y meta
+
+↳ GET Detalle de proveedor con búsqueda de presentaciones (200)
+  GET http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed?search=azucar [200 OK, 1.2kB, 9ms]
+  ✓  Status code es 200 OK
+  ✓  Responde estructura paginada
+
+↳ POST Crear segundo proveedor válido - Distribuidora Dos (201)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 10ms]
+  ✓  Status code es 201 Created
+  ✓  El segundo proveedor también pertenece a la Cuenta A
+
+❏ 02 - Asociacion y Calculo Exacto (Gherkin: 20 litros x $15.000 = $750,00)
+↳ POST Asociar insumo con empaque de 20L a $15.000, predeterminado (201)
+  POST http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed/ingredients [201 Created, 1.64kB, 27ms]
+  ✓  Status code es 201 Created
+  ✓  El body respeta el schema de la asociación
+  ✓  El costo unitario calculado es exactamente $750 (15000 / 20)
+  ✓  La respuesta incluye ingestEnabled: true y registra el supplierCode
+  ✓  La asociación conserva los valores enviados y queda marcada como predeterminada
+  ✓  El costo activo del insumo se actualizó al valor calculado
+
+↳ GET Consultar el insumo vinculado - currentCost refleja $750,00 exacto (200)
+  GET http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa [200 OK, 1.76kB, 6ms]
+  ✓  Status code es 200 OK
+  ✓  El campo currentCost refleja exactamente $750,00
+
+↳ GET Historial de precios - primer cambio registrado 100 -> 750 (200)
+  GET http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa/history [200 OK, 1.09kB, 8ms]
+  ✓  Status code es 200 OK
+  ✓  El body respeta el schema de historial
+  ✓  Se registró exactamente una entrada tras asociar el proveedor predeterminado
+  ✓  La entrada refleja el cambio de costo 100 -> 750
+
+❏ 03 - Precision Aritmetica (redondeo ROUND_HALF_UP al cambiar el predeterminado)
+↳ POST Asociar el mismo insumo al segundo proveedor: 40L a $67, predeterminado (201)
+  POST http://localhost:3000/api/suppliers/1d759ea2-41d3-4feb-8cce-43cb1f50353e/ingredients [201 Created, 1.73kB, 15ms]
+  ✓  Status code es 201 Created
+  ✓  El costo unitario redondea 1,675 hacia arriba a 1,68 (ROUND_HALF_UP)
+  ✓  El costo activo del insumo refleja el redondeo correcto
+
+↳ GET Consultar el insumo - costo unitario ahora refleja el redondeo (1.68) (200)
+  GET http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa [200 OK, 2.34kB, 6ms]
+  ✓  Status code es 200 OK
+  ✓  currentCost quedó en 1.68 tras el cambio de predeterminado
+  ✓  E7: tras cambiar de proveedor predeterminado queda exactamente una presentación con isDefault: true
+
+↳ GET Historial de precios - segunda entrada encadenada 750 -> 1.68 (200)
+  GET http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa/history [200 OK, 1.26kB, 6ms]
+  ✓  Status code es 200 OK
+  ✓  Ahora hay dos entradas en orden cronológico
+  ✓  La primera entrada sigue intacta (100 -> 750)
+  ✓  La segunda entrada encadena desde el costo anterior (750 -> 1.68)
+
+↳ PUT E7 - Actualizar costo manual con update-presentation mantiene una sola predeterminada (200)
+  PUT http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa [200 OK, 1.2kB, 13ms]
+  ✓  Status code es 200 OK
+  GET http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa [200 OK, 2.34kB, 6ms]
+  ✓  El insumo sigue teniendo exactamente una presentación predeterminada
+
+❏ 04 - Validaciones Negativas de la Formula
+↳ POST Validacion - tamano de empaque en 0 (400)
+  POST http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed/ingredients [400 Bad Request, 975B, 6ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El mensaje indica que packageSize debe ser mayor a cero
+  ✓  No se creó ninguna asociación (sin campo supplierIngredient)
+
+↳ POST Validacion - precio de empaque negativo (400)
+  POST http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed/ingredients [400 Bad Request, 976B, 5ms]
+  ✓  Status code es 400 Bad Request
+  ✓  El mensaje indica que packagePrice debe ser mayor a cero
+  ✓  No se creó ninguna asociación (sin campo supplierIngredient)
+
+❏ 05 - Aislamiento Multi-Tenant (Cuenta A contra datos de Cuenta B)
+↳ POST Setup - Crear proveedor ajeno (Cuenta B) (201)
+  POST http://localhost:3000/api/suppliers [201 Created, 1.13kB, 10ms]
+  ✓  Status code es 201 Created
+  ✓  El proveedor pertenece a la Cuenta B, no a la Cuenta A
+
+↳ GET Listar proveedores (Cuenta A) no incluye el proveedor de Cuenta B (200)
+  GET http://localhost:3000/api/suppliers [200 OK, 2.23kB, 6ms]
+  ✓  Status code es 200 OK
+  ✓  Control positivo: los proveedores propios de la Cuenta A sí aparecen
+  ✓  El proveedor de la Cuenta B NO aparece en el listado de la Cuenta A
+
+↳ GET Proveedor ajeno por id (Cuenta A contra Cuenta B) (404)
+  GET http://localhost:3000/api/suppliers/088a69ce-3c76-4464-b223-fcb60eab71a2 [404 Not Found, 950B, 6ms]
+  ✓  Status code es 404 Not Found (nunca 403, ni 200)
+  ✓  El mensaje es el uniforme de recurso no encontrado
+  ✓  No se filtra información del proveedor ajeno
+
+↳ POST Asociar insumo usando un proveedor ajeno (Cuenta A -> Cuenta B) (404)
+  POST http://localhost:3000/api/suppliers/088a69ce-3c76-4464-b223-fcb60eab71a2/ingredients [404 Not Found, 950B, 5ms]
+  ✓  Status code es 404 Not Found (nunca 403, ni 200/201)
+  ✓  El mensaje es el uniforme de recurso no encontrado
+  ✓  No se creó ninguna asociación cruzada entre cuentas
+
+❏ 06 - Limpieza (Cuenta A y Cuenta B)
+↳ DELETE Cleanup - Eliminar proveedor ajeno de Cuenta B (200)
+  DELETE http://localhost:3000/api/suppliers/088a69ce-3c76-4464-b223-fcb60eab71a2 [200 OK, 955B, 8ms]
+  ✓  Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar segundo proveedor de Cuenta A (200)
+  DELETE http://localhost:3000/api/suppliers/1d759ea2-41d3-4feb-8cce-43cb1f50353e [200 OK, 955B, 8ms]
+  ✓  Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar primer proveedor de Cuenta A (200)
+  DELETE http://localhost:3000/api/suppliers/315f9f54-0b73-44cd-bbf3-180cceae25ed [200 OK, 955B, 8ms]
+  ✓  Status code es 200 OK
+
+↳ DELETE Cleanup - Eliminar insumo de prueba, cascada PriceHistory (200)
+  DELETE http://localhost:3000/api/ingredients/1084a0c8-6196-4807-a4b7-62091d7966aa [200 OK, 952B, 11ms]
+  ✓  Status code es 200 OK
+  ✓  Confirma la eliminación
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              23 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              22 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              59 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 620ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 9.25kB (approx)                        │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 9ms [min: 5ms, max: 27ms, s.d.: 5ms] │
+└─────────────────────────────────────────────────────────────┘

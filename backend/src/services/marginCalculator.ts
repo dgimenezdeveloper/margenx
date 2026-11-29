@@ -5,6 +5,9 @@ const Decimal = Prisma.Decimal;
 type DecimalType = Prisma.Decimal;
 
 const ZERO = new Decimal(0);
+const ONE = new Decimal(1);
+const HUNDRED = new Decimal(100);
+const FALLBACK_MARGIN_FACTOR = new Decimal('0.5');
 const MAX_MONEY_VALUE = new Decimal('99999999.99');
 const MIN_MONEY_VALUE = new Decimal('-99999999.99');
 // El campo de margen porcentual en Prisma admite hasta 8 enteros + 2 decimales.
@@ -22,6 +25,10 @@ export interface ProductCostImpact {
 }
 
 export interface CriticalMarginProduct extends ProductCostImpact { }
+
+export type HealthBucket = 'loss' | 'risk' | 'target' | 'surplus' | 'draft';
+
+const SURPLUS_MARGIN_THRESHOLD = new Decimal(60);
 
 function clampDecimal(value: DecimalType, min: DecimalType, max: DecimalType): DecimalType {
   if (value.lessThan(min)) return min;
@@ -108,6 +115,138 @@ export function calculateMarginPercent(salePrice: DecimalType, totalCost: Decima
   if (salePrice.lte(0) || totalCost.isZero()) return roundMoney(ZERO);
   const percent = roundMoney(salePrice.sub(totalCost).div(salePrice).mul(100));
   return clampDecimal(percent, MIN_PERCENT_VALUE, MAX_PERCENT_VALUE);
+}
+
+/**
+ * Clasifica un producto en su bucket de salud financiera usando su propio
+ * `minMarginPercent` (no el umbral global de la cuenta):
+ * - draft: sin ingredientes en su receta
+ * - loss: con receta y marginPercent < 0
+ * - risk: con receta y 0 <= marginPercent < minMarginPercent
+ * - target: con receta y minMarginPercent <= marginPercent <= 60
+ * - surplus: con receta y marginPercent >= minMarginPercent y marginPercent > 60
+ */
+export function classifyProductHealthBucket(
+  marginPercent: DecimalType,
+  minMarginPercent: DecimalType,
+  ingredientsCount: number
+): HealthBucket {
+  if (ingredientsCount <= 0) return 'draft';
+  if (marginPercent.lessThan(ZERO)) return 'loss';
+  if (marginPercent.lessThan(minMarginPercent)) return 'risk';
+  if (marginPercent.lessThanOrEqualTo(SURPLUS_MARGIN_THRESHOLD)) return 'target';
+  return 'surplus';
+}
+
+/**
+ * Calcula la mediana del margen porcentual de los productos activos (no borradores).
+ * Medida robusta frente a precios o costos extremos mal cargados.
+ * Devuelve 0.00 si la lista está vacía.
+ */
+export function calculateMedianMarginPercent(margins: DecimalType[]): DecimalType {
+  if (!Array.isArray(margins) || margins.length === 0) {
+    return roundMoney(ZERO);
+  }
+
+  const sorted = [...margins].sort((a, b) => a.comparedTo(b));
+  const mid = Math.floor(sorted.length / 2);
+  const middle = sorted[mid] ?? ZERO;
+
+  if (sorted.length % 2 === 1) {
+    return roundMoney(middle);
+  }
+
+  const lower = sorted[mid - 1] ?? ZERO;
+  return roundMoney(lower.add(middle).div(2));
+}
+
+export interface CatalogProductHealthInput {
+  marginPercent: DecimalType | string | number | null | undefined;
+  minMarginPercent: DecimalType | string | number | null | undefined;
+  ingredientsCount: number;
+}
+
+export interface CatalogHealthSummary {
+  totalProducts: number;
+  criticalProductsCount: number;
+  healthyProductsCount: number;
+  averageMarginPercent: number;
+  lossCount: number;
+  riskCount: number;
+  targetCount: number;
+  surplusCount: number;
+  draftCount: number;
+}
+
+/** Resume la salud del catálogo con las reglas usadas por el dashboard. */
+export function calculateCatalogHealthSummary(
+  productRows: CatalogProductHealthInput[]
+): CatalogHealthSummary {
+  let lossCount = 0;
+  let riskCount = 0;
+  let targetCount = 0;
+  let surplusCount = 0;
+  let draftCount = 0;
+  const activeMargins: DecimalType[] = [];
+
+  for (const product of productRows) {
+    const marginPercent = new Decimal(product.marginPercent ?? 0);
+    const minMarginPercent = new Decimal(product.minMarginPercent ?? 0);
+    const bucket = classifyProductHealthBucket(
+      marginPercent,
+      minMarginPercent,
+      product.ingredientsCount
+    );
+
+    switch (bucket) {
+      case 'draft':
+        draftCount += 1;
+        break;
+      case 'loss':
+        lossCount += 1;
+        activeMargins.push(marginPercent);
+        break;
+      case 'risk':
+        riskCount += 1;
+        activeMargins.push(marginPercent);
+        break;
+      case 'target':
+        targetCount += 1;
+        activeMargins.push(marginPercent);
+        break;
+      case 'surplus':
+        surplusCount += 1;
+        activeMargins.push(marginPercent);
+        break;
+    }
+  }
+
+  return {
+    totalProducts: productRows.length,
+    criticalProductsCount: lossCount + riskCount,
+    healthyProductsCount: targetCount + surplusCount,
+    averageMarginPercent: calculateMedianMarginPercent(activeMargins).toNumber(),
+    lossCount,
+    riskCount,
+    targetCount,
+    surplusCount,
+    draftCount,
+  };
+}
+
+/** Calcula el precio requerido para alcanzar el margen mínimo objetivo. */
+export function calculateSuggestedSalePrice(
+  cost: DecimalType,
+  minMarginPercent: DecimalType
+): DecimalType {
+  if (cost.lte(ZERO)) {
+    return roundMoney(ZERO);
+  }
+
+  const factor = minMarginPercent.lt(HUNDRED)
+    ? ONE.sub(minMarginPercent.div(HUNDRED))
+    : FALLBACK_MARGIN_FACTOR;
+  return clampDecimal(roundMoney(cost.div(factor)), ZERO, MAX_MONEY_VALUE);
 }
 
 export interface IngredientCostChangeResult {
@@ -298,6 +437,10 @@ export default {
   calculateMarginAmount,
   calculateMarginPercent,
   calculateUnitCost,
+  classifyProductHealthBucket,
+  calculateMedianMarginPercent,
+  calculateCatalogHealthSummary,
+  calculateSuggestedSalePrice,
   applyIngredientCostChange,
   applyBatchIngredientCostChanges,
 };

@@ -1,5 +1,6 @@
 /// <reference types="node" />
-import { test, expect, type Page } from '@playwright/test'
+import { formatPercent } from '../../src/lib/format.js'
+import { test, expect, type Page, type Response } from '@playwright/test'
 
 /**
  * Issue #175. Datos fijos del seed de "Panadería Central" (backend/prisma/seed.ts):
@@ -7,12 +8,31 @@ import { test, expect, type Page } from '@playwright/test'
  */
 const INGREDIENT_ID = '30b00001-0000-4000-8000-000000000001'
 const INGREDIENT_NAME = 'Harina de trigo 000 Olavarriense'
-const INGREDIENT_BASE_COST = '742.98'
+// El costo del seed (736,25 = 18.406,25 / 25 kg de HAR188): al volver a él, el bulto queda como en el seed (#427).
+const INGREDIENT_BASE_COST = '736.25'
 const INGREDIENT_CRITICAL_COST = '4500'
 const PRODUCT_NAME = 'Pan flauta — 1 kg'
 
 // Viewport móvil angosto pedido por el Gherkin de la issue.
 test.use({ viewport: { width: 360, height: 800 } })
+
+/**
+ * Guarda el costo de la Harina 000 desde la ficha. La Harina tiene presentación predeterminada (HAR188): si el
+ * costo no coincide con el de esa presentación, el PUT responde 409 y la ficha pregunta qué hacer (#427, ADR-011).
+ * Se elige "Actualizar el precio de …", que mantiene la presentación como predeterminada: así, al volver al costo
+ * base, el bulto vuelve a dar ese costo y el resto de las suites no cambia. Devuelve la respuesta del PUT que guardó.
+ */
+async function saveIngredientCost(page: Page) {
+  const isPut = (res: Response) => res.url().includes(`/api/ingredients/${INGREDIENT_ID}`) && res.request().method() === 'PUT'
+  const [first] = await Promise.all([page.waitForResponse(isPut), page.getByRole('button', { name: 'Guardar cambios' }).click()])
+  if (first.status() !== 409) return first
+  const dialog = page.getByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+  const [saved] = await Promise.all([
+    page.waitForResponse(isPut),
+    dialog.getByRole('button', { name: /^Actualizar el precio de / }).click(),
+  ])
+  return saved
+}
 
 async function setIngredientCost(page: Page, cost: string) {
   await page.goto('/insumos')
@@ -21,7 +41,7 @@ async function setIngredientCost(page: Page, cost: string) {
   // está oculta por CSS (`hidden md:block`) — Playwright no puede clickearla.
   await page.getByRole('button', { name: new RegExp(INGREDIENT_NAME) }).click()
   await page.getByLabel(/Costo unitario/i).fill(cost)
-  await page.getByRole('button', { name: 'Guardar Costo' }).click()
+  await saveIngredientCost(page)
 }
 
 // Evita que una corrida local con varios workers mute el costo compartido de
@@ -48,12 +68,8 @@ test.describe('TC-CASCADA-01: Recálculo en cascada con alerta visual y toast (i
     await page.getByRole('button', { name: new RegExp(INGREDIENT_NAME) }).click()
     await page.getByLabel(/Costo unitario/i).fill(INGREDIENT_CRITICAL_COST)
 
-    const [putResponse] = await Promise.all([
-      page.waitForResponse(
-        (res) => res.url().includes(`/api/ingredients/${INGREDIENT_ID}`) && res.request().method() === 'PUT'
-      ),
-      page.getByRole('button', { name: 'Guardar Costo' }).click(),
-    ])
+    const putResponse = await saveIngredientCost(page)
+    expect(putResponse.status()).toBe(200)
 
     // --- Verificación de red: el payload JSON trae los productos críticos (issue #175) ---
     const body = await putResponse.json()
@@ -61,10 +77,11 @@ test.describe('TC-CASCADA-01: Recálculo en cascada con alerta visual y toast (i
     expect(criticalPanFlauta, 'el PUT debe marcar Pan flauta como producto crítico con este costo').toBeTruthy()
     expect(body.affectedProductsCount).toBeGreaterThan(0)
 
-    // Mismo formateo que MarginBadge.tsx (toFixed(1), sin ".0" sobrante) —
+    // Mismo formateo que MarginBadge.tsx (formatPercent de src/lib/format.ts: "36,9 %") —
     // se deriva del valor real devuelto por la API en vez de hardcodear un
     // porcentaje, para no depender de que los costos del seed no cambien.
-    const expectedBadgePercent = Number(criticalPanFlauta.currentMarginPercent).toFixed(1).replace(/\.0$/, '')
+    const expectedBadgePercent = formatPercent(criticalPanFlauta.currentMarginPercent, { minDecimals: 0 })
+    const expectedStatusLabel = Number(criticalPanFlauta.currentMarginPercent) < 0 ? 'Pérdida' : 'En riesgo'
 
     // --- Verificación del toast informativo de recálculo ---
     // La cola de toasts (PR #211) muestra primero el de éxito (~3s) antes de
@@ -80,12 +97,12 @@ test.describe('TC-CASCADA-01: Recálculo en cascada con alerta visual y toast (i
     await page.getByTestId('bottom-nav-productos').click()
     await expect(page).toHaveURL(/\/productos$/)
 
-    // --- Verificación visual: badge rojo "Crítico" en la tarjeta del producto ---
+    // --- Verificación visual: badge rojo con estado unificado ("Pérdida" o "En riesgo") en la tarjeta ---
     // El nombre accesible refleja el `text-transform: capitalize` del h3 ("Pan Flauta — 1 Kg"),
     // de ahí la bandera 'i' en vez de comparar contra el texto literal del seed.
     const productCard = page.getByRole('link', { name: new RegExp(PRODUCT_NAME, 'i') })
     await expect(productCard).toBeVisible()
-    await expect(productCard.getByText(`Crítico (${expectedBadgePercent}%)`)).toBeVisible()
+    await expect(productCard.getByText(`${expectedStatusLabel} (${expectedBadgePercent})`)).toBeVisible()
 
     // --- Gherkin: la prueba completa debe finalizar en menos de 15 segundos ---
     expect(Date.now() - start).toBeLessThan(15000)

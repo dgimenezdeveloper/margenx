@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authMiddleware, AuthenticatedRequest } from '../middlewares/auth';
 import { requireRole } from '../middlewares/rbac';
+import { calculateCatalogHealthSummary } from '../services/marginCalculator';
 
 const router = Router();
 
@@ -13,27 +14,14 @@ router.get('/metrics', requireRole(['ADMIN']), async (req: AuthenticatedRequest,
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-  const [activeIngredientsCount, productRows, productAverageMargin, recentCostVariations] = await Promise.all([
+  const [activeIngredientsCount, productRows, recentCostVariations] = await Promise.all([
     prisma.ingredient.count({ where: { accountId } }),
     prisma.product.findMany({
-      where: {
-        accountId,
-        ingredients: { some: {} },
-      },
+      where: { accountId },
       select: {
         marginPercent: true,
         minMarginPercent: true,
         _count: { select: { ingredients: true } },
-      },
-    }),
-    prisma.product.aggregate({
-      where: {
-        accountId,
-        ingredients: { some: {} },
-        cost: { gt: 0 },
-      },
-      _avg: {
-        marginPercent: true,
       },
     }),
     prisma.priceHistory.groupBy({
@@ -45,10 +33,13 @@ router.get('/metrics', requireRole(['ADMIN']), async (req: AuthenticatedRequest,
     }),
   ]);
 
-  const activeProducts = productRows.filter((product) => (product._count?.ingredients ?? 0) > 0);
-  const criticalProductsCount = activeProducts.filter((product) => Number(product.marginPercent) < Number(product.minMarginPercent)).length;
-  const healthyProductsCount = activeProducts.filter((product) => Number(product.marginPercent) >= Number(product.minMarginPercent)).length;
-  const averageMarginPercent = Number(productAverageMargin._avg.marginPercent ?? 0);
+  const summary = calculateCatalogHealthSummary(
+    productRows.map((product) => ({
+      marginPercent: product.marginPercent,
+      minMarginPercent: product.minMarginPercent,
+      ingredientsCount: product._count?.ingredients ?? 0,
+    }))
+  );
 
   const recentCostVariationsCount = new Set(
     recentCostVariations.map((entry) => entry.ingredientId)
@@ -56,10 +47,15 @@ router.get('/metrics', requireRole(['ADMIN']), async (req: AuthenticatedRequest,
 
   const response = {
     activeIngredientsCount,
-    criticalProductsCount,
-    healthyProductsCount,
-    averageMarginPercent,
+    criticalProductsCount: summary.criticalProductsCount,
+    healthyProductsCount: summary.healthyProductsCount,
+    averageMarginPercent: summary.averageMarginPercent,
     recentCostVariationsCount,
+    lossCount: summary.lossCount,
+    riskCount: summary.riskCount,
+    targetCount: summary.targetCount,
+    surplusCount: summary.surplusCount,
+    draftCount: summary.draftCount,
   };
 
   return res.status(200).json(response);

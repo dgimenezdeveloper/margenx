@@ -11,13 +11,14 @@
 ## 1. Política de Respaldo y Rotación
 
 - **Base de datos objetivo:** `margenx_prod` (PostgreSQL 16 en contenedor `margenx_postgres_prod`).
-- **Frecuencia:** Diaria a las **03:00 hs ART** (06:00 UTC), momento de menor concurrencia operativa de los comercios gastronómicos.
+- **Frecuencia:** Diaria a las **06:00 hs ART** (09:00 UTC): el cron (`0 6 * * *`, en el crontab de root) usa la hora del servidor, que está en ART (UTC−3). Verificado el 28/11/2026 con la fecha de los dumps de `daily/`.
 - **Formato del dump:** Formato Custom de PostgreSQL (`pg_dump -Fc`), el cual incluye compresión nativa zlib, soporta restauración selectiva de tablas y reordenamiento seguro por dependencias.
 - **Ruta unificada en VPS:** `/opt/margenx-infra/backups`
   - `/opt/margenx-infra/backups/daily/`: conserva los últimos 7 dumps diarios.
   - `/opt/margenx-infra/backups/weekly/`: conserva los 4 dumps semanales más recientes (emitidos los domingos).
   - `/opt/margenx-infra/backups/logs/`: bitácora de ejecución con rotación natural.
-- **Permisos de seguridad:** Carpeta `700` (`drwx------`) y archivos `600` (`-rw-------`), impidiendo el acceso a usuarios sin privilegios `root` en el servidor host.
+  - `/opt/margenx-infra/backups/manual/`: respaldos previos a un seed (`infra/scripts/seed-remoto.sh`) o a un release (`docs/runbook-release.md`).
+- **Permisos de seguridad:** la carpeta y sus subcarpetas son de `deploy` con permisos `700` (`drwx------`), y los archivos `600` (`-rw-------`). Solo `deploy` (el usuario de SSH, que corre los seeds y el release) y root pueden entrar. El cron diario corre como root, así que sus dumps quedan a nombre de root. Si se recrea la carpeta: `install -d -o deploy -g deploy -m 700 /opt/margenx-infra/backups/{daily,weekly,logs,manual}` (desde el 28/11/2026; antes era de root y `deploy` no podía escribir los respaldos de los seeds).
 
 ---
 

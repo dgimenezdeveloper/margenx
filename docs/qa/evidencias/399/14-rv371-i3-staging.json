@@ -1,0 +1,24 @@
+{
+  "caso": "[RV371-I3]",
+  "verificado": "2026-11-28T12:52:41.859Z",
+  "pagina": "dev.margenx.tech",
+  "corrido_por": "Tech Lead, con la sesión del administrador de la Demo, pegando backend/tests/regresion/verificar-unidades-y-costo.js en la consola de Chrome",
+  "unidades": {
+    "porUnidad": { "l": 32, "kg": 185, "u": 9 },
+    "total": 226,
+    "contados": 226,
+    "unidadesFueraDeRango": [],
+    "ok": true
+  },
+  "costo": {
+    "pasos": [
+      { "paso": "POST alta del insumo de prueba", "estado": 201, "esperado": 201 },
+      { "paso": "PUT costo 1000.00 → 1250.00", "estado": 200, "esperado": 200, "productosAfectados": 0 },
+      { "paso": "GET costo guardado", "estado": 200, "esperado": 200, "costo": "1250", "costoEsperado": "1250.00" },
+      { "paso": "DELETE baja del insumo de prueba", "estado": 200, "esperado": 200 },
+      { "paso": "GET después de borrar", "estado": 404, "esperado": 404 }
+    ],
+    "ok": true
+  },
+  "ok": true
+}

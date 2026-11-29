@@ -8,19 +8,25 @@ import { Navbar } from '@/components/navbar'
 import { BottomNav } from '@/components/bottom-nav'
 import { DesktopFooter } from '@/components/desktop-footer'
 import { ErrorState } from '@/components/error-state'
+import { WeeklyReportDownload } from '@/components/weekly-report-download'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { productService, type Product } from '@/services/productService'
 import { dashboardService, type DashboardMetrics } from '@/services/dashboardService'
 import { ApiError } from '@/services/api'
+import type { ActiveHealthBucket } from '@/lib/healthBucket'
 
 import { DashboardKpiCards } from './components/DashboardKpiCards'
-import { HealthDistributionHistogram, type HealthBucketKey } from './components/HealthDistributionHistogram'
+import { RealProfitCard } from './components/RealProfitCard'
+import { useFeatures } from '@/hooks/useFeatures'
+import { HealthDistributionHistogram } from './components/HealthDistributionHistogram'
 import { MonitoredCatalogGrid } from './components/MonitoredCatalogGrid'
 
 export default function DashboardPage() {
   const { getToken } = useAuth()
   const { user, isLoading: isLoadingUser } = useCurrentUser()
   const isCollaborator = user?.role === 'COLLABORATOR'
+  const isAdmin = user?.role === 'ADMIN'
+  const { hasFeature } = useFeatures()
 
   const [products, setProducts] = useState<Product[]>([])
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
@@ -30,7 +36,7 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retryTrigger, setRetryTrigger] = useState(0)
 
-  const [selectedBucket, setSelectedBucket] = useState<HealthBucketKey | null>(null)
+  const [selectedBucket, setSelectedBucket] = useState<ActiveHealthBucket | null>(null)
 
   useEffect(() => {
     // BLOQUEO RBAC: No disparamos ninguna petición hasta saber con certeza el rol del usuario
@@ -111,32 +117,36 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-6 pb-28 md:pb-12">
           <Navbar />
 
-          <section className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+          <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
               <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
                 Hola, {isCollaborator ? 'Colaborador' : 'Administrador'}
               </h1>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {isCollaborator
-                  ? 'Consulta los precios de venta al público para atención de salón.'
-                  : 'Aquí tienes el resumen de rentabilidad de tu negocio en tiempo real.'}
+                  ? 'Consultá los precios de venta al público para atención de salón.'
+                  : 'Acá tenés el resumen de rentabilidad de tu negocio en tiempo real.'}
               </p>
             </div>
 
             {!isCollaborator && (
-              <div className="hidden items-center gap-3 md:flex">
-                <Link
-                  href="/insumos"
-                  className="rounded-xl border border-gray-200 bg-white px-6 py-2.5 text-sm font-bold shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
-                >
-                  Actualizar Insumos
-                </Link>
-                <Link
-                  href="/productos/nuevo"
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700"
-                >
-                  <Plus className="size-4" /> Nuevo Producto
-                </Link>
+              <div className="flex flex-col gap-3 md:flex-row md:items-start lg:shrink-0">
+                {/* Solo ADMIN: GET /api/reports/weekly.pdf responde 403 a cualquier otro rol. */}
+                {isAdmin && <WeeklyReportDownload className="md:max-w-xs lg:items-end" />}
+                <div className="hidden items-center gap-3 md:flex">
+                  <Link
+                    href="/insumos"
+                    className="whitespace-nowrap rounded-xl border border-gray-200 bg-white px-6 py-2.5 text-sm font-bold shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
+                  >
+                    Actualizar insumos
+                  </Link>
+                  <Link
+                    href="/productos/nuevo"
+                    className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700"
+                  >
+                    <Plus className="size-4" /> Nuevo producto
+                  </Link>
+                </div>
               </div>
             )}
           </section>
@@ -151,10 +161,12 @@ export default function DashboardPage() {
             <>
               {!isCollaborator && (
                 <>
+                  {/* Ganancia real: solo el ADMIN y con el módulo de ventas (ADR-010). */}
+                  {isAdmin && hasFeature('sales') && <RealProfitCard />}
                   <DashboardKpiCards metrics={metrics} isLoading={isLoadingMetrics} />
                   <HealthDistributionHistogram
-                    products={products}
-                    isLoading={isLoadingProducts}
+                    metrics={metrics}
+                    isLoading={isLoadingMetrics}
                     selectedBucket={selectedBucket}
                     onSelectBucket={setSelectedBucket}
                   />

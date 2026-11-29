@@ -1,7 +1,7 @@
 // frontend/src/app/productos/[id]/page.tsx
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '@clerk/clerk-react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -16,11 +16,12 @@ import { EmptyState } from '@/components/empty-state'
 import { UnsavedChangesDialog } from '@/components/unsaved-changes-dialog'
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
 import { useUserRole } from '@/hooks/useUserRole'
+import { useToast } from '@/hooks/useToast'
 import { productSchema } from '@/schemas/productSchema'
 import { productService, type Product } from '@/services/productService'
 import { ingredientService, type Ingredient } from '@/services/ingredientService'
 import { ApiError } from '@/services/api'
-import { useRecipeStore, type RecipeState, type RecipeItem } from '@/stores/useRecipeStore'
+import { useRecipeStore, type RecipeState } from '@/stores/useRecipeStore'
 
 import { ProductMasterDataForm } from './components/ProductMasterDataForm'
 import { ProductRecipeBOM } from './components/ProductRecipeBOM'
@@ -31,6 +32,7 @@ import { ProductFinancialCockpit } from './components/ProductFinancialCockpit'
 import { ProductMobileSimulatorSheet } from './components/ProductMobileSimulatorSheet'
 import { ProductMobileFooter } from './components/ProductMobileFooter'
 import { ProductStatusBanner } from './components/ProductStatusBanner'
+import { productNoticeState } from '@/lib/productNotice'
 
 type ProductInput = z.input<typeof productSchema>
 
@@ -50,6 +52,7 @@ export default function ProductDetailPage() {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
   const [ingredientToDelete, setIngredientToDelete] = useState<{ id: string; name: string } | null>(null)
+  const [isRecipeDirty, setIsRecipeDirty] = useState(false)
 
   const [activeStrategy, setActiveStrategy] = useState<'target' | 'custom'>('target')
   const [flashingKey, setFlashingKey] = useState<'5' | '10' | null>(null)
@@ -57,12 +60,13 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState<Product | null>(null)
   const [availablePantry, setAvailablePantry] = useState<Ingredient[]>([])
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
+  const { toast, notify, dismiss: dismissToast } = useToast()
 
   const items = useRecipeStore((s: RecipeState) => s.items)
   const setItems = useRecipeStore((s: RecipeState) => s.setItems)
   const addIngredient = useRecipeStore((s: RecipeState) => s.addIngredient)
   const removeIngredient = useRecipeStore((s: RecipeState) => s.removeIngredient)
+  const updateQuantity = useRecipeStore((s: RecipeState) => s.updateQuantity)
   const setSalePrice = useRecipeStore((s: RecipeState) => s.setSalePrice)
   const setMinMarginPercent = useRecipeStore((s: RecipeState) => s.setMinMarginPercent)
   const resetStore = useRecipeStore((s: RecipeState) => s.reset)
@@ -74,11 +78,6 @@ export default function ProductDetailPage() {
 
   const hasRecipe = items.length > 0
 
-  const notify = (msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message: msg, type })
-    window.setTimeout(() => setToast(null), 3000)
-  }
-
   const { register, handleSubmit, reset, setValue, setError, control, formState: { errors, isDirty } } = useForm<ProductInput>({
     resolver: zodResolver(productSchema),
     mode: 'onChange',
@@ -89,7 +88,8 @@ export default function ProductDetailPage() {
   const watchedMinMargin = useWatch({ control, name: 'minMarginPercent' }) as string | number
   const targetMargin = watchedMinMargin !== '' && !isNaN(Number(watchedMinMargin)) ? Number(watchedMinMargin) : (product?.minMarginPercent ?? 30)
 
-  const { showDialog, confirmNavigation, cancelNavigation } = useUnsavedChangesWarning(!isCollaborator && isDirty && !isSaving && !isDeleting)
+  const hasUnsavedChanges = !isCollaborator && (isDirty || isRecipeDirty) && !isSaving && !isDeleting
+  const { showDialog, confirmNavigation, cancelNavigation } = useUnsavedChangesWarning(hasUnsavedChanges)
 
   useEffect(() => { setSalePrice(Number(watchedSalePrice) || 0) }, [watchedSalePrice, setSalePrice])
   useEffect(() => { setMinMarginPercent(Number(watchedMinMargin) || 0) }, [watchedMinMargin, setMinMarginPercent])
@@ -107,15 +107,34 @@ export default function ProductDetailPage() {
       if (!isCollaborator && ingredientsData) setAvailablePantry(ingredientsData)
 
       reset({ name: prodData.name, salePrice: String(prodData.salePrice), minMarginPercent: String(prodData.minMarginPercent ?? 30) })
-      setItems(prodData.ingredients.map((pi) => ({
-        ingredientId: pi.ingredientId,
-        name: pi.ingredient?.name || 'Insumo desconocido',
-        unit: pi.ingredient?.unit || 'u',
-        recipeUnit: pi.ingredient?.unit || 'u',
-        inputQty: Number(pi.quantity),
-        quantity: Number(pi.quantity),
-        unitCost: pi.ingredient?.currentCost || 0,
-      })))
+
+      // Mapeo inicial de receta: las cantidades menores a 1 kg o 1 l se muestran en gr o ml
+      setItems(prodData.ingredients.map((pi) => {
+        const baseUnit = pi.ingredient?.unit || 'u'
+        const baseQty = Number(pi.quantity)
+        let recipeUnit = baseUnit
+        let inputQty = baseQty
+
+        // Si la cantidad guardada en la base es menor a 1 kg/litro, la presentamos en gramos o mililitros
+        if (baseUnit === 'kg' && baseQty < 1) {
+          recipeUnit = 'gr'
+          inputQty = Math.round(baseQty * 1000)
+        } else if ((baseUnit === 'l' || baseUnit === 'litro') && baseQty < 1) {
+          recipeUnit = 'ml'
+          inputQty = Math.round(baseQty * 1000)
+        }
+
+        return {
+          ingredientId: pi.ingredientId,
+          name: pi.ingredient?.name || 'Insumo desconocido',
+          unit: baseUnit,
+          recipeUnit,
+          inputQty,
+          quantity: baseQty,
+          unitCost: pi.ingredient?.currentCost || 0,
+        }
+      }))
+
       setSalePrice(prodData.salePrice)
       setMinMarginPercent(Number(prodData.minMarginPercent ?? 30))
     }).catch((err) => {
@@ -148,20 +167,22 @@ export default function ProductDetailPage() {
 
   const handleAddIngredient = async (supply: Ingredient, inputQty: number, recipeUnit: string, baseQty: number) => {
     addIngredient({ ingredientId: supply.id, name: supply.name, unit: supply.unit, recipeUnit, inputQty, quantity: baseQty, unitCost: supply.currentCost })
-    try {
-      await productService.update(id!, { ingredients: (useRecipeStore.getState().items as RecipeItem[]).map(r => ({ ingredientId: r.ingredientId, quantity: r.quantity })) }, getToken)
-      setShowAddModal(false)
-      notify(`"${supply.name}" sumado a la receta`)
-    } catch { notify('Error al actualizar la receta', 'error') }
+    setIsRecipeDirty(true)
+    setShowAddModal(false)
+    notify(`"${supply.name}" sumado a la receta. Recordá guardar los cambios.`, 'info')
   }
 
   const confirmRemoveIngredient = async () => {
     if (!ingredientToDelete) return
     removeIngredient(ingredientToDelete.id)
-    try {
-      await productService.update(id!, { ingredients: (useRecipeStore.getState().items as RecipeItem[]).map(r => ({ ingredientId: r.ingredientId, quantity: r.quantity })) }, getToken)
-      notify(`"${ingredientToDelete.name}" eliminado de la receta`)
-    } catch { notify('Error al actualizar la receta', 'error') } finally { setIngredientToDelete(null) }
+    setIsRecipeDirty(true)
+    notify(`"${ingredientToDelete.name}" eliminado de la receta. Recordá guardar los cambios.`, 'info')
+    setIngredientToDelete(null)
+  }
+
+  const handleUpdateQuantity = (id: string, inputQty: number, recipeUnit: string, baseQty: number) => {
+    updateQuantity(id, baseQty, inputQty, recipeUnit)
+    setIsRecipeDirty(true)
   }
 
   const handleFormSubmit = async (data: ProductInput) => {
@@ -171,6 +192,7 @@ export default function ProductDetailPage() {
       const updated = await productService.update(id!, { name: String(data.name), salePrice: Number(data.salePrice), minMarginPercent: Number(data.minMarginPercent), ingredients: items.map(i => ({ ingredientId: i.ingredientId, quantity: Number(i.quantity) })) }, getToken)
       setProduct(updated)
       reset({ name: updated.name, salePrice: String(updated.salePrice), minMarginPercent: String(updated.minMarginPercent ?? 30) })
+      setIsRecipeDirty(false)
       notify('Producto guardado exitosamente', 'success')
       setIsSimulatorOpen(false)
     } catch (err) {
@@ -192,35 +214,48 @@ export default function ProductDetailPage() {
     try {
       setIsDeleting(true)
       await productService.delete(id!, getToken)
-      notify('Producto eliminado correctamente.')
-      setTimeout(() => navigate('/productos'), 600)
+      // El aviso viaja a la lista: mostrado acá, se perdía al redirigir (#432).
+      navigate('/productos', { state: productNoticeState('Producto eliminado correctamente.') })
     } catch (err) {
       notify(err instanceof ApiError ? err.message : 'No se pudo eliminar el producto.', 'error')
       setIsDeleting(false); setShowDeleteModal(false)
     }
   }
 
-  if (isLoading || isRoleLoading) return <main className="min-h-screen bg-gray-50 px-4 pt-5 dark:bg-gray-950"><div className="mx-auto max-w-md md:max-w-5xl lg:max-w-6xl space-y-6"><div className="h-10 w-48 animate-pulse rounded-2xl bg-gray-200 dark:bg-gray-800" /><div className="h-64 w-full animate-pulse rounded-3xl bg-gray-200 dark:bg-gray-800" /></div></main>
-  if (loadError || !product) return <main className="min-h-screen bg-gray-50 px-4 pt-5 dark:bg-gray-950"><div className="mx-auto max-w-md md:max-w-5xl lg:max-w-6xl"><Navbar title="Producto no encontrado" backHref="/productos" /><div className="mt-8"><EmptyState icon={<Package className="size-6" />} title="Ficha técnica inexistente" description={loadError || 'No pudimos encontrar los datos del producto solicitado.'} actionLabel="Volver al catálogo" onAction={() => navigate('/productos')} /></div></div><BottomNav /></main>
+  const existingIngredientIds = useMemo(
+    () => items.map((item) => item.ingredientId),
+    [items]
+  )
+
+  const handleIngredientCreated = (created: Ingredient) => {
+    setAvailablePantry((prev) =>
+      [...prev, created].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+    )
+    notify(`Insumo "${created.name}" creado y elegido.`, 'info')
+  }
+
+  if (isLoading || isRoleLoading) return <main className="min-h-screen bg-gray-50 pt-5 dark:bg-gray-950"><div className="mx-auto max-w-md space-y-6 px-4 md:max-w-5xl md:px-8 lg:max-w-6xl lg:px-12"><div className="h-10 w-48 animate-pulse rounded-2xl bg-gray-200 dark:bg-gray-800" /><div className="h-64 w-full animate-pulse rounded-3xl bg-gray-200 dark:bg-gray-800" /></div></main>
+  if (loadError || !product) return <main className="min-h-screen bg-gray-50 pt-5 dark:bg-gray-950"><div className="mx-auto max-w-md px-4 md:max-w-5xl md:px-8 lg:max-w-6xl lg:px-12"><Navbar title="Producto no encontrado" backHref="/productos" /><div className="mt-8"><EmptyState icon={<Package className="size-6" />} title="Ficha técnica inexistente" description={loadError || 'No pudimos encontrar los datos del producto solicitado.'} actionLabel="Volver al catálogo" onAction={() => navigate('/productos')} /></div></div><BottomNav /></main>
 
   const simulatorProps = { cost, margin, targetMargin, hasRecipe, watchedSalePrice: watchedSalePrice as string | number, isSaving, activeStrategy, flashingKey, register, setValue, errors, onAdjustPriceFactor: adjustPriceFactor, onApplySuggestedMargin: applySuggestedMargin, onSave, setActiveStrategy }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 pb-44 pt-5 text-gray-900 md:px-8 md:pb-16 lg:px-12 dark:bg-gray-950 dark:text-gray-100">
-      {toast && <ToastAlert key={`${toast.type}-${toast.message}`} message={toast.message} type={toast.type} />}
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6 md:max-w-5xl lg:max-w-6xl">
+    <main className="min-h-screen bg-gray-50 pb-[calc(13rem+env(safe-area-inset-bottom))] pt-5 text-gray-900 md:pb-16 dark:bg-gray-950 dark:text-gray-100">
+      {toast && <ToastAlert key={toast.id} title={toast.title} type={toast.type} onClose={dismissToast} />}
+      {/* El relleno lateral va dentro del contenedor, como en las demás pantallas: así la barra de arriba no se corre (#497). */}
+      <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 md:max-w-5xl md:px-8 lg:max-w-6xl lg:px-12">
         <Navbar title={product.name} backHref="/productos" />
         <ProductStatusBanner isCollaborator={isCollaborator} hasRecipe={hasRecipe} hasCriticalMargin={margin < -100} isHealthy={isHealthy} hasHealthyMargin={margin >= 100} targetMargin={targetMargin} margin={margin} />
         <form onSubmit={onSave} noValidate>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
             <div className={`space-y-6 ${isCollaborator ? 'lg:col-span-12 max-w-3xl mx-auto w-full' : 'lg:col-span-7'}`}>
               <ProductMasterDataForm isCollaborator={isCollaborator} isDirty={isDirty} productName={product.name} salePrice={product.salePrice} register={register} setValue={setValue} errors={errors} watchedMinMargin={watchedMinMargin} />
-              <ProductRecipeBOM isCollaborator={isCollaborator} items={items} onAddIngredient={() => setShowAddModal(true)} onRemoveIngredient={(id, name) => setIngredientToDelete({ id, name })} />
+              <ProductRecipeBOM isCollaborator={isCollaborator} items={items} salePrice={Number(watchedSalePrice) || 0} onAddIngredient={() => setShowAddModal(true)} onRemoveIngredient={(id, name) => setIngredientToDelete({ id, name })} onUpdateQuantity={handleUpdateQuantity} />
               {!isCollaborator && (
                 <section className="rounded-3xl border border-rose-100 bg-rose-50/40 p-5 dark:border-rose-900/30 dark:bg-rose-950/20">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div><h3 className="text-sm font-bold text-rose-900 dark:text-rose-200">Eliminar este producto</h3><p className="text-xs text-rose-600 dark:text-rose-400">Se borrará la ficha técnica y todas sus relaciones.</p></div>
-                    <button type="button" onClick={() => setShowDeleteModal(true)} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"><Trash2 className="size-4" /> Eliminar Producto</button>
+                    <div><h3 className="text-sm font-bold text-rose-900 dark:text-rose-200">Eliminar este producto</h3><p className="text-xs text-rose-700 dark:text-rose-400">Se borrará la ficha técnica y todas sus relaciones.</p></div>
+                    <button type="button" onClick={() => setShowDeleteModal(true)} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"><Trash2 className="size-4" /> Eliminar producto</button>
                   </div>
                 </section>
               )}
@@ -230,7 +265,7 @@ export default function ProductDetailPage() {
           <ProductMobileFooter isCollaborator={isCollaborator} watchedSalePrice={watchedSalePrice as string | number} gain={gain} cost={cost} margin={margin} targetMargin={targetMargin} itemsCount={items.length} isSaving={isSaving} onOpenSimulator={() => setIsSimulatorOpen(true)} />
         </form>
       </div>
-      {showAddModal && !isCollaborator && <ProductAddIngredientModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} availablePantry={availablePantry} isLoadingSupplies={false} onAdd={handleAddIngredient} />}
+      {showAddModal && !isCollaborator && <ProductAddIngredientModal isOpen={showAddModal} onClose={() => setShowAddModal(false)} availablePantry={availablePantry} existingIngredientIds={existingIngredientIds} isLoadingSupplies={false} onAdd={handleAddIngredient} onIngredientCreated={handleIngredientCreated} />}
       <ProductDeleteDialog isOpen={showDeleteModal} isDeleting={isDeleting} productName={product.name} onClose={() => setShowDeleteModal(false)} onConfirm={handleDeleteProduct} />
       <ProductRemoveIngredientDialog ingredientName={ingredientToDelete?.name || null} onClose={() => setIngredientToDelete(null)} onConfirm={confirmRemoveIngredient} />
       {!isCollaborator && <ProductMobileSimulatorSheet isOpen={isSimulatorOpen} onClose={() => setIsSimulatorOpen(false)} gain={gain} {...simulatorProps} />}

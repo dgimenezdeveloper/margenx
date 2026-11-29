@@ -1,19 +1,20 @@
 'use client'
 
 import { ArrowLeft, Building2, Database, Mail, ShieldCheck, UserRound, Users } from 'lucide-react'
-import { Link } from 'react-router-dom'
+
+import { PublicSessionLink } from '@/components/public-session-link'
 
 const privacyPoints = [
   {
     title: 'Cuenta y acceso',
     description:
-      'Guardamos la identidad del usuario activa en la cuenta, su email de contacto, el rol asignado (ADMIN o COLLABORATOR) y la relación con el comercio correspondiente. Clerk gestiona la autenticación y la sesión.',
+      'Guardamos los datos de cada persona que usa tu cuenta: su correo, su rol (administrador o colaborador) y el comercio al que pertenece. Clerk se encarga del inicio de sesión.',
     icon: UserRound,
   },
   {
     title: 'Comercio y negocio',
     description:
-      'Registramos el nombre del comercio, el slug único, la información de la cuenta y la configuración operativa del negocio que se usa para personalizar la app y la seguridad por tenant.',
+      'Registramos el nombre del comercio, el nombre corto que usa la dirección de correo de tus listas de precios y la configuración de tu cuenta, como el margen mínimo. Los datos de cada comercio quedan separados de los de los demás.',
     icon: Building2,
   },
   {
@@ -35,12 +36,11 @@ export default function PrivacyPage() {
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-10 pt-5 md:max-w-4xl md:px-8 md:pt-8">
         <div className="mb-5 flex items-center justify-between gap-3 md:mb-7">
-          <Link
-            to="/"
+          <PublicSessionLink
+            signedOut={{ to: '/', label: 'Volver a la web' }}
+            icon={<ArrowLeft className="size-4" aria-hidden="true" />}
             className="absolute left-5 top-5 inline-flex items-center gap-2 text-sm font-semibold text-gray-500 transition hover:text-indigo-600"
-          >
-            <ArrowLeft className="size-4" /> Volver a la web
-          </Link>
+          />
         </div>
 
         <article className="rounded-[28px] border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:p-8">

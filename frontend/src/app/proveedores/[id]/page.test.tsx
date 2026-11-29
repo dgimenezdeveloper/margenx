@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api'
 import { supplierService, type SupplierDetail } from '@/services/supplierService'
 import SupplierDetailPage from './page'
+
+/** La búsqueda espera 300 ms antes de ir a la API: margen para entornos cargados. */
+const BUSQUEDA = { timeout: 3000 }
 
 const getToken = vi.fn().mockResolvedValue('token')
 
@@ -24,7 +27,7 @@ vi.mock('@/lib/useCurrentUser', () => ({
 
 vi.mock('@/services/supplierService', () => ({
   supplierService: {
-    getById: vi.fn(),
+    getPage: vi.fn(),
     addPackaging: vi.fn(),
     removePackaging: vi.fn(),
   },
@@ -82,6 +85,12 @@ const mockSupplier: SupplierDetail = {
   ],
 }
 
+/** Respuesta de GET /suppliers/:id con las presentaciones en una sola página. */
+const unaPagina = (supplier: SupplierDetail) => ({
+  supplier,
+  meta: { total: supplier.ingredients.length, page: 1, limit: 20, totalPages: supplier.ingredients.length === 0 ? 0 : 1 },
+})
+
 function renderPage(supplierId = 'sup-marjuanc') {
   return render(
     <MemoryRouter initialEntries={[`/proveedores/${supplierId}`]}>
@@ -95,7 +104,7 @@ function renderPage(supplierId = 'sup-marjuanc') {
 describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(supplierService.getById).mockResolvedValue(mockSupplier)
+    vi.mocked(supplierService.getPage).mockResolvedValue(unaPagina(mockSupplier))
   })
 
   it('Escenario Gherkin "Ver presentaciones": ve las cuatro con insumo, código y precio', async () => {
@@ -109,7 +118,7 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     expect(items).toHaveLength(4)
 
     expect(within(items[0]).getByText('Harina de trigo 000')).toBeInTheDocument()
-    expect(within(items[0]).getByText('SKU: HAR188')).toBeInTheDocument()
+    expect(items[0]).toHaveTextContent('HAR188')
     expect(within(items[0]).getByText('$18.406,25')).toBeInTheDocument()
 
     expect(within(items[1]).getByText('Harina de trigo 0000')).toBeInTheDocument()
@@ -160,10 +169,10 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     // Regresión [RV341-B1]: comprobar que las demás presentaciones predeterminadas conservan su estado
     const list = screen.getByRole('list', { name: 'Presentaciones mayoristas' })
     const items = within(list).getAllByRole('listitem')
-    expect(within(items[0]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[1]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[2]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[3]).queryByText('Predeterminada')).toBeNull()
+    expect(within(items[0]).getByRole('img', { name: 'Presentación predeterminada' })).toBeInTheDocument()
+    expect(within(items[1]).getByRole('img', { name: 'Presentación predeterminada' })).toBeInTheDocument()
+    expect(within(items[2]).getByRole('img', { name: 'Presentación predeterminada' })).toBeInTheDocument()
+    expect(within(items[3]).queryByRole('img', { name: 'Presentación predeterminada' })).toBeNull()
   })
 
   it('Escenario Gherkin "Código repetido": error 409 se muestra en el campo y no se guarda', async () => {
@@ -193,7 +202,7 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     const user = userEvent.setup()
     vi.mocked(supplierService.removePackaging).mockRejectedValue(
       new ApiError(
-        'No puedes eliminar la presentación predeterminada mientras existan otras. Selecciona otra como predeterminada primero.',
+        'No podés eliminar la presentación predeterminada mientras haya otras. Elegí otra como predeterminada primero.',
         409
       )
     )
@@ -204,11 +213,14 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     await user.click(screen.getByRole('button', { name: 'Quitar presentación de Harina de trigo 000' }))
 
     expect(screen.getByRole('dialog')).toHaveTextContent('¿Quitar presentación de Harina de trigo 000?')
+    // #434: el modal no repite la presentación ni el precio, y Cancelar tiene hover en modo oscuro.
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('$18.406,25')
+    expect(screen.getByRole('button', { name: 'Cancelar' }).className).toContain('dark:hover:bg-gray-700')
     await user.click(screen.getByRole('button', { name: 'Sí, quitar' }))
 
     expect(
       await screen.findByText(
-        'No puedes eliminar la presentación predeterminada mientras existan otras. Selecciona otra como predeterminada primero.'
+        'No podés eliminar la presentación predeterminada mientras haya otras. Elegí otra como predeterminada primero.'
       )
     ).toBeInTheDocument()
     expect(supplierService.removePackaging).toHaveBeenCalledWith(expect.any(Function), 'sup-marjuanc', 'ing-1')
@@ -232,7 +244,13 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     renderPage()
 
     await screen.findByRole('heading', { level: 1, name: 'Distribuidora MarJuanC Alimentos' })
-    await user.click(screen.getByRole('button', { name: 'Hacer predeterminada' }))
+    await user.click(screen.getByRole('button', { name: /Usar como predeterminada la presentación de Manteca/ }))
+
+    // Escenario "Confirmación" (#434): antes de cambiar el costo, pide confirmación.
+    const dialog = await screen.findByRole('dialog', { name: '¿Cambiar la presentación predeterminada?' })
+    expect(supplierService.addPackaging).not.toHaveBeenCalled()
+    expect(dialog).toHaveTextContent('Manteca en bloque mayorista')
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar cambio' }))
 
     await waitFor(() => {
       expect(supplierService.addPackaging).toHaveBeenCalledWith(
@@ -251,24 +269,120 @@ describe('SupplierDetailPage (/proveedores/:id) — Escenarios Gherkin', () => {
     // Regresión [RV341-B1]: Manteca se vuelve predeterminada sin desmarcar a Harina 000, Harina 0000 ni Azúcar
     const list = screen.getByRole('list', { name: 'Presentaciones mayoristas' })
     const items = within(list).getAllByRole('listitem')
-    expect(within(items[0]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[1]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[2]).getByText('Predeterminada')).toBeInTheDocument()
-    expect(within(items[3]).getByText('Predeterminada')).toBeInTheDocument()
+    for (const item of items) {
+      expect(within(item).getByRole('img', { name: 'Presentación predeterminada' })).toBeInTheDocument()
+    }
   })
 
   it('muestra estado de error con botón Reintentar si falla la carga inicial', async () => {
     const user = userEvent.setup()
-    vi.mocked(supplierService.getById).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    vi.mocked(supplierService.getPage).mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
     renderPage()
 
     expect(await screen.findByText('Error al cargar el proveedor')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument()
 
-    vi.mocked(supplierService.getById).mockResolvedValueOnce(mockSupplier)
+    vi.mocked(supplierService.getPage).mockResolvedValueOnce(unaPagina(mockSupplier))
     await user.click(screen.getByRole('button', { name: /reintentar/i }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Distribuidora MarJuanC Alimentos' })).toBeInTheDocument()
+  })
+})
+describe('SupplierDetailPage - presentaciones paginadas y búsqueda (#350)', () => {
+  const TOTAL = 67
+  const presentacion = (i: number) => ({
+    id: `si-${i}`,
+    supplierCode: `ART${String(i).padStart(3, '0')}`,
+    rawDescription: `ARTICULO ${i}`,
+    packageSize: 25,
+    packageUnit: 'kg',
+    packagePrice: 18406.25,
+    isDefault: i % 2 === 0,
+    isQuarantined: i === 66,
+    ingredient: { id: `ing-${i}`, name: `Harina de trigo 000 lote ${i}`, unit: 'kg' },
+  })
+  const semillas = { ...presentacion(60), id: 'si-sesamo', ingredient: { id: 'ing-sesamo', name: 'Semillas de sésamo La Molinera', unit: 'kg' } }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(supplierService.getPage).mockImplementation(async (_getToken, _id, params) => {
+      if (params.search) {
+        return { supplier: { ...mockSupplier, ingredients: [semillas] }, meta: { total: 1, page: 1, limit: params.limit, totalPages: 1 } }
+      }
+      const start = (params.page - 1) * params.limit
+      const ingredients = Array.from({ length: Math.min(params.limit, TOTAL - start) }, (_, i) => presentacion(start + i))
+      return {
+        supplier: { ...mockSupplier, ingredients },
+        meta: { total: TOTAL, page: params.page, limit: params.limit, totalPages: Math.ceil(TOTAL / params.limit) },
+      }
+    })
+  })
+
+  it('muestra 20 de 67 presentaciones con paginador y contadores sobre el total', async () => {
+    renderPage()
+
+    expect(await screen.findByText('Presentaciones del proveedor (67)')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1–20 de 67 presentaciones')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Presentaciones mayoristas' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(20)
+
+    // Predeterminadas y en cuarentena se cuentan sobre las 67, no sobre la página visible.
+    const predeterminadas = within(screen.getByText('Predeterminadas').parentElement as HTMLElement)
+    await waitFor(() => expect(predeterminadas.getByText('34')).toBeInTheDocument())
+    expect(within(screen.getByText('En cuarentena').parentElement as HTMLElement).getByText('1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }))
+    expect(await screen.findByText('Mostrando 21–40 de 67 presentaciones')).toBeInTheDocument()
+    expect(supplierService.getPage).toHaveBeenCalledWith(expect.any(Function), 'sup-marjuanc', { page: 2, limit: 20, search: '' })
+  })
+
+  it('busca presentaciones en la API y avisa si no hay coincidencias', async () => {
+    renderPage()
+    await screen.findByText('Mostrando 1–20 de 67 presentaciones')
+
+    fireEvent.change(screen.getByLabelText('Buscar presentaciones por insumo o código'), { target: { value: 'sesamo' } })
+    expect(await screen.findByText('Semillas de sésamo La Molinera', undefined, BUSQUEDA)).toBeInTheDocument()
+    expect(supplierService.getPage).toHaveBeenLastCalledWith(expect.any(Function), 'sup-marjuanc', { page: 1, limit: 20, search: 'sesamo' })
+
+    vi.mocked(supplierService.getPage).mockResolvedValueOnce({
+      supplier: { ...mockSupplier, ingredients: [] },
+      meta: { total: 0, page: 1, limit: 20, totalPages: 0 },
+    })
+    fireEvent.change(screen.getByLabelText('Buscar presentaciones por insumo o código'), { target: { value: 'azafran' } })
+    expect(await screen.findByText('No hay presentaciones que coincidan con "azafran".', undefined, BUSQUEDA)).toBeInTheDocument()
+  })
+})
+
+describe('SupplierDetailPage - datos del proveedor (#362)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(supplierService.getPage).mockResolvedValue(unaPagina(mockSupplier))
+  })
+
+  it('agrupa teléfono, correo y dirección en una lista rotulada debajo del nombre', async () => {
+    renderPage()
+    const titulo = await screen.findByRole('heading', { level: 1, name: 'Distribuidora MarJuanC Alimentos' })
+    const datos = screen.getByRole('list', { name: 'Datos de contacto' })
+    const items = within(datos).getAllByRole('listitem')
+    expect(items.map((li) => li.textContent)).toEqual([
+      'Teléfono: +54 11 3758-0195',
+      'Correo: ventas@marjuanc.com',
+      'Dirección: Grito de Asencio 3632',
+    ])
+    // Misma columna que el nombre: se lee de arriba hacia abajo y no compite con el título.
+    expect(titulo.closest('[data-testid="supplier-identity"]')).toContainElement(datos)
+    for (const li of items) {
+      expect(li.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full', 'wrap-anywhere']))
+    }
+  })
+
+  it('sin datos de contacto no muestra una lista vacía', async () => {
+    vi.mocked(supplierService.getPage).mockResolvedValue(
+      unaPagina({ ...mockSupplier, contactPhone: null, email: null, address: null })
+    )
+    renderPage()
+    await screen.findByRole('heading', { level: 1, name: 'Distribuidora MarJuanC Alimentos' })
+    expect(screen.queryByRole('list', { name: 'Datos de contacto' })).toBeNull()
   })
 })

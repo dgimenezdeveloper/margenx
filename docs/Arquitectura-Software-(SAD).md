@@ -1,8 +1,8 @@
 # Documento de Arquitectura de Software
 
 ## Proyecto: MargenX — Control de Márgenes en Tiempo Real
-**Versión:** 2.2 (Sincronización Sprint 5 — integración real con n8n y backlog reprogramado)
-**Fecha de Actualización:** 24 de Octubre de 2026
+**Versión:** 3.2 (Sprint 7: módulo de ventas y control de módulos)
+**Fecha de Actualización:** 22 de Noviembre de 2026
 
 ---
 
@@ -85,7 +85,41 @@ Ante la observación de la cátedra respecto a que las PyMEs argentinas operan c
 - Pasarela de cobros o pasarelas de pago de suscripción SaaS real.
 - Notificaciones mediante la API comercial de WhatsApp Business (Meta) — descartada en la fase de MVP debido a su modelo tarifario por conversación; la comunicación crítica se resuelve a costo $0 mediante relay SMTP autenticado vía Brevo, notificaciones In-App y Web Push Notifications.
 - Multi-sucursal dentro de una misma cuenta de comercio.
+- Facturación electrónica (ARCA): el módulo de ventas emite un ticket **no fiscal** con la leyenda "Comprobante no válido como factura" (ADR-010).
+- Stock de insumos, compras con pedido a proveedores y reposición con cantidades: quedan para la Fase 2, porque exigen una carga inicial de stock por comercio y cambian el dominio de insumos y recetas (ADR-010).
 - Historial exhaustivo de auditoría de modificaciones de usuarios (más allá de la trazabilidad de costos e historial de precios).
+
+### Alcance de la cursada y Fase 2
+
+La entrega final de la cursada es el **05/12/2026** (aviso de la docente del 12/11/2026), con el congelamiento de funcionalidades el **28/11/2026** (§6). El equipo confirmó el 14/11/2026 que Smart Purchasing, el reporte semanal en PDF y la invitación de colaboradores entran en la cursada. Esta es la **tabla única** de alcance: la especificación funcional y los entregables la citan o la copian sin cambios. El estado de cada capacidad (*Disponible*, *Planificado* o *Propuesta*) está en `docs/especificacion-funcional.md` §11. En qué versión de la Fase 2 entra cada capacidad, con sus fechas estimadas, riesgos y milestones, está en la hoja de ruta (`docs/roadmap.md`).
+
+| Capacidad | Alcance | Fuente |
+| :---- | :---- | :---- |
+| Insumos, productos en borrador, recetas y cálculo del margen en vivo | Cursada (Sprints 0 a 2) | §6, ADR-004 |
+| Panel de rentabilidad con semáforo y métricas sobre todo el catálogo | Cursada (Sprints 3 y 6) | §6, especificación §6 |
+| Roles `ADMIN` y `COLLABORATOR` con los datos financieros ocultos al colaborador | Cursada (Sprint 3) | ADR-007, especificación §8 |
+| Proveedores, presentaciones y costo vigente desde la predeterminada | Cursada (Sprints 3 y 5) | ADR-005, especificación §4 |
+| Ingesta de listas por correo, filtro de descarte y cuarentena | Cursada (Sprints 4 y 5) | ADR-005, especificación §5 |
+| Recálculo en cascada y alerta de margen por correo | Cursada (Sprint 4) | §2, especificación §6 |
+| PWA instalable con sesión persistente | Cursada (Sprint 5) | ADR-006 |
+| Invitar y dar de baja colaboradores desde Perfil | Cursada (Sprint 6) | ADR-008, especificación §8 |
+| Compras inteligentes (Smart Purchasing, RF-15) | Cursada (Sprint 6) | §6, especificación §7 |
+| Reporte semanal de márgenes en PDF por correo y descarga desde la app | Cursada (Sprint 6) | §2, §6 |
+| Documentación interactiva de la API (Swagger / OpenAPI) | Cursada (Sprint 7) | §6 |
+| Lighthouse > 90 a 360 px (RNF-01, RNF-02) | Cursada (Sprint 7) | §6 |
+| Módulo de ventas con ticket no fiscal, caja por turnos y ganancia real, detrás del control de módulos por plan y por cuenta (prendido en la cuenta Demo de staging y, desde la v1.0.0, en la de producción, por decisión del 27/11) | Cursada (Sprint 7) | ADR-010, especificación §13 |
+| Compras sugeridas por impacto en el margen (sin calculadora de bultos ni pedido semanal) | Cursada (Sprint 7) | ADR-010, especificación §7 |
+| Release `v1.0.0` | Cursada (Sprint 7) | §6, `docs/runbook-release.md` |
+| Monitor de disponibilidad de producción y staging | Fase 2 (v1.1) | §2 |
+| Stock de insumos descontado por receta desde las ventas, compras con pedido y reposición con cantidades | Fase 2 (v1.1) | ADR-010 |
+| Planes pagos sobre el control de módulos (qué módulos trae cada plan) | Fase 2 (v1.2) | ADR-010 |
+| Facturación electrónica de ARCA | Fase 2 (v1.3) | ADR-010, `docs/roadmap.md` |
+| Permisos granulares y roles intermedios; invitar a otro `ADMIN` y cambiar roles | Fase 2 (v1.1) | ADR-007, ADR-008, `docs/roadmap.md` |
+| Backoffice interno de cuentas, período de prueba y borrado de cuenta (mientras tanto, Concierge MVP) | Fase 2 (v1.2) | `docs/propuesta-proyecto.md` §13.1, ADR-008, `docs/roadmap.md` |
+| Publicación en Google Play como Trusted Web Activity | Fase 2 (lanzamiento Android) | `docs/roadmap.md` |
+| Moneda y cotización ARS/USD | Fase 2 (v1.3) | `docs/retrospectivas/acta-cierre-sprint-5.md` §5, `docs/roadmap.md` |
+| Aviso al rechazar un precio en cuarentena | Fase 2 (propuesta) | ADR-005 |
+| Starter pack por rubro, alta de insumo desde la receta, bandeja de códigos no mapeados, notificación en la app, Telegram y push, y vista de precios para el colaborador | Propuesta sin sprint: no comprometida en la cursada | especificación §11 |
 
 ---
 
@@ -98,16 +132,19 @@ Las dos direcciones se autentican con la cabecera `x-margenx-webhook-secret`.
 | Evento | Dirección y disparador | Payload principal | Destino | Estado |
 | :---- | :---- | :---- | :---- | :---- |
 | `margin.alert.triggered` | Backend → n8n, después de la transacción en la que un producto cruzó su margen mínimo (edición manual del costo, presentación predeterminada o liberación de cuarentena) | `{ accountId, accountSlug, tradeName, ownerEmail, ingredient: { id, name }, affectedProductsCount, criticalProducts, triggeredAt }` | Webhook `margin-alert` de n8n (URL en `N8N_MARGIN_ALERT_WEBHOOK_URL`) | Implementado |
+| `collaborator.invitation.created` | Backend → n8n, al crear una invitación de colaborador (Clerk la crea sin su mail) | `{ email, tradeName, inviterEmail, invitationUrl, expiresInDays }` | Webhook `collaborator-invitation` de n8n (URL en `N8N_INVITATION_WEBHOOK_URL`); responde 200 recién después del envío | Implementado (ADR-008) |
 | `supplier.pricelist.received` | n8n → backend, al recibir una lista mayorista por correo | `{ accountSlug, items: [{ code, description, price }] }` | `POST /api/webhooks/supplier-prices` | Implementado (reglas en ADR-005) |
-| `report.weekly.requested` | Cron de n8n los lunes a las 08:00, consultando la API | `{ accountId, ownerEmail, periodStart, periodEnd }` | A definir | Planificado (Sprint 6) |
+| `report.weekly.requested` | n8n → backend, con un disparador semanal los lunes a las 08:00 (hora de Argentina), solo en producción | Sin cuerpo: n8n pide `GET /api/internal/reports/accounts` y, por cada cuenta, `GET /api/internal/reports/weekly/:slug`, que devuelve el reporte ya calculado | Endpoints internos del backend, por la red interna de Docker (`MARGENX_INTERNAL_API_URL`, `MARGENX_INTERNAL_DEV_API_URL`); Nginx niega `/api/internal/` desde afuera. n8n genera el PDF con Gotenberg y lo envía por Brevo al Administrador | Implementado (ADR-009) |
+| Descarga del reporte desde la app | Backend → n8n, cuando el Administrador pide el PDF (`GET /api/reports/weekly.pdf`) | El mismo reporte ya calculado | Webhook `report-pdf` de n8n (URL en `N8N_REPORT_PDF_WEBHOOK_URL`); responde con el PDF, generado con el mismo Gotenberg que el del correo | Implementado (ADR-009) |
 | `ingredient.cost.updated` | Backend, en cada actualización de costo de insumo | `{ accountId, ingredientId, previousCost, newCost, updatedBy }` | A definir | Propuesta (no planificado) |
 
 ### Tareas resueltas por n8n
 
 1. **Alertas de margen bajo:** al recibir `margin.alert.triggered`, n8n responde inmediatamente con `200 OK` al backend y procesa de forma asíncrona una plantilla HTML responsive con diseño accesible (WCAG AA). Despacha el correo a través del relay SMTP autenticado de Brevo (`smtp-relay.brevo.com:587`, STARTTLS) firmado por `alertas@margenx.tech`.
-2. **Ingesta de listas de precios:** n8n lee el adjunto recibido en `precios-<slug>@margenx.tech`, normaliza las columnas, envía el lote al backend y manda al dueño el resumen con el resultado (`infra/n8n/README.md`, ADR-005).
-3. **Reporte PDF semanal** · *Planificado (Sprint 6)*: n8n consultaría la API del backend, generaría un PDF con los márgenes de todos los productos y lo enviaría al Administrador los lunes. El endpoint de consulta todavía no existe.
-4. **(Stretch goal)** Recordatorio automático si un insumo no actualiza su costo hace más de N días.
+2. **Invitación de colaboradores:** al recibir `collaborator.invitation.created`, n8n valida que el enlace sea de aceptación de Clerk, arma el mail en español con la plantilla de MargenX y lo envía por Brevo desde `alertas@margenx.tech`. Responde 200 al backend solo después del envío; si falla, el backend informa que el mail no salió y el Administrador copia el enlace desde Perfil (ADR-008).
+3. **Ingesta de listas de precios:** n8n lee el adjunto recibido en `precios-<slug>@margenx.tech`, normaliza las columnas, envía el lote al backend y manda al dueño el resumen con el resultado (`infra/n8n/README.md`, ADR-005).
+4. **Reporte semanal de márgenes en PDF** (ADR-009): los lunes a las 08:00 (solo producción), n8n pide al backend las cuentas activas y el reporte de cada una, arma el HTML A4 con la plantilla compartida de los mails, lo convierte a PDF con Gotenberg (contenedor solo en la red interna) y lo envía por Brevo al Administrador, con el PDF adjunto. El backend calcula todos los números con `Prisma.Decimal` y la misma lógica del panel; n8n no lee la base ni calcula márgenes. La descarga desde la app usa el mismo generador a través del webhook `report-pdf`. Una cuenta que falla (error del backend, cuenta sin correo de Administrador, PDF o envío fallido) no frena a las demás y se avisa a Discord sin datos personales. Staging se prueba con un disparador manual contra `backend-dev`. Workflow: `infra/n8n/workflows/reporte-semanal.json`.
+5. **Costos sin actualizar**: el recordatorio de insumos que no cambian de costo hace más de 30 días va como una sección del reporte semanal, sin un workflow aparte.
 
 **Regla de arquitectura:** n8n **nunca** escribe directamente en la base de datos de producción ni contiene lógica de negocio (el cálculo de margen vive exclusivamente en el backend). n8n consume eventos, orquesta notificaciones y envía las listas de precios a la API, que es la única que escribe — esto mantiene el monolito como única fuente de verdad y evita acoplamientos frágiles.
 
@@ -116,6 +153,8 @@ Para mitigar el riesgo de saturación de memoria RAM en el servidor ante proceso
 - Evalúa el consumo real de memoria del host.
 - Si supera el umbral del **85%**, ejecuta `docker stats --no-stream` para identificar los contenedores que más demandan memoria.
 - Construye y despacha un mensaje Embed enriquecido a Discord con mención a DevOps, incorporando un periodo de bloqueo de 30 minutos para evitar saturación de notificaciones.
+
+**Monitor de disponibilidad** · *Fase 2 (v1.1)*, pasado del Sprint 7 el 22/11/2026 porque el Scrum Master toma el módulo de ventas (ADR-010): un workflow de n8n consulta cada 5 minutos el healthcheck de la API y el frontend de producción y de staging, y avisa a Discord la caída después de 2 fallas seguidas y la recuperación. Guarda su estado en los datos estáticos del workflow, sin escribir en la base.
 
 ---
 
@@ -134,12 +173,17 @@ erDiagram
     INGREDIENT ||--o{ PRICE_HISTORY : "audita"
     SUPPLIER ||--o{ SUPPLIER_INGREDIENT : "ofrece"
     INGREDIENT ||--o{ SUPPLIER_INGREDIENT : "se_adquiere_como"
+    ACCOUNT ||--o{ ACCOUNT_FEATURE : "excepciones_de_modulo"
+    ACCOUNT ||--o{ CASH_SHIFT : "abre_turnos"
+    CASH_SHIFT ||--o{ SALE : "registra"
+    SALE ||--o{ SALE_ITEM : "detalla"
+    PRODUCT |o--o{ SALE_ITEM : "se_vende_como"
 
     ACCOUNT {
         string id PK "uuid"
         string businessName "Nombre comercial"
         string slug UK "Identificador URL para correos"
-        string subscriptionPlan "FREE | PRO"
+        string subscriptionPlan "FREE | BASIC | PRO | BUSINESS (módulos por plan: ADR-010)"
         datetime trialEndsAt "Vencimiento freemium (opcional)"
         boolean isActive "Estado de cuenta"
         decimal defaultMinMarginPercent "Decimal(5,2) Margen global inicial"
@@ -159,6 +203,7 @@ erDiagram
         string id PK "uuid"
         string accountId FK "uuid"
         string name "Nombre del insumo (UK con accountId, sin distinguir mayúsculas)"
+        string searchName "Nombre normalizado para búsqueda sin tildes"
         string unit "Unidad base: kg, l, u"
         decimal currentCost "Decimal(10,2) Costo activo de costeo"
         datetime updatedAt
@@ -202,6 +247,7 @@ erDiagram
         string id PK "uuid"
         string accountId FK "uuid"
         string name "Denominación comercial (UK con accountId, sin distinguir mayúsculas)"
+        string searchName "Nombre normalizado para búsqueda sin tildes"
         decimal salePrice "Decimal(10,2) Precio de venta al público"
         decimal minMarginPercent "Decimal(5,2) Umbral de alerta"
         decimal cost "Decimal(10,2) Costo total de receta"
@@ -216,7 +262,54 @@ erDiagram
         string ingredientId FK "uuid (UK con productId)"
         decimal quantity "Decimal(10,3) Cantidad usada en receta"
     }
+
+    ACCOUNT_FEATURE {
+        string id PK "uuid"
+        string accountId FK "uuid (UK con feature)"
+        string feature "sales"
+        boolean enabled "Excepción: manda sobre el plan"
+    }
+
+    CASH_SHIFT {
+        string id PK "uuid"
+        string accountId FK "uuid (un solo turno OPEN por cuenta: índice parcial único)"
+        string status "OPEN | CLOSED"
+        string openedById FK "uuid (null si se da de baja al usuario)"
+        decimal openingAmount "Decimal(12,2) Monto inicial"
+        decimal expectedCash "Decimal(12,2) Esperado al cierre (también transferencia y Mercado Pago)"
+        decimal countedCash "Decimal(12,2) Contado al cierre (también transferencia y Mercado Pago)"
+        decimal difference "Decimal(12,2) Contado total menos esperado total"
+        datetime openedAt
+        datetime closedAt
+    }
+
+    SALE {
+        string id PK "uuid"
+        string accountId FK "uuid"
+        string cashShiftId FK "uuid"
+        string soldById FK "uuid (null si se da de baja al usuario)"
+        int ticketNumber "Correlativo por cuenta (UK con accountId)"
+        string paymentMethod "CASH | TRANSFER | MERCADO_PAGO (solo registrado)"
+        decimal total "Decimal(12,2)"
+        string status "COMPLETED | VOIDED (no se borra: se anula con motivo)"
+        datetime soldAt
+    }
+
+    SALE_ITEM {
+        string id PK "uuid"
+        string saleId FK "uuid"
+        string productId FK "uuid (null si se borra el producto)"
+        string productName "Copia del nombre al vender"
+        int quantity
+        decimal unitPrice "Decimal(10,2) Precio del momento"
+        decimal unitCost "Decimal(10,2) Costo del momento"
+        decimal marginPercent "Decimal(8,2) Margen del momento"
+        decimal lineTotal "Decimal(12,2)"
+        decimal lineCost "Decimal(12,2)"
+    }
 ```
+
+**Módulo de ventas (ADR-010).** `ACCOUNT_FEATURE`, `CASH_SHIFT`, `SALE` y `SALE_ITEM` son tablas nuevas, con una migración solo aditiva. Cada renglón de venta congela el precio, el costo y el margen del momento, para que la ganancia histórica no cambie cuando cambian los costos (ADR-005). El control de módulos (`backend/src/lib/features.ts`) resuelve primero la excepción de la cuenta y después el plan. Hoy ningún plan trae módulos: se prenden por cuenta. Con el módulo apagado, `/api/sales` y `/api/cash-shifts` responden 404.
 
 ---
 
@@ -245,6 +338,7 @@ classDiagram
         +String id
         +String accountId
         +String name
+        +String searchName
         +String unit
         +Decimal currentCost
         +DateTime updatedAt
@@ -289,6 +383,7 @@ classDiagram
         +String id
         +String accountId
         +String name
+        +String searchName
         +Decimal salePrice
         +Decimal minMarginPercent
         +Decimal cost
@@ -347,7 +442,7 @@ A nivel de base de datos relacional, la relación `ProductIngredient -> Ingredie
 
 **CU-01: Actualizar costo de insumo y recalcular márgenes en cascada**
 
-- Actor: Administrador o Colaborador.
+- Actor: Administrador (el Colaborador recibe 403, CU-02).
 - Precondición: el insumo existe y pertenece a la cuenta del usuario autenticado.
 - Flujo:
   1. El sistema valida que el nuevo costo sea numérico y positivo (RNF-05).
@@ -356,6 +451,9 @@ A nivel de base de datos relacional, la relación `ProductIngredient -> Ingredie
   4. Dentro de la misma transacción, se recorren todos los `ProductIngredient` que referencian ese insumo, se recalcula `Product.cost` y `Product.marginPercent` con `Prisma.Decimal` para cada producto afectado.
   5. Se hace commit de la transacción solo si todos los recálculos fueron exitosos (evita estados intermedios inconsistentes si falla un cálculo a mitad de camino).
   6. Tras el commit, se dispara de forma asíncrona (fuera de la transacción) el dispatcher `marginAlertDispatcher.ts`, enriqueciendo el payload con el nombre del comercio y correo del administrador antes de golpear el webhook de n8n.
+- Flujo alternativo, costo que contradice la presentación predeterminada (ADR-011): si el costo cambia, el insumo tiene una presentación predeterminada y el costo nuevo no coincide con su costo unitario, la API responde `409` sin guardar nada hasta que el Administrador elige qué hacer con esa presentación:
+  - **Actualizar su precio:** en la misma transacción que el paso 3, el precio del bulto pasa a costo × tamaño, redondeado al centavo, y el insumo guarda el costo unitario que da ese bulto. Si el precio del bulto no entra en el rango admitido, responde `422` y no guarda nada.
+  - **Dejar de usarla como predeterminada:** en la misma transacción, la presentación deja de ser la predeterminada y el insumo queda con el costo cargado, sin presentación predeterminada hasta que el Administrador elija otra.
 - Postcondición: todos los productos afectados reflejan su margen actualizado; se registran los eventos de alerta correspondientes.
 
 **CU-02: Control de acceso por rol y visibilidad operativa**
@@ -393,6 +491,30 @@ A nivel de base de datos relacional, la relación `ProductIngredient -> Ingredie
   4. Si elige **"Liberar"**, el sistema transaccional aplica el nuevo precio, actualiza el insumo y recalcula los márgenes de los productos afectados.
   5. Si elige **"Rechazar"**, se descarta el precio propuesto, se limpia el estado de cuarentena y se preserva el costo histórico seguro.
 - Postcondición: La anomalía de precio queda resuelta, protegiendo la rentabilidad de variaciones erróneas o extremas.
+
+**CU-06: Alta y baja de colaboradores por invitación**
+
+- Actor: Administrador.
+- Precondición: la cuenta existe y está activa; el correo invitado no tiene usuario en MargenX ni una invitación pendiente.
+- Flujo:
+  1. El Administrador ingresa el correo en Perfil. El backend crea una invitación en Clerk con la cuenta del usuario autenticado y el rol `COLLABORATOR` en `publicMetadata`; el cliente nunca envía la cuenta ni el rol (ADR-008).
+  2. Clerk crea la invitación sin mandar su mail y devuelve el enlace de aceptación. El backend lo despacha a n8n, que envía el mail de MargenX (evento `collaborator.invitation.created`). Si el mail no sale, la invitación igual queda y el Administrador copia el enlace desde Perfil para mandarlo por otro medio. El enlace abre `/login` con el ticket de la invitación, y el invitado completa el alta en Clerk.
+  3. En su primera llamada a la API, `authMiddleware` no encuentra fila en `User`, lee `publicMetadata` con la clave secreta y crea el `User` con esa cuenta y ese rol. Si los metadatos no son válidos, el rol no es `COLLABORATOR` o la cuenta no existe o está inactiva, responde 401 sin crear nada.
+  4. Desde ese momento, el colaborador opera con las restricciones de CU-02.
+  5. El Administrador puede revocar una invitación pendiente o dar de baja a un colaborador. La baja borra el usuario en Clerk (cierra sus sesiones e impide que la invitación lo vuelva a dar de alta) y después su fila en `User`.
+- Postcondición: el colaborador queda vinculado a una sola cuenta con rol `COLLABORATOR`, o sin acceso tras la baja.
+
+**CU-07: Venta con ticket no fiscal y caja por turnos** *(módulo opcional, ADR-010)*
+
+- Actores: Administrador y Colaborador.
+- Precondición: la cuenta tiene el módulo de ventas prendido (`AccountFeature` o plan); si no, `/api/sales` y `/api/cash-shifts` responden 404.
+- Flujo:
+  1. Al empezar el turno, cualquiera de los dos roles abre la caja con el monto inicial. Hay un solo turno abierto por cuenta: lo garantiza un índice parcial único, y una segunda apertura responde 409.
+  2. Para cada venta, en una transacción, el backend toma un bloqueo compartido sobre la fila del turno abierto (`FOR SHARE`), toma el precio y el costo vigentes de cada producto desde la base, congela precio, costo y margen en cada renglón y asigna el número de ticket correlativo de la cuenta. Sin turno abierto responde 409. El colaborador nunca recibe costos ni márgenes (CU-02).
+  3. Una venta se anula con su motivo, sin borrarse, solo mientras su turno siga abierto (403 si está cerrado). La anulación toma el mismo bloqueo compartido.
+  4. Al cerrar, en una transacción, el backend pasa el turno a `CLOSED`, suma las ventas completadas por medio de pago y guarda lo esperado (en efectivo, el monto inicial más las ventas en efectivo), lo contado y la diferencia. La actualización del turno espera a las ventas y anulaciones en curso, y una venta que llega durante el cierre encuentra el turno cerrado: ninguna venta queda afuera del arqueo.
+  5. El Administrador consulta la ganancia real del día, la semana o el mes: ventas completadas menos el costo congelado de cada renglón, y el margen ponderado por lo vendido. Con el módulo prendido, el reporte semanal suma la misma cuenta para su período.
+- Postcondición: cada venta queda con su ticket y sus valores congelados para la ganancia real, y cada turno cerrado con un arqueo que ya no cambia.
 
 ---
 
@@ -435,6 +557,7 @@ graph TB
 
         subgraph AUTOMATION ["Servicios Satélite"]
             N8N["n8n Engine (1024 MB | Heap 768 MB)"]
+            Gotenberg["Gotenberg — HTML a PDF (512 MB, solo red interna)"]
         end
     end
 
@@ -451,6 +574,8 @@ graph TB
     BackP -.->|Verify JWT| Clerk
     BackP -->|Webhooks HTTP| N8N
     N8N -->|SMTP STARTTLS| Brevo
+    N8N -->|"Reportes /api/internal (red interna)"| BackP
+    N8N -->|"HTML a PDF"| Gotenberg
     EmailRouting -->|Reenvío Catch-All| Gmail
     N8N -.->|IMAP SSL 993| Gmail
     CronHost -.->|Supervisa RAM > 85%| Discord["Canal Discord Equipo"]
@@ -462,13 +587,13 @@ graph TB
 
 1. **Trigger:** push o merge a la rama `main` (despliegue a producción, `margenx.tech`) o `develop` (despliegue al entorno de staging, `dev.margenx.tech`).
 2. **Job 1 — Determinar entorno y tags:** según la rama de origen, resuelve dinámicamente el entorno destino (`production`/`staging`), el tag de imagen (`latest`/`dev`), los nombres de servicio (`backend-prod`/`backend-dev`, `frontend-prod`/`frontend-dev`) y la URL de API a inyectar en el build del frontend.
-3. **Job 2 — Lint & Test:** instala dependencias, corre linter (ESLint), corre tests unitarios del backend (`vitest run`) y la suite E2E de Playwright contra un entorno efímero con base de datos de prueba.
+3. **Job 2 — Lint & Test:** instala dependencias, corre linter (ESLint), aplica las migraciones sobre un PostgreSQL efímero, corre los tests del backend con cobertura (`vitest run --coverage`, umbral del 90 % de líneas) junto con la prueba de integración contra esa base, y la suite E2E de Playwright contra un entorno efímero con base de datos de prueba.
 4. **Job 3 — Build & Push a Docker Hub:** construye las imágenes Docker de frontend y backend, y las publica en Docker Hub (`dgimenezdeveloper/margenx-backend` y `margenx-frontend`) con el tag correspondiente al entorno.
 5. **Job 4 — Deploy vía SSH a la VPS:** se conecta por SSH seguro (puerto no estándar con clave pública) a la VPS y ejecuta `docker compose pull` sobre los servicios del entorno correspondiente. La VPS nunca clona código fuente ni corre `npm install`: solo descarga las imágenes ya construidas.
 6. **Job 5 — Migraciones:** ejecuta `docker compose run --rm <servicio-backend> npx prisma migrate deploy` contra la base de datos del entorno correspondiente (`margenx_dev` o `margenx_prod`), con mecanismo de fallo seguro, como paso previo al reinicio de contenedores.
 7. **Job 6 — Reinicio de contenedores:** ejecuta `docker compose up -d --no-deps` sobre los servicios de frontend y backend del entorno correspondiente, sin afectar los contenedores de PostgreSQL ni n8n.
 
-**Regla de DevOps:** ningún cambio llega a `main` sin pasar por Pull Request con al menos una aprobación y el pipeline de Lint & Test en verde (ver Sección 7).
+**Regla de DevOps:** ningún cambio llega a `main` sin pasar por Pull Request desde `develop` y con el pipeline de Lint & Test en verde (ver Sección 7). El ruleset de `main` no pide aprobaciones: el PR de release reúne cambios que ya se aprobaron uno por uno en `develop`.
 
 ### Confinamiento de Recursos y Memoria en la VPS
 
@@ -480,6 +605,7 @@ Para sostener los 6 contenedores de Staging y Producción dentro de los recursos
   - Backend (prod y dev): 512 MB c/u.
   - Frontend (prod y dev): 128 MB c/u.
   - Techo total del stack: ~3.3 GB, garantizando más de 4.5 GB libres en el servidor.
+  - Gotenberg (reporte semanal en PDF, ADR-009): 512 MB con reserva de 128 MB. Chromium arranca con la primera conversión y se apaga tras 60 s sin uso, así que en reposo ocupa ~25 MB; en la medición local llegó a 257 MB durante la conversión. Con él, el techo sube a ~3.8 GB. La memoria en la VPS se mide con `docker stats` y `monitor-memory.sh` durante una generación antes de activarlo.
 - **Rotación de logs** (`json-file`, `max-size: 10m`, `max-file: 3`) en todos los servicios, para evitar desbordes de disco.
 - **Postgres protegido:** el puerto se vincula a `127.0.0.1:5435:5432` (solo loopback del host), eliminando exposición pública directa a internet.
 - **`DATABASE_URL` por entorno:** cada servicio de backend la toma de su propio archivo de entorno (`.env.prod` / `.env.dev`).
@@ -545,9 +671,9 @@ Estas 3 suites son las **mínimas obligatorias** para el DoD del proyecto. Se ej
 
 ---
 
-## 6. Backlog de Producto y Sprint Planning (Sprint 0 al 6)
+## 6. Backlog de Producto y Sprint Planning (Sprint 0 al 7)
 
-Para mitigar riesgos técnicos, evitar dependencias bloqueantes y asegurar el cumplimiento de los hitos académicos exigidos tanto por la cátedra de Práctica Profesional Supervisada (Product Owner) como por Metodologías Ágiles (Cliente), el proyecto se estructura en un **Sprint 0 de fundaciones** y **6 Sprints de desarrollo de 2 semanas cada uno** (14 semanas en total).
+Para mitigar riesgos técnicos, evitar dependencias bloqueantes y asegurar el cumplimiento de los hitos académicos exigidos tanto por la cátedra de Práctica Profesional Supervisada (Product Owner) como por Metodologías Ágiles (Cliente), el proyecto se estructura en un **Sprint 0 de fundaciones** y **7 Sprints de desarrollo**, de 2 semanas cada uno salvo el Sprint 3, que duró una (15 semanas en total, del 22/08 al 04/12/2026). El Sprint 7 se agregó cuando la cátedra movió la entrega final al 05/12/2026 (aviso de la docente del 12/11/2026); las fechas de cada sprint son las del campo Sprint del tablero.
 
 La distribución del trabajo adopta un enfoque **Contract-First**: en los primeros días de cada iteración se definen los contratos TypeScript y schemas de Zod, permitiendo al Frontend avanzar en vistas desacopladas mediante **Zustand** mientras el Backend implementa las transacciones de base de datos, garantizando integraciones limpias hacia el final de cada sprint.
 
@@ -567,7 +693,7 @@ La distribución del trabajo adopta un enfoque **Contract-First**: en los primer
 
 ---
 
-### Historias de Usuario y Tareas Técnicas por Sprint (Sprint 0 al 6)
+### Historias de Usuario y Tareas Técnicas por Sprint (Sprint 0 al 7)
 
 #### Sprint 0: Setup Técnico y Arquitectura (22/08 al 04/09) — [Completado]
 * **Hito Cátedra:** Requerimientos, backlog, diseño y arquitectura (Clase 05/09).
@@ -666,8 +792,8 @@ La distribución del trabajo adopta un enfoque **Contract-First**: en los primer
   * [QA] Suite E2E en Playwright para validación del flujo integral de recálculo en cascada (Completado).
   * [QA] Pruebas de concurrencia y estrés sobre recálculos masivos de recetas (Completado).
 
-#### Sprint 5: Proveedores, PWA, Deuda Técnica y Endurecimiento (25/10 al 07/11) — [En curso]
-* **Hito Cátedra:** Ensayo general de defensa y revisión integral (Clase 14/11).
+#### Sprint 5: Proveedores, PWA, Deuda Técnica y Endurecimiento (25/10 al 07/11) — [Completado]
+* **Hito Cátedra:** Entrega 6 a la cátedra y release `v0.6.0` (07/11).
 * **Entregable:** Vista y detalle de proveedores con cuarentena integrada, código de artículo y carga masiva de insumos (camino B); PWA instalable con sesión persistente y página offline; accesibilidad de diálogos y formularios; backup diario con ensayo de restauración; endurecimiento de la VPS y de Nginx; Node 22 LTS con CI completo; documentación sincronizada con el código. Smart Purchasing, el reporte PDF semanal y la meta de Lighthouse se reprogramaron al Sprint 6.
 * **Backend:**
   * [BE] Integridad de datos en la base (unicidad y validación de decimales).
@@ -693,27 +819,55 @@ La distribución del trabajo adopta un enfoque **Contract-First**: en los primer
   * [QA] Recorrido por rol en dispositivos reales y regresión del sprint con matriz de defectos.
   * [DOCS] ADR del costo vigente, la cuarentena y el canal de ingesta; especificación funcional unificada; convención de docs como código; documentos históricos; READMEs, runbook y manual de usuario.
 
-#### Sprint 6: Smart Purchasing, Reporte PDF, Congelamiento de Release v1.0 y Defensa Final (08/11 al 21/11)
-* **Hito Cátedra:** ENTREGA FINAL Y DEFENSA DE PPS (Clase 28/11).
-* **Entregable:** Versión final Release v1.0 congelada, Smart Purchasing, reporte PDF semanal, documentación interactiva Swagger/OpenAPI, video demo comercial de 3 minutos y sistema listo para la defensa.
-* **Frontend (Federico Paal):**
-  * [FE] Vista de Smart Purchasing con comparador de ofertas y orden de compra sugerida (RF-15). *Reprogramado desde el Sprint 5.*
-  * [FE] Solicitud y descarga del reporte consolidado de márgenes. *Reprogramado desde el Sprint 5.*
-  * [FE] Verificación de compatibilidad cross-browser y pulido final de microinteracciones (RNF-07).
-* **Backend (Mauricio Barreras):**
-  * [BE] Motor de compras inteligentes y agrupación por proveedor óptimo (RF-15). *Reprogramado desde el Sprint 5.*
-  * [BE] Endpoint de consulta para el reporte de márgenes. *Reprogramado desde el Sprint 5.*
-  * [BE] Publicación de documentación interactiva de la API con Swagger / OpenAPI en `/api/docs`.
-  * [BE] Congelamiento de código, remoción de endpoints de test y limpieza final.
-* **QA / PO (Leandro Herrera):**
-  * [QA/FE] Auditoría de accesibilidad y performance con Google Lighthouse > 90 pts (RNF-01, RNF-02). *Reprogramado desde el Sprint 5.*
-  * [QA/PO] Versión final del Manual de Usuario y Guía Rápida para el comercio en formato PDF.
-  * [QA] Reporte final de métricas de calidad y cierre formal de la matriz de trazabilidad.
-* **DevOps / SM (Darío Giménez):**
-  * [N8N] Workflow con disparador semanal para generar y enviar el PDF de márgenes. *Reprogramado desde el Sprint 5.*
-  * [DEVOPS] Vitest y su cobertura en la misma versión mayor en backend y frontend.
-  * [DEVOPS] Tagging formal de Release `v1.0.0` en Git y congelamiento de rama `main`.
-  * [SCRUM/ALL] Grabación del Video Demo comercial, redacción del Acta de Cierre y diapositivas de defensa.
+#### Sprint 6: Smart Purchasing, Reporte PDF, Invitación de Colaboradores y Pulido de la App (07/11 al 20/11) — [Completado]
+* **Hito Cátedra:** Clase de pre-entrega (21/11), con la Sprint Review.
+* **Entregable:** Compras inteligentes (API y pantalla), reporte semanal de márgenes en PDF por correo y descarga desde la app, invitación de colaboradores desde Perfil, búsqueda y paginación de todo el catálogo, métricas del panel sobre todo el catálogo, retoques visuales, avisos y pie de página, y correcciones de usabilidad, formato y accesibilidad. El detalle está en `docs/retrospectivas/acta-cierre-sprint-6.md`.
+* **Frontend:**
+  * [FE] Pantalla de compras sugeridas en `/compras` (RF-15). *Reprogramado desde el Sprint 5.*
+  * [FE] Descarga del reporte en PDF y estado real del reporte en Perfil. *Reprogramado desde el Sprint 5.*
+  * [FE] Paginación y búsqueda en insumos, productos, recetas y detalle de proveedor.
+  * [FE] Panel: histograma, catálogo y margen promedio sobre todo el catálogo.
+  * [FE] Ficha del insumo: editar nombre y unidad, ver dónde se usa e historial reciente primero.
+  * [FE] Cantidades de receta en gramos o mililitros; formato es-AR en importes, porcentajes, cantidades y plantilla Excel.
+  * [FE] Selector de insumos de la receta, un solo nombre para cada estado de margen y accesibilidad de los campos de producto.
+  * [FE] Modales y barras fijas en mobile, Perfil sin interruptores que no guardan y pantallas públicas con sesión iniciada.
+  * [FE] Retoques visuales en panel, insumos y proveedores; pie de página con Soporte y Documentación; avisos de error, de cambios sin guardar y de colaborador redirigido.
+  * [FE] Zona segura de iOS en la app instalada.
+* **Backend:**
+  * [BE] API de compras sugeridas y vista previa de pedido, agrupadas por proveedor más conveniente (RF-15). *Reprogramado desde el Sprint 5.*
+  * [BE] API del reporte semanal de márgenes: endpoints internos para n8n y descarga desde la app. *Reprogramado desde el Sprint 5.*
+  * [BE] Invitación de colaboradores por mail desde Perfil (ADR-008).
+  * [BE] Búsqueda por nombre en insumos y productos, paginación de presentaciones y productos que usan un insumo.
+  * [BE] Buckets del histograma y margen promedio robusto (mediana) en las métricas del panel.
+  * [BE] Unidad de los insumos unificada en `u`.
+* **DevOps / n8n:**
+  * [N8N] Workflow semanal del reporte de márgenes en PDF con Gotenberg. *Reprogramado desde el Sprint 5.*
+  * [N8N] Rediseño del correo de resumen de ingesta y enlace de respaldo del correo de alerta.
+  * [DEVOPS] Vitest y su cobertura en la misma versión mayor en backend y frontend; DevContainer sincronizado con la rama.
+* **QA / Documentación / Scrum:**
+  * [QA] Enlace del correo de alerta probado en iPhone y capturas de la guía de instalación.
+  * [DOCS] SAD, especificación funcional y plan de entregas alineados en alcance y calendario.
+  * [SCRUM] Retrospectiva pendiente del Sprint 5, Sprint Review del 21/11 y acta de cierre del Sprint 6.
+
+#### Sprint 7: Release v1.0.0 y Defensa (21/11 al 04/12)
+* **Hito Cátedra:** Entrega final de la cursada (05/12/2026). Entre el 21/11 y el 05/12 la revisión de la cátedra es en línea.
+* **Congelamiento de funcionalidades:** 28/11/2026. Desde ese día `develop` solo recibe correcciones de defectos de la regresión y documentación.
+* **Entregable:** Release `v1.0.0` en producción, documentación interactiva de la API, regresión completa con matriz de trazabilidad, documentos finales actualizados, video demo comercial de 3 minutos y defensa ensayada.
+* **Cambio de alcance del 22/11/2026:** entra el módulo de ventas con ticket no fiscal, caja por turnos y ganancia real, detrás del control de módulos (ADR-010). El 27/11 se decidió mostrarlo también en la cuenta Demo de producción, desde la v1.0.0. El monitor de disponibilidad pasa a la Fase 2 (v1.1).
+* **Backend:**
+  * [BE] Documentación interactiva de la API con Swagger / OpenAPI en `/api/docs`.
+  * [BE] Compras sugeridas por impacto en el margen (sin calculadora de bultos ni pedido semanal).
+* **Full stack (módulo de ventas, ADR-010):**
+  * [BE] Control de módulos por plan y por cuenta, modelo de ventas y caja (migración aditiva) y seed de ventas de la cuenta Demo.
+  * [FS] Venta rápida con ticket no fiscal; turnos y cierre de caja; ganancia real en el panel y en el reporte semanal.
+* **DevOps / n8n:**
+  * [DEVOPS] Release `v1.0.0`: congelamiento, merge a `main`, etiqueta, rotación de credenciales y runbook de release corregido.
+* **QA / PO:**
+  * [QA] Auditoría de Lighthouse > 90 a 360 px (RNF-01, RNF-02). *Reprogramado desde el Sprint 6.*
+  * [QA] Regresión final completa y matriz de trazabilidad de RF-01 a RF-20 y de RNF-01 a RNF-11, incluida la compatibilidad de navegadores (RNF-07).
+* **Documentación / Scrum (todo el equipo):**
+  * [DOCS] Entregables finales: documentación técnica, manual de usuario, presentación y TPI de Metodologías Ágiles, con la tabla de alcance de §1.
+  * [SCRUM] Balance de impacto en los comercios piloto, video demo de 3 minutos, ensayo de la defensa y acta final.
 
 ---
 
@@ -729,14 +883,14 @@ El proyecto está organizado bajo la modalidad de monorepositorio ordenado, sepa
 
 Para garantizar la estabilidad del código en producción y permitir integración continua sin bloqueos, se adopta un flujo GitFlow simplificado con ramas protegidas:
 
-* **main:** Rama de producción. Es inmutable mediante push directo; solo recibe código a través de Pull Requests aprobados desde develop o ramas de release. Cada merge exitoso dispara el despliegue automático hacia producción en la VPS Donweb (`margenx.tech`).
+* **main:** Rama de producción. No acepta push directo: solo recibe código por Pull Request desde develop o ramas de release (el rol de administrador tiene bypass en el ruleset, `docs/politica-proteccion-main.md` §1.1). Cada merge exitoso dispara el despliegue automático hacia producción en la VPS Donweb (`margenx.tech`).
 * **develop:** Rama de integración continua del equipo. Es la base de trabajo diaria donde convergen todas las funcionalidades finalizadas y verificadas por CI. Cada merge dispara el despliegue automático hacia staging (`dev.margenx.tech`).
 * **`N-slug` (ramas de trabajo):** Una rama aislada por cada issue del tablero de GitHub Projects, sea funcionalidad, corrección de defectos o documentación. Se crea desde la issue con el botón **Create a branch** de GitHub, con base `develop`, y se reintegra exclusivamente hacia `develop` mediante Pull Request. `N` es el número de la issue y `slug` su título en minúsculas ASCII con guiones (ej. `31-fe-maquetado-insumos`); si el título tiene tildes o eñes, se editan en el diálogo del botón. El número de la issue debe ser el primer número del nombre, porque es el que usa la automatización del tablero (ver `docs/definition-of-done.md` §1).
 
 ### 7.3. Reglas de Pull Requests
 
-1. **Prohibición de Push Directo:** Ningún integrante del equipo (incluidos administradores) puede realizar push directo a main o develop. Todo cambio ingresa por Pull Request.
-2. **Revisión por Pares Obligatoria (Peer Review):** Todo Pull Request requiere la aprobación formal de al menos un compañero de equipo antes de habilitar su fusión (no se permite la autoaprobación).
+1. **Prohibición de Push Directo:** Nadie hace push directo a main o develop: todo cambio ingresa por Pull Request. Los rulesets tienen como bypass al rol de administrador y GitHub no se lo impide (`docs/politica-proteccion-main.md` §1.1), así que para ese rol es una regla del equipo, no un bloqueo.
+2. **Revisión por Pares Obligatoria (Peer Review):** Todo Pull Request hacia develop requiere la aprobación formal de al menos un compañero de equipo antes de habilitar su fusión (no se permite la autoaprobación). El Pull Request de release hacia main no pide aprobaciones en el ruleset: reúne cambios que ya se aprobaron uno por uno y lo controla la lista de verificación de `docs/runbook-release.md`.
 3. **Integración Continua Obligatoria (CI en Verde):** El pipeline automatizado de GitHub Actions (linters, typecheck estricto de TypeScript y compilación de producción) debe finalizar con éxito. El botón de merge permanece bloqueado si el CI falla.
 4. **Trazabilidad con el Backlog:** Todo Pull Request debe utilizar la plantilla estándar (`.github/PULL_REQUEST_TEMPLATE.md`) y vincular explícitamente el número de issue correspondiente mediante palabras clave de cierre (ej. `Closes #<numero-issue>`). El Pull Request de release (`develop` → `main`) usa `Refs #<numero-issue>` por cada issue incluida, porque esas issues ya se cerraron al integrarse en develop (`CONTRIBUTING.md` §3).
 5. **Método de Merge según la Rama Destino:** Hacia develop se usa obligatoriamente Squash and Merge, que condensa los commits intermedios de trabajo en un único commit descriptivo. Hacia main (release) se usa únicamente "Create a merge commit", sin squash ni rebase, para que main y develop conserven la misma historia (`docs/politica-proteccion-main.md` §2.4). El procedimiento completo del release está en `docs/runbook-release.md`.
@@ -753,6 +907,8 @@ Para evitar la obsolescencia documental y garantizar que la arquitectura evoluci
   * **ADR-004:** Adopción del Margen Comercial sobre Precio de Venta (Profit Margin) en lugar del Recargo sobre Costo (Markup).
   * **ADR-005:** Costo vigente desde la presentación predeterminada, retención en cuarentena de precios anómalos y canal de ingesta desatendida.
   * **ADR-006:** Sesión persistente en la app instalada (PWA standalone), regida solo por la duración configurada en Clerk, y URL de retorno tras el login.
+  * **ADR-007:** Modelo RBAC con dos roles fijos (`ADMIN` y `COLLABORATOR`) en lugar de permisos granulares, con sanitización de datos financieros en el backend.
+  * **ADR-008:** Alta de colaboradores por invitación de Clerk: el ADMIN invita por mail, la cuenta y el rol viajan en `publicMetadata` y el `User` se crea en el primer inicio de sesión. La creación de cuentas sigue en Concierge MVP.
 * **Contratos de API Vivos (Living Documentation):** La documentación de endpoints se mantiene sincronizada con el código mediante colecciones de Postman versionadas en `backend/tests/postman/` (formato JSON v2.1) y su posterior exportación a especificación OpenAPI / Swagger.
 * **Registro de Cambios y Versionado Semántico (CHANGELOG):** Se adopta el estándar Keep a Changelog en el archivo raíz `CHANGELOG.md` junto a versionado semántico (SemVer), etiquetando cada cierre de sprint con tags anotados en Git (ej. `v0.1.0`, `v0.4.0`, `v1.0.0`).
 * **README como Fuente Única de Onboarding:** El archivo `README.md` principal garantiza que cualquier desarrollador levante el stack local completo en menos de 10 minutos utilizando Docker DevContainers, documentando variables de entorno (`.env.example`), diagramas y comandos de test.

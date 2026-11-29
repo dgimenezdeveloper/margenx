@@ -1,4 +1,5 @@
 import { fetchApi, type TokenGetter } from './api'
+import { buildPageQuery, resolveMeta, type PageMeta, type PageParams } from './pagination'
 import type { Ingredient } from './ingredientService'
 import type { SupplierPayload } from '@/schemas/supplierSchema'
 
@@ -75,6 +76,12 @@ export interface SupplierPackagingResponse {
   ingredient?: Ingredient
 }
 
+/**
+ * Precio retenido en cuarentena, tal como lo usa la app: todos los importes son números.
+ * La API los envía como texto (ver `QuarantinedItemApi`) y `getQuarantine` los convierte.
+ * `variationPercent` es el valor absoluto de la variación; el sentido (aumento o caída)
+ * se obtiene comparando `currentPrice` con `proposedPrice`.
+ */
 export interface QuarantinedItem {
   id: string
   ingredientId: string
@@ -99,6 +106,57 @@ export interface QuarantineReleaseResponse {
   criticalProducts: unknown[]
 }
 
+/** Importe tal como lo serializa la API: Prisma convierte los `Decimal` en texto ("18406.25"). */
+type DecimalText = string
+
+/** Contrato real de `GET /api/suppliers/quarantine` (docs/api.md §7). */
+interface QuarantinedItemApi
+  extends Omit<QuarantinedItem, 'packagePrice' | 'packageSize' | 'currentPrice' | 'proposedPrice' | 'variationPercent' | 'ingredient'> {
+  packagePrice: DecimalText
+  packageSize: DecimalText
+  currentPrice?: DecimalText
+  proposedPrice?: DecimalText
+  variationPercent?: DecimalText
+  ingredient: { id: string; name: string; currentCost: DecimalText }
+}
+
+/** Contrato real de `POST /api/suppliers/quarantine/:id/release` (docs/api.md §7). */
+interface QuarantineReleaseResponseApi extends Omit<QuarantineReleaseResponse, 'supplierIngredient' | 'unitCost'> {
+  supplierIngredient: Omit<SupplierIngredient, 'packagePrice' | 'packageSize'> & {
+    packagePrice: DecimalText
+    packageSize: DecimalText
+  }
+  unitCost: DecimalText
+}
+
+const toNumber = (value: DecimalText | number): number => Number(value)
+const toOptionalNumber = (value: DecimalText | number | null | undefined): number | undefined =>
+  value === undefined || value === null ? undefined : Number(value)
+
+function normalizeQuarantinedItem(item: QuarantinedItemApi): QuarantinedItem {
+  return {
+    ...item,
+    packagePrice: toNumber(item.packagePrice),
+    packageSize: toNumber(item.packageSize),
+    currentPrice: toOptionalNumber(item.currentPrice),
+    proposedPrice: toOptionalNumber(item.proposedPrice),
+    variationPercent: toOptionalNumber(item.variationPercent),
+    ingredient: { ...item.ingredient, currentCost: toNumber(item.ingredient.currentCost) },
+  }
+}
+
+function normalizeQuarantineRelease(response: QuarantineReleaseResponseApi): QuarantineReleaseResponse {
+  return {
+    ...response,
+    supplierIngredient: {
+      ...response.supplierIngredient,
+      packagePrice: toNumber(response.supplierIngredient.packagePrice),
+      packageSize: toNumber(response.supplierIngredient.packageSize),
+    },
+    unitCost: toNumber(response.unitCost),
+  }
+}
+
 export const supplierService = {
   async getAll(getToken: TokenGetter): Promise<SupplierSummary[]> {
     const response = await fetchApi<{ suppliers: SupplierSummary[] }>('/suppliers', getToken)
@@ -108,6 +166,20 @@ export const supplierService = {
   async getById(getToken: TokenGetter, id: string): Promise<SupplierDetail> {
     const response = await fetchApi<{ supplier: SupplierDetail }>(`/suppliers/${id}`, getToken)
     return response.supplier
+  },
+
+  /** Ficha del proveedor con sus presentaciones paginadas y filtradas en la API. */
+  async getPage(
+    getToken: TokenGetter,
+    id: string,
+    params: PageParams
+  ): Promise<{ supplier: SupplierDetail; meta: PageMeta }> {
+    const response = await fetchApi<{ supplier: SupplierDetail; meta?: PageMeta }>(
+      `/suppliers/${id}?${buildPageQuery(params)}`,
+      getToken
+    )
+    const received = response.supplier.ingredients?.length ?? 0
+    return { supplier: response.supplier, meta: resolveMeta(response.meta, params, received) }
   },
 
   async create(
@@ -155,14 +227,15 @@ export const supplierService = {
   },
 
   async getQuarantine(getToken: TokenGetter): Promise<QuarantinedItem[]> {
-    const response = await fetchApi<{ quarantined: QuarantinedItem[] }>('/suppliers/quarantine', getToken)
-    return response.quarantined || []
+    const response = await fetchApi<{ quarantined?: QuarantinedItemApi[] }>('/suppliers/quarantine', getToken)
+    return (response.quarantined ?? []).map(normalizeQuarantinedItem)
   },
 
   async releaseQuarantine(getToken: TokenGetter, id: string): Promise<QuarantineReleaseResponse> {
-    return fetchApi<QuarantineReleaseResponse>(`/suppliers/quarantine/${id}/release`, getToken, {
+    const response = await fetchApi<QuarantineReleaseResponseApi>(`/suppliers/quarantine/${id}/release`, getToken, {
       method: 'POST',
     })
+    return normalizeQuarantineRelease(response)
   },
 
   async rejectQuarantine(getToken: TokenGetter, id: string): Promise<void> {

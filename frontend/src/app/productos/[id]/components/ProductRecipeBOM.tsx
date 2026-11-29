@@ -1,40 +1,41 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { RecipeItem } from '@/stores/useRecipeStore'
+import { convertToRecipeUnitQty } from '@/lib/recipeConversion'
+import { RecipeQuantityField } from './RecipeQuantityField'
+import { formatMoney, formatUnit } from '@/lib/format'
 
-const money = (val: number) => `$${Math.round(val).toLocaleString('es-AR')}`
-
-function convertToRecipeUnitQty(baseQty: number, selectedUnit: string, baseUnit: string): number {
-  if (baseUnit === 'kg' && selectedUnit === 'gr') return baseQty * 1000
-  if ((baseUnit === 'litro' || baseUnit === 'l') && selectedUnit === 'ml') return baseQty * 1000
-  return baseQty
-}
+const money = (val: number) => formatMoney(val)
 
 export interface ProductRecipeBOMProps {
   isCollaborator: boolean
   items: RecipeItem[]
+  salePrice: number
   onAddIngredient: () => void
   onRemoveIngredient: (id: string, name: string) => void
+  onUpdateQuantity?: (id: string, inputQty: number, recipeUnit: string, baseQty: number) => void
 }
 
 export function ProductRecipeBOM({
   isCollaborator,
   items,
+  salePrice,
   onAddIngredient,
   onRemoveIngredient,
+  onUpdateQuantity,
 }: ProductRecipeBOMProps) {
   const hasRecipe = items.length > 0
 
   return (
     <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Composición / Receta</h2>
-        <span className="text-xs font-semibold text-gray-400">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Composición / receta</h2>
+        <span className="shrink-0 text-xs font-semibold text-gray-600 dark:text-gray-400">
           {items.length} {items.length === 1 ? 'ingrediente' : 'ingredientes'}
         </span>
       </div>
 
       {!hasRecipe ? (
-        <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-400 dark:border-gray-800">
+        <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400">
           Sin insumos cargados.
         </div>
       ) : (
@@ -51,32 +52,38 @@ export function ProductRecipeBOM({
                 className="flex flex-col gap-2 py-3.5 transition sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
-                  <strong className="block text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
+                  <strong className="block break-words text-sm font-bold text-gray-900 dark:text-gray-100">
                     {item.name}
                   </strong>
                   {!isCollaborator && (
-                    <p className="text-xs text-gray-400">
-                      Costo base: {money(item.unitCost)} por {item.unit}
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Costo base: {money(item.unitCost)} por {formatUnit(item.unit)}
+                    </p>
+                  )}
+                  {itemSubtotal > salePrice && salePrice > 0 && !isCollaborator && (
+                    <p className="mt-1 text-[10px] font-bold text-amber-800 dark:text-amber-400">
+                      ⚠️ El costo de esta línea supera el precio de venta.
                     </p>
                   )}
                 </div>
 
                 {!isCollaborator && (
                   <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <div className="flex items-center gap-1.5 rounded-xl border border-gray-200/60 bg-gray-100 px-3 py-1.5 dark:border-gray-700/60 dark:bg-gray-800">
-                      <span className="text-xs font-black text-gray-900 dark:text-gray-100">
-                        {displayQty}
-                      </span>
-                      <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
-                        {item.recipeUnit ?? item.unit}
-                      </span>
-                    </div>
+                    <RecipeQuantityField
+                      ingredientName={item.name}
+                      value={displayQty}
+                      recipeUnit={item.recipeUnit ?? item.unit}
+                      baseUnit={item.unit}
+                      onChange={(inputQty, baseQty) =>
+                        onUpdateQuantity?.(item.ingredientId, inputQty, item.recipeUnit ?? item.unit, baseQty)
+                      }
+                    />
 
                     <div className="text-right min-w-20">
                       <span className="block text-xs font-black text-gray-900 dark:text-gray-100">
                         {money(itemSubtotal)}
                       </span>
-                      <span className="text-[10px] text-gray-400">subtotal</span>
+                      <span className="text-[10px] text-gray-600 dark:text-gray-400">subtotal</span>
                     </div>
 
                     <button
@@ -100,9 +107,9 @@ export function ProductRecipeBOM({
         <button
           type="button"
           onClick={onAddIngredient}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-300 py-3 text-sm font-bold text-indigo-600 transition hover:bg-indigo-50/50 dark:border-indigo-800 dark:text-indigo-400 cursor-pointer"
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-300 py-3 text-sm font-bold text-indigo-600 transition hover:bg-indigo-50/50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-950/40 cursor-pointer"
         >
-          <Plus className="size-4" /> Agregar Insumo a la Receta
+          <Plus className="size-4" /> Agregar insumo a la receta
         </button>
       )}
     </section>

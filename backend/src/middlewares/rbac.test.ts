@@ -45,6 +45,8 @@ vi.mock('../lib/prisma', () => ({
     },
     account: {
       update: (...args: unknown[]) => accountUpdateMock(...args),
+      // GET /api/auth/me consulta los módulos de la cuenta (ADR-010): sin excepciones.
+      findUnique: () => Promise.resolve({ subscriptionPlan: 'FREE', features: [] }),
     },
   },
 }));
@@ -241,7 +243,7 @@ describe('rbac middleware', () => {
     expect(ingredientDeleteRes.body.error).toBe('Acceso denegado. Se requiere rol ADMIN.');
   });
 
-  it('COLABORADOR: no puede abrir historial de costos ni consultar proveedores', async () => {
+  it('COLABORADOR: no puede abrir historial de costos ni consultar proveedores ni productos de un insumo', async () => {
     ingredientFindFirstMock.mockResolvedValue({ id: 'i1' });
 
     const historyRes = await request(buildApp('/api/ingredients', ingredientsRouter))
@@ -250,6 +252,13 @@ describe('rbac middleware', () => {
 
     expect(historyRes.status).toBe(403);
     expect(historyRes.body.error).toBe('Acceso denegado. Se requiere rol ADMIN.');
+
+    const productsRes = await request(buildApp('/api/ingredients', ingredientsRouter))
+      .get('/api/ingredients/i1/products')
+      .set('x-role', 'COLLABORATOR');
+
+    expect(productsRes.status).toBe(403);
+    expect(productsRes.body.error).toBe('Acceso denegado. Se requiere rol ADMIN.');
 
     const suppliersRes = await request(buildApp('/api/suppliers', suppliersRouter))
       .get('/api/suppliers')
@@ -318,6 +327,7 @@ describe('rbac middleware', () => {
     expect(collaboratorRes.status).toBe(200);
     expect(collaboratorRes.body.user.account).toEqual({ id: 'account-1', businessName: 'Panadería Central' });
     expect(collaboratorRes.body.user.account).not.toHaveProperty('defaultMinMarginPercent');
+    expect(collaboratorRes.body.user.features).toEqual({ sales: false });
   });
 
   it('PATCH /api/auth/account/margin rechaza COLLABORATOR y no invoca Prisma', async () => {
