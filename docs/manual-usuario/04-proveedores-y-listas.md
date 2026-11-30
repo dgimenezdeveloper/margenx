@@ -177,7 +177,7 @@ Para decidir:
 
 Si algo falla (por ejemplo, se cortó la conexión), el mensaje de error aparece **dentro del mismo diálogo**, que queda abierto para que vuelvas a intentar o toques **Cancelar**. El precio sigue retenido hasta que la acción salga bien.
 
-<!-- [CAPTURA 360PX SUGERIDA: 02-bandeja-cuarentena.webp | Pantalla /proveedores/cuarentena mostrando tarjetas con precio actual tachado, propuesto, variación y botones Liberar / Rechazar] -->
+![Precios en cuarentena en el celular: "Cacao amargo (demo)" con el precio actual de $12.000,00 tachado, el propuesto de $21.000,00, la variación +75,0 %, el motivo "Aumento > 50%" y los botones para rechazarlo o aprobarlo](capturas/02-bandeja-cuarentena.webp)
 
 ---
 

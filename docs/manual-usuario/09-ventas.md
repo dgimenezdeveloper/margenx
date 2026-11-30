@@ -41,7 +41,7 @@ El ticket muestra el nombre del comercio, el número (por ejemplo, **N.º 000008
 - **Compartir por WhatsApp:** abre WhatsApp con el texto del ticket listo para mandarle al cliente.
 - **Nueva venta:** vuelve a la pantalla de cobro.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-ticket.webp | Ticket a 360 px con la leyenda no fiscal y los botones Imprimir, Descargar PDF y Compartir por WhatsApp] -->
+![Ticket N.º 000656 en el celular: tres productos, el total de $45.822,00 en efectivo, la leyenda "Comprobante no válido como factura" y los botones Imprimir, Descargar PDF y Compartir por WhatsApp](capturas/09-ventas-ticket.webp)
 
 ## Historial y anulación
 
@@ -80,7 +80,7 @@ Por ejemplo: si abriste con **$10.000**, vendiste **$25.000** en efectivo y al c
 - **Varios vendedores, una caja.** Si en un turno venden varias personas, todas cobran en el mismo turno y el arqueo es de la caja entera, no de cada una. Para tener un arqueo por persona, que cada una abra y cierre su propio turno, uno después del otro.
 - **Gastos pagados con la caja.** Si sacás plata de la caja durante el turno (por ejemplo, para pagarle al proveedor), por ahora no hay dónde anotarlo y va a aparecer como **Falta** en el arqueo. Anotá el gasto aparte. Registrar gastos y retiros está planificado para la v1.1.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-cierre.webp | Cierre de caja a 360 px con lo esperado y lo contado por medio de pago, y la diferencia "Falta −$500,00" resaltada] -->
+![Arqueo de caja en el celular: el efectivo esperado ($10.000 iniciales más $34.786 de ventas) igual a lo contado, la transferencia en $0, y la diferencia "Justo $0,00" con el botón Cerrar turno](capturas/09-ventas-cierre.webp)
 
 ### El resumen del cierre
 

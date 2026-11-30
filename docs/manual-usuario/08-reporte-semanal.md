@@ -13,6 +13,8 @@ El PDF que llega por mail y el que descargás son el mismo: salen del mismo gene
 
 Los montos van en formato argentino (`$ 2.179,13`).
 
+![Reporte semanal abierto en el celular: Demo MargenX, del 21/11/2026 al 28/11/2026, "Para revisar" con los productos debajo de su margen mínimo (118), su margen, el precio actual y el precio sugerido](capturas/08-reporte-pdf.webp)
+
 ## El mail de los lunes
 
 - Llega **todos los lunes a las 08:00** (hora de Argentina) con el asunto "MargenX · Reporte semanal · <tu comercio>" y el PDF adjunto.
@@ -31,7 +33,7 @@ Desde el **Perfil**: en **Alertas automáticas**, debajo de "Reporte semanal en 
 
 El reporte descargado cubre los últimos 7 días hasta el momento en que lo pedís, así que puede tener datos más nuevos que el del último lunes.
 
-<!-- [CAPTURA 360PX SUGERIDA: 08-reporte-descarga.webp | Panel a 360 px con el botón Descargar reporte (PDF) y el aviso de error debajo] -->
+![Panel en el celular con el botón "Descargar reporte (PDF)" arriba de la ganancia real](capturas/08-reporte-descarga.webp)
 
 ## Si no se puede generar
 

@@ -5,6 +5,29 @@
 > Antes de pasarlas al manual: convertirlas a `.webp`, guardarlas en la carpeta de imágenes del manual con el nombre del marcador `CAPTURA SUGERIDA` que reemplazan, y rehacer las que muestran un defecto todavía abierto (columna "Rehacer después de").
 > Ninguna captura tiene correos, fotos de perfil ni datos personales. Las direcciones `.example` de los proveedores son ficticias.
 
+## Estado al 30/11/2026
+
+Pasaron al manual las capturas del recorrido en celulares de la regresión de la v1.0.0 (28/11, staging, cuenta Demo; evidencia en `docs/qa/evidencias/399/18-celulares.md`). Son de un Android y un iPhone reales, en `.webp` a 720 px de ancho como las del capítulo 07. En la de Colaboradores, el correo de la invitación está tapado.
+
+| Capítulo | Marcador o sección | Captura del manual |
+|---|---|---|
+| 01 | `01-landing-mobile` | portada en Safari |
+| 01 | `01-modal-edicion-insumo` | edición de Manteca (demo), con "Se usa en" |
+| 02 | `02-rutas-bottom-nav-comparativa` | menú del administrador, panel de Más y menú del colaborador |
+| 03 | `03-colaborador-productos` | productos del colaborador |
+| 03 | "Aviso al abrir una pantalla del administrador" | `03-colaborador-aviso-admin.webp` |
+| 04 | `02-bandeja-cuarentena` | cacao amargo retenido (+75,0 %) |
+| 05 | `05-colaboradores-invitar` | invitación pendiente, aviso del 409 y colaborador activo |
+| 06 | `06-panel-mobile` | panel con la ganancia real, las tarjetas y el histograma |
+| 08 | `08-reporte-descarga` | botón "Descargar reporte (PDF)" del panel (sin el aviso de error) |
+| 08 | "Qué trae el PDF" | `08-reporte-pdf.webp` |
+| 09 | `09-ventas-ticket` | ticket con Imprimir, Descargar PDF y WhatsApp |
+| 09 | `09-ventas-cierre` | arqueo con "Justo $0,00" |
+
+**Siguen sin captura** (el marcador queda en el capítulo): `01-modal-nuevo-insumo`, `01-carga-masiva-preview`, `03-colaborador-detalle-producto`, `02-proveedores-lista-mobile`, `02-modal-alta-proveedor`, `02-dialogo-baja-proveedor`, `02-detalle-proveedor-presentaciones`, `09-ventas-turno`, `09-ventas-nueva` y `09-ventas-ganancia`. El aviso de error de `08-reporte-descarga` tampoco tiene captura.
+
+Las tablas de abajo quedan como estaban el 22/11.
+
 ## Cómo usar este borrador
 
 1. Elegí el capítulo.
@@ -125,7 +148,7 @@ Hoy el manual no tiene un capítulo para el flujo más usado. Borrador de texto,
 
 ## Pendientes para completar el manual
 
-- [ ] Capturas a 360 px que faltan: portada, alta de insumo desde Insumos, lista y alta de proveedores, ficha del producto para el colaborador, invitación de colaboradores en Perfil, botón de descarga del reporte con el aviso de error.
+- [ ] Capturas a 360 px que faltan: alta de insumo desde Insumos, carga masiva, lista, alta, baja y ficha de proveedores, ficha del producto para el colaborador, el aviso de error de la descarga del reporte, y en ventas el turno abierto, la venta nueva y la ganancia real. La portada, la invitación de colaboradores y el botón de descarga ya están (30/11).
 - [ ] Rehacer las capturas marcadas cuando se cierren QA7-01 (#426), QA7-03 (#428), QA7-05 (#430), QA7-06 (#431), QA7-08 (#433), QA7-09 (#434), QA7-10 (#435) y QA7-12 (#437).
 - [ ] Reescribir el capítulo 07 como "Impacto en el margen" cuando se cierre #446 (reenfoque del 22/11, ADR-010 en #447).
 - [ ] Si el módulo de ventas (#448, #449 y #450) entra antes del congelamiento del 28/11: sumar un capítulo de ventas y caja, y rehacer las capturas del panel (06) y del reporte (08), que suman la ganancia real con #450.

@@ -2,7 +2,7 @@
 
 El panel (**Inicio**, `/dashboard`) resume la salud de **todo tu catálogo**, no solo de los productos que se ven en pantalla. Las tarjetas, el histograma y el total del catálogo salen de la misma cuenta, así que sus números coinciden entre sí. Esta guía es para el Administrador; el Colaborador ve solo el catálogo con los precios de venta (`03-colaborador.md`).
 
-<!-- [CAPTURA 360PX SUGERIDA: 06-panel-mobile.webp | Panel a 360 px con las tres tarjetas en fila, el histograma de cuatro columnas y la grilla] -->
+![Panel en el celular: la ganancia real de hoy y de la semana, las tarjetas Debajo de su mínimo (118), Insumos activos (226) y Margen mediano (37,4 %), y el histograma de salud financiera con Pérdida, En riesgo, En objetivo y Superávit](capturas/06-panel-mobile.webp)
 
 ## Las tarjetas
 

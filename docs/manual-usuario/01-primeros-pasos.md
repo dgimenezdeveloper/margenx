@@ -2,7 +2,7 @@
 
 Bienvenido a MargenX. Esta guía te ayudará a dar tus primeros pasos en la plataforma para tomar el control de la rentabilidad de tu negocio en tiempo real.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-landing-mobile.webp | Vista inicial de la aplicación en pantalla móvil de 360px destacando los accesos principales] -->
+![Portada de MargenX en el celular, en Safari, con "Control de costos en tiempo real" y los botones "Ingresar al sistema" y "Ver innovaciones"](capturas/01-landing-mobile.webp)
 
 ## Tres formas de cargar tus insumos
 
@@ -70,7 +70,7 @@ Si necesitás corregir un error tipográfico en el nombre, rectificar la unidad 
 
    Después de guardar, la ficha sigue mostrando todos los proveedores del insumo, sin recargar la página.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-modal-edicion-insumo.webp | Ficha de insumo en edición con nombre, unidad, costo es-AR y bloque Se usa en] -->
+![Edición de "Manteca (demo)" en el celular: el nombre, la unidad kg bloqueada porque el insumo ya está en recetas, el costo $ 9.500, la presentación predeterminada de 2 kg a $19.000 y "Se usa en: 3 productos"](capturas/01-modal-edicion-insumo.webp)
 
 ---
 

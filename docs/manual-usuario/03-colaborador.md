@@ -38,7 +38,9 @@ El colaborador ve únicamente los productos que se venden: los que tienen receta
 
 Si el colaborador abre una pantalla bloqueada (por ejemplo, desde un enlace guardado o escribiendo `/insumos` en la barra de direcciones), la app lo lleva al catálogo de productos y muestra el aviso **"Esa pantalla es solo para el administrador"** con el texto "Te trajimos al catálogo de productos.". El aviso se cierra solo a los pocos segundos o con la **X** (en el celular, también deslizándolo). Recargar el catálogo no lo vuelve a mostrar. Ninguna pantalla bloqueada llega a mostrarse, ni siquiera por un instante.
 
-<!-- [CAPTURA 360PX SUGERIDA: 03-colaborador-productos.webp | Pantalla /productos navegada por un COLLABORATOR mostrando únicamente nombres y precios de venta al público, sin costos ni porcentajes] -->
+![Catálogo de productos del colaborador con el aviso "Esa pantalla es solo para el administrador. Te trajimos al catálogo de productos."](capturas/03-colaborador-aviso-admin.webp)
+
+![Productos vistos por el colaborador en el celular: cada tarjeta con el nombre, "Atención al público" y el precio de venta, sin costos ni márgenes](capturas/03-colaborador-productos.webp)
 
 ---
 
