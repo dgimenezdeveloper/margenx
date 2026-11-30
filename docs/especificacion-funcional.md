@@ -1,7 +1,7 @@
 # Especificación funcional y diseño de dominio — MargenX
 
 **Documento:** catálogo de insumos, recetas, proveedores, ingesta de listas de precios y roles.
-**Versión:** 2.2 · **Fecha:** 18/11/2026 · **Responsable:** Darío Giménez (Tech Lead)
+**Versión:** 2.3 · **Fecha:** 22/11/2026 · **Responsable:** Darío Giménez (Tech Lead)
 **Reemplaza a:** `especificacion-funcional-abastecimiento.md` y `Diseño-Dominio-Arquitectura-Gestion-Insumos-Multi‐Proveedor-Automatización-Operativa.md` (versión 1.0). Este documento los unifica y los corrige contra el código de `develop` al 26/10/2026.
 
 ## Cómo leer este documento
@@ -132,8 +132,9 @@ Ejemplo: bolsa de 25 kg a $18.406,25 → $736,25 por kg.
 
 ### Reglas vigentes
 
-- **Costo vigente del insumo = costo unitario de la presentación predeterminada.** El administrador elige a mano qué presentación es la predeterminada ("Hacer predeterminado" en la ficha del insumo). Al cambiarla, el costo del insumo pasa a ser el de la nueva presentación y se recalculan las recetas en cascada (§6). La justificación y el comportamiento ante ediciones manuales están formalizados en **ADR-005** (`docs/adr/0005-costo-vigente-cuarentena-e-ingesta.md`). El sistema **no** toma automáticamente el proveedor más barato: el mínimo entre proveedores es información para decidir (§7), no una regla de costo.
-- Si el administrador edita a mano el costo de un insumo que tiene presentación predeterminada, la próxima actualización de precio de esa presentación lo reemplaza (ADR-005).
+- **Costo vigente del insumo = costo unitario de la presentación predeterminada.** El administrador elige a mano qué presentación es la predeterminada (la estrella **Usar como predeterminada** en la ficha del insumo o en la del proveedor, o **Ya le compro a este proveedor** en Impacto en el margen, siempre con confirmación). Al cambiarla, el costo del insumo pasa a ser el de la nueva presentación y se recalculan las recetas en cascada (§6). La justificación y el comportamiento ante ediciones manuales están formalizados en **ADR-005** (`docs/adr/0005-costo-vigente-cuarentena-e-ingesta.md`). El sistema **no** toma automáticamente el proveedor más barato: el mínimo entre proveedores es información para decidir (§7), no una regla de costo.
+- **Costo manual con presentación predeterminada (ADR-011, reemplaza la regla anterior de ADR-005):** si el administrador cambia a mano el costo de un insumo y no coincide con el costo unitario de su presentación predeterminada, MargenX le pregunta qué hacer antes de guardar: **actualizar el precio de esa presentación** (el bulto pasa a dar el costo nuevo; con un bulto de tamaño con decimales, el costo puede quedar unos centavos distinto, porque el precio del bulto se redondea al centavo) o **dejar de usarla como predeterminada** (el insumo queda con el costo manual y sin presentación predeterminada hasta que elija otra). Si cancela, no se guarda nada.
+- **Unidad de medida fija cuando el insumo está en uso:** No se permite modificar la unidad de medida (`kg`, `l`, `u`) de un insumo que forme parte de al menos una receta o tenga al menos una presentación de proveedor asociada (la API responde `409 Conflict` y la UI deshabilita la selección explicando el motivo). El nombre y el costo continúan siendo editables.
 - **Una sola presentación por par proveedor-insumo.** El modelo no admite, por ejemplo, un pack de 10 × 1 kg y una bolsa de 50 kg del mismo mayorista para el mismo insumo (restricción `@@unique([supplierId, ingredientId])`).
 - Asociar una presentación a un par que ya existe la actualiza (upsert), no la duplica.
 - Borrar un proveedor borra sus presentaciones; el costo actual de los insumos no cambia.
@@ -296,8 +297,9 @@ El panel principal calcula la salud de **todo el catálogo** de la cuenta en el 
   - **En objetivo (`targetCount`):** con receta, margen `>= minMarginPercent` propio y `<= 60 %`.
   - **Superávit (`surplusCount`):** con receta, margen `>= minMarginPercent` propio y `> 60 %`.
 - **Margen promedio robusto (`averageMarginPercent`):** se adopta la **mediana** del `marginPercent` de los productos activos (excluyendo borradores), calculada con `Prisma.Decimal` (`ROUND_HALF_UP` a 2 decimales).
-  - *Por qué mediana y no promedio simple ni margen ponderado:* un precio mal cargado (por ejemplo, `$13` con costo `$3.854`, equivalente a `-29.546 %`) distorsiona un promedio simple; y como MargenX no registra volumen de ventas (ADR-004 / fuera de alcance POS), un margen ponderado por `salePrice` unitario sigue quedando dominado por una pérdida alta en comercios con pocos productos o precios unitarios bajos (como *Química GyJ*). La mediana mantiene un punto de quiebre del 50 % independientemente del tamaño del catálogo.
-- **En el panel:** las tarjetas y el histograma muestran estos valores sin recalcularlos en el navegador, así que las columnas más los borradores suman el total del catálogo, el mismo que indica "Ver catálogo completo". Los rótulos del histograma aclaran que cada producto se compara con su propio mínimo. El margen promedio se pinta según su signo (rojo si es negativo, verde si es positivo) y aclara que es la mediana. Al tocar una columna, la grilla muestra esos productos de todo el catálogo con la misma regla y con la misma denominación de estado del glosario unificado, de a 20 con el paginador. Detalle para el usuario: `docs/manual-usuario/06-panel.md`.
+  - *Por qué mediana y no promedio simple ni margen ponderado en la salud del catálogo:* un precio mal cargado (por ejemplo, `$13` con costo `$3.854`, equivalente a `-29.546 %`) distorsiona un promedio simple. Además, la métrica del panel evalúa el margen teórico de **todo el catálogo** (incluidos productos sin ventas registradas y cuentas sin el módulo opcional de ventas activado, según [ADR-010](adr/0010-modulo-de-ventas-y-control-de-modulos.md)), por lo que no dispone de volumen de ventas por producto para ponderar el catálogo; ponderar únicamente por `salePrice` unitario sigue quedando dominado por una pérdida alta en comercios con pocos productos o precios unitarios bajos (como *Química GyJ*). La mediana mantiene un punto de quiebre del 50 % independientemente del tamaño del catálogo.
+  - *Margen ponderado por lo vendido (Ganancia real):* para las cuentas que activan el módulo de ventas (ADR-010, §13), el **margen ponderado por volumen de ventas** (`ganancia / ventas`) se calcula con el costo congelado de cada renglón en `GET /api/sales/summary` y en la sección `sales` del reporte semanal (`#450`), complementando la mediana teórica del catálogo (nota posterior de [ADR-004](adr/0004-calculo-margen-ventas-vs-markup.md)).
+- **En el panel:** las tarjetas y el histograma muestran estos valores sin recalcularlos en el navegador, así que las columnas más los borradores suman el total del catálogo, el mismo que indica "Ver catálogo completo". Los rótulos del histograma aclaran que cada producto se compara con su propio mínimo. La tarjeta del margen se titula **Margen mediano** (el campo de la API sigue siendo `averageMarginPercent`), se pinta según su signo (rojo si es negativo, verde si es positivo) y explica la mediana: "La mitad de tus productos gana más que esto y la mitad menos". El reporte semanal usa el mismo rótulo. Al tocar una columna, la grilla muestra esos productos de todo el catálogo con la misma regla y con la misma denominación de estado del glosario unificado, de a 20 con el paginador. Detalle para el usuario: `docs/manual-usuario/06-panel.md`.
 
 ### Reporte semanal de márgenes · *Disponible*
 
@@ -307,14 +309,19 @@ El backend entrega los datos del reporte semanal mediante `/api/internal/reports
 
 ## 7. Compras inteligentes (Smart Purchasing, RF-15) · *Disponible*
 
-Con varios proveedores por insumo, el sistema calcula dónde conviene comprar (`GET /api/purchasing/suggestions`) y permite armar una orden de compra optimizada desde la interfaz en `/compras` (`POST /api/purchasing/order-preview`):
+Compras sugeridas mide el **impacto en el margen** de cambiar el proveedor de un insumo (ADR-010). Sin stock no hay cantidades reales de consumo, por lo que la reposición con cantidades queda para la Fase 2 y `POST /api/purchasing/order-preview` pasa a estado **deprecado** (se conserva en la v1.0.0 hasta que se reutilice con stock o se retire en la v1.1).
 
-- **Oportunidades de ahorro:** compara presentaciones de proveedores activos que no estén en cuarentena contra la presentación predeterminada, informando el ahorro por unidad (`$` y `%`) y por bulto de la presentación más barata (en el ejemplo de §4: $900 contra $880, ahorro de $20/kg — 2,22 %, y $1.000 por bulto de 50 kg). Las presentaciones en cuarentena no compiten y se informan aparte.
-- **Pedido sugerido (`order-preview`):** agrupa los bultos indicados por proveedor con subtotales, total y ahorro acumulado respecto a comprar todo a la presentación predeterminada, sin persistir órdenes ni afectar el catálogo.
-- **Herramientas operativas:** la pantalla permite copiar el pedido estructurado en texto plano para WhatsApp y correo, o imprimir una orden física limpia sin elementos de navegación (`window.print`).
-- **Alcance del ahorro:** MargenX no registra consumo ni stock, por lo que el ahorro se expresa únicamente por unidad, por bulto y por pedido previsualizado (no se estima ahorro mensual).
+- **Impacto en el margen por insumo (`GET /api/purchasing/margin-impact` · *Disponible*, solo `ADMIN`):**
+  - **Alternativa evaluada:** para cada insumo, toma la presentación elegible más barata (proveedor activo, no en cuarentena y no predeterminada), usando los mismos desempates que `/api/purchasing/suggestions`.
+  - **Base de comparación:** compara contra el **costo vigente del insumo (`Ingredient.currentCost`)**, no contra el costo de la presentación predeterminada (si el costo se editó a mano, la diferencia parte de ese valor manual). Solo entra un insumo si el costo unitario de su alternativa es menor a su `currentCost`.
+  - **Un cambio por vez:** proyecta cada producto con receta (excluye borradores) cambiando solo ese insumo y manteniendo los demás con su costo vigente. Informa el costo de receta actual y proyectado, el margen porcentual antes y después, y la transición de estado de salud (`classifyProductHealthBucket`).
+  - **Priorización y resumen:** ordena primero los insumos que sacan más productos de **Pérdida** o **En riesgo** (`loss`/`risk` → `target`/`surplus`), luego por mayor suba de margen porcentual. El resumen general cuenta productos **distintos** afectados y rescatados de riesgo/pérdida (un producto compartido por dos insumos cuenta una sola vez).
+  - **Paridad exacta:** calcula con `Prisma.Decimal` y redondeo `ROUND_HALF_UP` por renglón, igual que el recálculo en cascada real al confirmar el cambio de proveedor.
+- **Proyección puntual (`GET /api/purchasing/margin-impact/:ingredientId?supplierIngredientId=...` · *Disponible*, solo `ADMIN`):** calcula el mismo impacto sobre una presentación específica para mostrarlo antes de confirmar *"Ya le compro a este proveedor"*. Responde `404` si el insumo o la presentación no son de la cuenta o no se corresponden, y `422` si está en cuarentena, su proveedor está inactivo o ya es la predeterminada.
+- **Comparativa de ahorro (`GET /api/purchasing/suggestions` · *Disponible*):** compara las presentaciones elegibles contra la predeterminada activa e informa aparte las excluidas por cuarentena.
+- **Pantalla "Impacto en el margen" (`/compras` · *Disponible*, solo `ADMIN`):** se llama así en el título; en los menús el texto visible es **Impacto** y el nombre completo queda para el lector de pantalla y como texto de ayuda. En la barra superior, entre 768 y 1023 px, los enlaces muestran solo el ícono. La ruta no cambia. Arriba, el resumen: insumos con alternativa, productos que mejoran y cuántos salen de **En riesgo** o **Pérdida**. Debajo, una tarjeta por insumo en el orden que devuelve la API, con el proveedor actual contra la alternativa, la diferencia por unidad y cada producto que lo usa con el margen antes y después y su estado (los nombres de estado de §6). El botón **Ya le compro a este proveedor** de cada tarjeta nombra el insumo y el proveedor para el lector de pantalla y abre una confirmación con la proyección puntual (productos y margen nuevo). Al confirmar, la presentación pasa a ser la predeterminada con el mismo alta que usan Proveedores e Insumos (`POST /api/suppliers/:id/ingredients` con `isDefault: true`, §4) y la app avisa *"Listo: {n} productos recalculados"*. Como `margin-impact` identifica la presentación solo por su id, la app toma el proveedor y los datos del bulto de `GET /api/ingredients/:id` antes del alta. La pantalla no tiene calculadora de bultos, pedido semanal ni ahorro por bulto, y no llama a `order-preview`. Si hay precios en cuarentena, un aviso enlaza a **Proveedores › Cuarentena**. Detalle para el usuario: `docs/manual-usuario/07-compras-sugeridas.md`.
 
-La sugerencia **no cambia** el costo vigente: el administrador decide si marca otra presentación como predeterminada mediante el botón interactivo de la pantalla (§4). Así el costo de las recetas solo cambia por una decisión explícita y queda registrado en el historial (ADR-005).
+La consulta **no cambia** el costo vigente: el administrador decide si confirma el cambio de proveedor predeterminado (§4). Así el costo de las recetas solo cambia por una decisión explícita y queda registrado en el historial (ADR-005).
 
 ---
 
@@ -334,6 +341,7 @@ MargenX tiene dos roles por cuenta, gestionados con Clerk (ADR-001). El control 
 - Implementación: `backend/src/middlewares/rbac.ts` (`requireRole`, `blockCollaboratorMutations`, `sanitizeFinancialData`) y, en la interfaz, `AdminOnlyRoute` y `useUserRole`.
 - El colaborador **no edita costos**. Este documento reemplaza en ese punto al RF-12 y al RNF-09 de `docs/propuesta-proyecto.md`, que decían que el colaborador podía editar costos y que no veía el precio de venta.
 - **Receta para el colaborador** · *Disponible*: ve qué insumos lleva cada producto, pero no las cantidades, los costos ni los subtotales, y no tiene acciones de edición. La API quita `quantity` de las respuestas para este rol (`FINANCIAL_FIELDS` en `rbac.ts`). En el perfil no ve el margen objetivo global ni la configuración de alertas. Detalle para el usuario: `docs/manual-usuario/03-colaborador.md`.
+- **Solo productos a la venta para el colaborador** · *Disponible*: el colaborador ve en el panel y en Productos únicamente los productos con receta y precio de venta mayor que 0. Los borradores, que pueden tener precio $0, no le aparecen y su ficha responde 404. El ADMIN los sigue viendo.
 - **Vista de precios vigentes para el colaborador** · *Propuesta*: una vista simple con los precios de venta y un indicador de "modificados recientemente", para actualizar la pizarra o la caja.
 - **Invitar y dar de baja colaboradores** · *Disponible*: el ADMIN invita por mail desde Perfil (el mail lo manda MargenX, en español y con su marca), ve las invitaciones pendientes y los colaboradores activos, puede copiar el enlace de una invitación para mandarlo por otro medio, y puede revocar o dar de baja con confirmación. El invitado entra siempre como `COLLABORATOR` de la cuenta que lo invitó: la cuenta y el rol los fija el backend, nunca el cliente. Invitar a otro ADMIN y cambiar roles siguen en la Fase 2 (ADR-007). Decisión técnica: ADR-008. Detalle para el usuario: `docs/manual-usuario/05-colaboradores.md`.
 
@@ -353,6 +361,10 @@ La fuente de verdad es `backend/prisma/schema.prisma`. Esta sección resume solo
 | `PriceHistory` | Historial de cambios de costo de un insumo | Costo anterior, costo nuevo y fecha. |
 | `Product` | Producto terminado | Nombre único por cuenta con índice funcional case-insensitive (`lower(name)`) en la base; `salePrice`, `minMarginPercent`; `cost`, `marginAmount` y `marginPercent` calculados (`marginPercent` admite valores negativos). La regla de negocio exige `salePrice > 0` cuando el producto tiene receta; un producto sin receta puede quedar en borrador con `salePrice = 0` para cálculo transitorio de margen. |
 | `ProductIngredient` | Línea de receta | Única por par producto-insumo; `quantity` en la unidad del insumo. |
+| `AccountFeature` | Excepción del control de módulos | Única por par cuenta-módulo; `enabled` manda sobre lo que trae el plan (§13). |
+| `CashShift` | Turno de caja | Un solo turno `OPEN` por cuenta; monto inicial y, al cierre, esperado y contado por medio de pago (§13). |
+| `Sale` | Venta con ticket no fiscal | `ticketNumber` correlativo y único por cuenta; `COMPLETED` o `VOIDED` (se anula, no se borra) (§13). |
+| `SaleItem` | Renglón de la venta | Precio, costo y margen del momento de la venta, y copia del nombre del producto (§13). |
 
 **Aislamiento entre cuentas:** toda consulta se filtra por el `accountId` del usuario autenticado, que sale del JWT de Clerk y nunca del cliente (`docs/definition-of-done.md` §6). Los proveedores y las presentaciones heredan la cuenta de su insumo.
 
@@ -396,14 +408,22 @@ La entrega final de la cursada es el **05/12/2026**. Qué entra antes de esa fec
 | Recálculo en cascada y alerta por correo al cruzar el margen mínimo | Disponible |
 | Métricas del panel: 5 buckets sobre todo el catálogo y margen promedio robusto (mediana) | Disponible |
 | Notificación en la app, Telegram y push | Propuesta |
-| Compras inteligentes (API: sugerencias y preview de pedido) | Disponible |
-| Compras inteligentes: pantalla de compras sugeridas en la app | Planificado |
+| Compras inteligentes: impacto en el margen por insumo (API: `margin-impact` y detalle; `order-preview` deprecado) | Disponible |
+| Compras inteligentes: vista de impacto en el margen en `/compras` | Disponible |
 | Reporte semanal de márgenes (API de datos y descarga PDF desde el panel y Perfil) | Disponible |
 | Workflow automático semanal de reporte PDF por correo (n8n) | Disponible |
 | Receta sin cantidades ni costos para el colaborador | Disponible |
 | Vista de precios vigentes para el colaborador | Propuesta |
 | Invitar y dar de baja colaboradores desde Perfil | Disponible |
-| Compras inteligentes (API y UI: sugerencias y cálculo de pedido en /compras) | Disponible |
+| App instalable (PWA): sesión persistente en la app instalada (ADR-006), página sin conexión y guía en `/instalar` | Disponible |
+| Control de módulos por plan y por cuenta, y módulos de la cuenta en `GET /api/auth/me` | Disponible |
+| Módulo de ventas: modelo de ventas y caja, y ventas de prueba en la cuenta Demo | Disponible (cuentas con el módulo: la Demo de staging y, desde la v1.0.0, la Demo de producción) |
+| Venta rápida con ticket no fiscal | Disponible (cuentas con el módulo, §13: la Demo de staging y, desde la v1.0.0, la Demo de producción) |
+| Turnos y cierre de caja | Disponible (cuentas con el módulo, §13: la Demo de staging y, desde la v1.0.0, la Demo de producción) |
+| Ganancia real en el panel y en el reporte semanal | Disponible (cuentas con el módulo, §13: la Demo de staging y, desde la v1.0.0, la Demo de producción) |
+| Qué módulos trae cada plan (Basic, Pro y Business) | Propuesta (v1.2) |
+| Stock de insumos, compras con pedido y reposición con cantidades | Fase 2 (v1.1) |
+| Facturación electrónica de ARCA | Fase 2 (v1.3) |
 
 ## 12. Decisiones pendientes
 
@@ -411,3 +431,67 @@ La entrega final de la cursada es el **05/12/2026**. Qué entra antes de esa fec
 2. ¿Rechazar un precio en cuarentena debe avisar al dueño? Hoy no avisa.
 3. ~~¿Qué pasa al quitar la presentación predeterminada de un insumo?~~ **Resuelta** por ADR-005 §1 y §4: con otras presentaciones, la API responde 409 y pide elegir otra predeterminada; si es la única, se borra (§4, "Reglas vigentes", y `docs/api.md` §6).
 4. ¿Entra el camino C (starter packs) en el alcance del proyecto?
+
+---
+
+## 13. Ventas, caja y ganancia real (módulo opcional)
+
+**Fuente:** ADR-010. **Estado:** el control de módulos, el modelo de datos, la venta con ticket, la caja por turnos y la ganancia real están *Disponibles*. En la v1.0.0 tienen el módulo la cuenta Demo de staging y la cuenta Demo de producción: el 27/11/2026 el equipo decidió mostrarlo también en producción, porque es la funcionalidad que lleva a una PyME a usar MargenX todos los días.
+
+### El problema
+
+MargenX calcula el margen **teórico** de cada producto (precio contra costo de la receta), pero no sabe cuánto se vendió ni cuánto se ganó de verdad. Los comercios piloto anotan las ventas a mano.
+
+### Control de módulos por plan y por cuenta · *Disponible*
+
+- Un módulo está prendido para una cuenta si tiene una **excepción** que lo prende (`AccountFeature`), o si no tiene excepción y su **plan** lo trae. La excepción manda en los dos sentidos.
+- Hoy ningún plan trae módulos. Qué plan incluye las ventas se decide en la v1.2, con los planes pagos: es una *propuesta* abierta. Mientras tanto, las excepciones se cargan con el seed de la Demo (`docs/runbook-operacion.md`).
+- Con el módulo apagado, las rutas `/api/sales` y `/api/cash-shifts` responden **404**, como si no existieran.
+- `GET /api/auth/me` informa los módulos en `user.features` (`docs/api.md` §3). El frontend los lee con el hook `useFeatures`: el menú "Ventas" y las pantallas `/ventas` solo existen con el módulo prendido (si no, la página 404).
+
+### Reglas del módulo de ventas
+
+- **Ticket no fiscal:** número correlativo por cuenta y la leyenda **"Comprobante no válido como factura"**. No reemplaza a la factura.
+- **Medio de pago:** efectivo, transferencia o Mercado Pago, **solo registrado**. MargenX no cobra ni se conecta con ningún medio de pago.
+- **Precio, costo y margen congelados:** cada renglón guarda los valores del momento de la venta. Si mañana sube la harina, la ganancia de las ventas de ayer no cambia. El margen es sobre el precio de venta (ADR-004).
+- **Caja por turnos:** un solo turno abierto por cuenta. Para vender hace falta un turno abierto. ADMIN y COLLABORATOR abren y cierran el turno. Al cierre se comparan lo esperado y lo contado por medio de pago.
+- **Anulación:** una venta no se borra. Se anula, con su motivo, y queda en el historial. Solo mientras su turno siga abierto: el arqueo de un turno cerrado no cambia nunca.
+- **Baja de un colaborador** (ADR-008): sus ventas y turnos quedan, sin usuario.
+- **Colaborador:** vende y ve los montos de venta y el arqueo de su turno, pero **nunca costos ni márgenes** (§8).
+- **Ganancia real:** ventas menos costo congelado, y el margen ponderado por lo vendido (ganancia / ventas), sin las ventas anuladas.
+
+### Venta rápida y ticket · *Disponible*
+
+- **Quién vende:** ADMIN y COLLABORATOR, desde `/ventas/nueva`: productos con búsqueda, cantidades con + y −, total en es-AR, medio de pago y **Cobrar**. Solo se ofrecen y se aceptan productos con receta y precio mayor a $0 (la API rechaza un borrador o un precio en $0 con 422).
+- **Qué guarda:** en una transacción, el número de ticket siguiente de la cuenta y, en cada renglón, el precio y el costo vigentes del producto y su margen (`Prisma.Decimal`, `ROUND_HALF_UP`). El precio y el costo salen siempre de la base, nunca del navegador. Sin turno abierto, responde 409 y la pantalla ofrece abrir el turno.
+- **El ticket** (`/ventas/:id/ticket`): comercio, fecha y hora de Argentina, número, ítems, total, medio de pago y la leyenda no fiscal, con el logo de MargenX arriba y la firma "Emitido con MargenX · margenx.tech" al pie (también en el texto de WhatsApp). Se imprime en ticketera de 58 u 80 mm o en A4, se guarda como PDF desde la ventana de impresión del navegador y se comparte por WhatsApp (enlace `wa.me` con el texto del ticket).
+- **Historial** (`/ventas`): las ventas del día o todas, paginadas. El ADMIN ve las de la cuenta; el colaborador, solo las suyas, y nunca recibe costos ni márgenes.
+- **Anulación:** con motivo, sin borrar, y solo mientras el turno de la venta siga abierto (también para el ADMIN). El ADMIN anula cualquier venta del turno; el colaborador, solo las suyas.
+- Contrato: `docs/api.md` §12. Detalle para el usuario: `docs/manual-usuario/09-ventas.md`.
+
+### Caja por turnos · *Disponible*
+
+- **Abrir:** en `/ventas`, con el monto inicial que hay en la caja. ADMIN y COLLABORATOR abren. Un solo turno abierto por cuenta: si ya hay uno, la API responde 409.
+- **Turno abierto:** `/ventas` muestra quién lo abrió, desde cuándo, cuántas ventas lleva y cuánto se vendió; `/ventas/nueva`, desde cuándo está abierto. Sin turno, `/ventas/nueva` avisa al entrar y ofrece abrirlo.
+- **Cerrar** (`/ventas/turnos/:id/cerrar`): por cada medio de pago se ve lo esperado y se carga lo contado. Lo esperado en efectivo es el monto inicial más las ventas en efectivo; en transferencia y Mercado Pago, solo sus ventas; las anuladas no suman. Transferencia y Mercado Pago vienen precargados con lo esperado y el efectivo se cuenta. La diferencia (contado − esperado) se resalta por medio de pago y en total: **Falta** (negativa), **Sobra** (positiva) o **Justo**, con el rótulo además del color. Cerrar pide confirmación y es definitivo: después no se vende ni se anula en ese turno.
+- **Arqueo guardado:** al cierre se guardan lo esperado y lo contado por medio de pago y la diferencia total. Una venta que llega mientras se cierra el turno no queda afuera del arqueo: espera y la API responde que no hay turno abierto.
+- **Resumen del cierre** (`/ventas/turnos/:id`): comercio, quién abrió y cerró y cuándo, monto inicial, ventas, anuladas, lo vendido, el arqueo por medio de pago y la diferencia total, con el logo de MargenX. Se imprime en ticketera de 58 u 80 mm o en A4, y enlaza a las ventas del turno (`/ventas?turno=<id>`).
+- **Historial de turnos** (`/ventas/turnos`): el más reciente primero, con lo vendido y la diferencia. El ADMIN ve todos; el colaborador, el abierto y los que abrió, cerró o en los que vendió.
+- **Historial de ventas:** suma el filtro **Del turno** cuando hay un turno abierto.
+- **Colaborador:** ve los montos de venta y el arqueo de su turno; el arqueo no tiene costos ni márgenes.
+- **Varios vendedores:** todos los usuarios de la cuenta venden en el único turno abierto, y el arqueo es del turno (la caja), no de cada vendedor. Para un arqueo por persona, cada una abre y cierra su propio turno, uno después del otro.
+- **Planificado para la v1.1:** movimientos de caja (gastos y retiros con su motivo, que entran en lo esperado) y el fondo del turno siguiente precargado con lo que quedó. Hasta entonces, un gasto pagado con la caja aparece como faltante en el arqueo.
+- **Fase 2:** el mail con el resumen del cierre al dueño (n8n), y el arqueo por cajero o varias cajas abiertas a la vez si los comercios piloto lo piden.
+
+### Ganancia real · *Disponible*
+
+- **Qué es:** lo que se vendió menos lo que costó cada producto el día de la venta (el costo congelado de cada renglón), y el margen ponderado por lo vendido (ganancia / ventas). No reemplaza al margen teórico de cada producto: lo complementa. Sin las ventas anuladas.
+- **Solo para el ADMIN** (§8): el colaborador no la ve en el panel ni en la API.
+- **Panel:** la tarjeta "Ganancia real" muestra hoy y la semana, con la cantidad de ventas, lo vendido y el margen, y enlaza al detalle. Aparece solo con el módulo de ventas prendido.
+- **Detalle** (`/ventas/ganancia`): hoy, la semana (hoy y los 6 días anteriores) o el mes (hoy y los 29 anteriores), en días de Argentina; ventas, costo, ganancia y margen; la comparación de la ganancia con el período anterior; y los 5 productos más vendidos y los 5 que más ganancia dejan.
+- **Reporte semanal** (ADR-009): con el módulo prendido, el PDF suma la sección "Ventas de la semana" y el mail, la ganancia real de la semana. Sin el módulo, no aparecen.
+- Contrato: `docs/api.md` §11 y §12. Detalle para el usuario: `docs/manual-usuario/09-ventas.md`.
+
+### Fuera del módulo (Fase 2)
+
+Stock de insumos descontado por receta, compras con pedido a proveedores, reposición con cantidades y facturación electrónica de ARCA (ADR-010, SAD §1).

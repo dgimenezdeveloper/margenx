@@ -108,7 +108,7 @@ Los listados largos (`/insumos`, `/productos` y las presentaciones de `/proveedo
 - `src/hooks/usePaginatedList.ts`: estado de página, filas por página, búsqueda con espera de 300 ms (`SEARCH_DEBOUNCE_MS`) y "Cargar más". Devuelve `meta` (con `meta.total` para los contadores), `catalogTotal` (total sin búsqueda, para tarjetas como "Insumos activos"), `appliedSearch` y `setItems` para actualizar la página visible tras editar.
 - `src/components/pagination.tsx` (`Pagination`): en escritorio, `nav` con "Mostrando 21–40 de 218 insumos", selector "Filas por página" y botones "Página anterior"/"Página siguiente" de 44 px con `aria-label`; en mobile, "Cargar más" en lugar del paginador. No se muestra si no hay resultados.
 - `src/hooks/useIngredientSearch.ts`: búsqueda en la API para el selector de insumos de la receta (`/productos/nuevo` y el modal de `/productos/:id`), con la misma espera de 300 ms y hasta 100 resultados.
-- **Excepción: el panel (`/dashboard`).** Los números del panel (tarjetas, histograma y margen promedio) salen de `GET /api/dashboard/metrics`, que cuenta los cinco buckets sobre todo el catálogo en el servidor. La grilla "Catálogo Monitoreado" sí filtra en memoria, porque `GET /api/products` no filtra por bucket: recibe el catálogo completo con `productService.getAll` y lo muestra de a 20 con `Pagination` ("Cargar más" en mobile). Al tocar una columna del histograma, la grilla usa `classifyHealthBucket` (`src/lib/healthBucket.ts`), la misma regla que el servidor, para mostrar los mismos productos que cuenta la columna.
+- **Excepción: el panel (`/dashboard`).** Los números del panel (tarjetas, histograma y margen promedio) salen de `GET /api/dashboard/metrics`, que cuenta los cinco buckets sobre todo el catálogo en el servidor. La grilla "Catálogo monitoreado" sí filtra en memoria, porque `GET /api/products` no filtra por bucket: recibe el catálogo completo con `productService.getAll` y lo muestra de a 20 con `Pagination` ("Cargar más" en mobile). Al tocar una columna del histograma, la grilla usa `classifyHealthBucket` (`src/lib/healthBucket.ts`), la misma regla que el servidor, para mostrar los mismos productos que cuenta la columna.
 
 ### Diálogos (`Dialog`)
 
@@ -155,6 +155,25 @@ Reglas para un diálogo nuevo:
 
 Pruebas: `src/components/ui/__tests__/dialog.test.tsx` (foco atrapado, Escape, clic en el fondo, devolución del foco, bloqueo de scroll, diálogos apilados) y `src/components/__tests__/dialogos-accesibles.test.tsx` (título, descripción y botones con nombre en cada diálogo de la app). La navegación con Tab se simula con `@testing-library/user-event`.
 
+### Menú del celular (`BottomNav` y `MobileMenu`)
+
+Debajo de 768 px la navegación es el menú de abajo (`src/components/bottom-nav.tsx`). Desde 768 px no se muestra y manda la barra de arriba (`navbar.tsx`).
+
+- **Pestañas:** `splitMobileNav` (`src/lib/navigation.ts`) ordena los destinos visibles del rol (`isNavLinkVisible`) y deja hasta 4 como pestañas. Con más, como el ADMIN, quedan 4 fijas y **Más**: Inicio, Productos, Insumos y Ventas, o Proveedores sin el módulo de ventas. A 360 px, 5 lugares entran con el rótulo completo (#437). **Más** se marca cuando la pantalla actual está en el panel.
+- **Panel** (`src/components/mobile-menu.tsx`): se desliza de izquierda a derecha con todos los destinos del rol agrupados, la pantalla actual con `aria-current="page"`, **Modo oscuro** (`role="switch"`) y **Salir**, que pide confirmar con `LogoutDialog` y cierra la sesión con `useSignOut`.
+  - Es la excepción a la regla de "Diálogos": usa el `Drawer` de Base UI, que extiende `Dialog` con el arrastre para cerrar.
+  - Sigue las mismas convenciones: `modal="trap-focus"`, `useBodyScrollLock`, `Drawer.Title` y `Drawer.Description`, y la X con `aria-label`.
+- **Arrastre para abrir** (`src/hooks/useSwipeToOpen.ts`):
+  - Arranca desde cualquier punto de la pantalla y no solo desde el borde, porque en Android con navegación por gestos y en Safari del iPhone arrastrar desde el borde izquierdo es "Atrás".
+  - Mientras el dedo sigue apoyado, el panel lo acompaña (`--menu-drag-x` y `--menu-drag-progress`). Al soltar, queda abierto si recorrió el 35 % del panel o más (`OPEN_DISTANCE_RATIO`) o si el dedo salió rápido (0,5 px/ms o más).
+  - Solo toma arrastres horizontales hacia la derecha: el scroll vertical sigue andando.
+  - No arranca en campos de texto, en otros diálogos, en zonas con scroll horizontal ni dentro de `[data-swipe-ignore]`.
+  - Escucha en `window`, en fase de captura, porque el `Drawer` corta la propagación de `touchmove` en `document`. También escucha en el elemento donde se apoyó el dedo, porque si ese elemento se vuelve a dibujar mientras el dedo sigue apoyado, el navegador le manda los toques a él, ya fuera del DOM.
+  - Con el panel abierto, el arrastre hacia la izquierda lo resuelve el `Drawer`.
+- **Botón con alternativa:** **Más** es la forma de abrir el panel sin gesto (WCAG 2.5.1), y el colaborador, que no tiene **Más**, igual llega a todas sus pantallas desde el menú de abajo.
+
+Pruebas: `src/components/__tests__/menu-movil.test.tsx` (pestañas por rol y módulo, panel, Escape y foco, modo oscuro, Salir y el arrastre con toques simulados), `src/lib/__tests__/navigation.test.ts` (`splitMobileNav`) y, en la E2E, `TC-LAYOUT-03` y `TC-LAYOUT-04` de `mobile-layout-360px.spec.ts`.
+
 ### Accesibilidad de Tablas y Formularios (WCAG 2.1 AA)
 
 - **Navegación con Teclado en Tablas (`UX-06`):** Las filas interactivas de las tablas de datos (`SuppliesTableDesktop` y `ProductsPage`) implementan `tabIndex={0}`, `role="button"` y handlers accesibles para responder a `Enter` y `Espacio` (con `event.preventDefault()` en barra espaciadora para neutralizar el scroll nativo de ventana). Cuentan con anillos de foco visibles perimetrales en color índigo con la sintaxis canónica de Tailwind (`focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-indigo-600`).
@@ -179,6 +198,44 @@ npx playwright install            # una sola vez, si falta algún navegador
 npm run test:e2e
 ```
 Necesita el backend y el frontend corriendo contra una base con el seed cargado (`npx prisma db seed` en `backend/`).
+
+### Accesibilidad con axe (Playwright)
+
+`tests/e2e/accessibility-axe.spec.ts` (#442) corre axe con `@axe-core/playwright` dentro de la suite E2E, con la sesión de ADMIN, sobre:
+
+- la ficha del producto (Pan flauta — 1 kg, del seed);
+- `/productos/nuevo`;
+- `/insumos`;
+- la carga desde planilla;
+- `/dashboard`.
+
+Cada pantalla se revisa en claro y en oscuro, a 360 px y en escritorio (1280 px): 20 pruebas.
+
+```bash
+npx playwright test tests/e2e/accessibility-axe.spec.ts --project=chromium
+```
+
+Necesita lo mismo que el resto de la E2E: backend, seed y `.env.test`.
+
+- **Qué corta:** una violación `serious` o `critical`. Las `moderate` y `minor` no cortan: se informan.
+- **Reporte:** por pantalla, tema y ancho, un JSON y un resumen en Markdown en `test-results/axe/` (ignorado en git). El resumen también lista las reglas que axe no pudo decidir solo, para revisarlas a mano. En el CI, los resúmenes van al reporte del job de E2E (pestaña *Summary* de la corrida) y la carpeta se sube siempre como artefacto `axe-accesibilidad`.
+- **Exclusiones:** solo para una violación que no se puede corregir a tiempo. Van en `EXCLUDED_RULES` de la spec, con la regla y el motivo; la regla sigue corriendo y en el reporte figura como excluida. Cada exclusión se anota también en `docs/qa/reporte-calidad-sprint7.md` §5. Hoy no hay ninguna.
+- **Límite con Lighthouse (#398):** LHCI mide los puntajes de las páginas públicas. axe revisa en cada PR las pantallas con sesión y encontró violaciones que Lighthouse no marcaba, sobre todo en oscuro y en escritorio.
+- **Pantalla nueva:** se suma a `SCREENS` de la spec, con lo que hay que esperar para que esté cargada.
+
+### Lighthouse (LHCI, a 360 px)
+
+`lighthouserc.json` audita las páginas públicas (`/`, `/login`, `/instalar` y `/privacidad`) sobre el build servido con `vite preview`: celular de 360 × 640 px, 4G lenta simulada y la mediana de tres corridas (#398). Las metas (90 o más en Performance, Accessibility, Best Practices y SEO) van como advertencia: no cortan el comando ni el CI.
+
+```bash
+npm run build
+npx --yes @lhci/cli@0.16.1 autorun   # el reporte queda en lhci-report/ (ignorado en git)
+```
+
+- En el CI corre el job **Lighthouse CI (360 px, no bloquea)**, que no es un check requerido, y sube el reporte como artefacto `lighthouse-360px`. Se decide bloquear cuando la medición sea estable.
+- `@lhci/cli` se usa con `npx` y la versión fija, sin agregarlo a `package.json`: sus dependencias suman vulnerabilidades moderadas de desarrollo que no hacen falta en el lockfile.
+- Con la clave de la instancia de desarrollo de Clerk, Best Practices queda en 77: Clerk deja una cookie de terceros (`_cfuvid`, de `accounts.dev`). En producción Clerk usa `clerk.margenx.tech`, de primera parte, y ese punto no se pierde. Resultados y desvíos: `docs/qa/reporte-calidad-sprint7.md` §3.
+- Las páginas con sesión no entran en LHCI (necesitan Clerk y la API). Se miden a mano con Chrome (DevTools → **Lighthouse** → *Mobile*), con la sesión iniciada, o con el procedimiento del reporte de calidad.
 
 ## Instalabilidad PWA
 

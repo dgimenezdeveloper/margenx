@@ -11,7 +11,6 @@ import {
 interface HealthBucketColumn {
   key: ActiveHealthBucket
   title: string
-  shortTitle: string
   rangeLabel: string
   count: number
   percentage: number
@@ -52,7 +51,6 @@ export function HealthDistributionHistogram({
       {
         key: 'loss',
         title: HEALTH_BUCKET_META.loss.label,
-        shortTitle: HEALTH_BUCKET_META.loss.shortLabel,
         rangeLabel: `< ${formatPercent(0, { decimals: 0 })}`,
         count: lossCount,
         percentage: calcPct(lossCount),
@@ -64,7 +62,6 @@ export function HealthDistributionHistogram({
       {
         key: 'risk',
         title: HEALTH_BUCKET_META.risk.label,
-        shortTitle: HEALTH_BUCKET_META.risk.shortLabel,
         rangeLabel: 'Bajo su mínimo',
         count: riskCount,
         percentage: calcPct(riskCount),
@@ -76,7 +73,6 @@ export function HealthDistributionHistogram({
       {
         key: 'target',
         title: HEALTH_BUCKET_META.target.label,
-        shortTitle: HEALTH_BUCKET_META.target.shortLabel,
         rangeLabel: `Su mínimo a ${surplusLabel}`,
         count: targetCount,
         percentage: calcPct(targetCount),
@@ -88,7 +84,6 @@ export function HealthDistributionHistogram({
       {
         key: 'surplus',
         title: HEALTH_BUCKET_META.surplus.label,
-        shortTitle: HEALTH_BUCKET_META.surplus.shortLabel,
         rangeLabel: `> ${surplusLabel}`,
         count: surplusCount,
         percentage: calcPct(surplusCount),
@@ -131,7 +126,7 @@ export function HealthDistributionHistogram({
           <div className="flex items-center gap-2">
             <BarChart3 className="size-4 text-indigo-600 dark:text-indigo-400" />
             <h2 className="text-base font-bold text-gray-900 dark:text-white md:text-lg">
-              Distribución de Salud Financiera
+              Distribución de salud financiera
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -174,23 +169,35 @@ export function HealthDistributionHistogram({
                   onClick={() => onSelectBucket(isSelected ? null : bucket.key)}
                   disabled={!hasProducts}
                   aria-pressed={isSelected}
-                  aria-label={`${bucket.title}: ${bucket.count} ${bucket.count === 1 ? 'producto' : 'productos'}, ${bucket.rangeLabel.toLowerCase()}`}
-                  className={`group relative flex flex-col justify-end rounded-2xl border p-2 transition-all text-center cursor-pointer select-none sm:p-3.5 ${
+                  className={`group relative flex flex-col justify-end rounded-2xl border px-1.5 py-2 transition-all text-center cursor-pointer select-none sm:p-3.5 ${
                     isSelected
                       ? 'border-indigo-600 bg-indigo-50/50 shadow-md ring-2 ring-indigo-500/20 dark:border-indigo-500 dark:bg-indigo-950/40'
                       : `${bucket.borderClass} ${hasProducts ? bucket.bgHoverClass : 'opacity-40 cursor-not-allowed'} bg-gray-50/50 dark:bg-gray-800/20`
                   }`}
                 >
-                  <div className="mb-1.5">
+                  {/*
+                    Sin aria-label: el nombre sale del texto visible (WCAG 2.5.3, #442) y el lector dice
+                    "En riesgo: 107 productos, 37 % del catálogo, Bajo su mínimo". El orden del código
+                    es el de lectura; `order-*` mantiene el visual: cantidad, barra, estado y rango.
+                  */}
+                  {/* El mismo nombre en todos los anchos: a 360 px "En objetivo" pasa a dos líneas. */}
+                  <p className="order-3 mt-2 text-[10px] font-black leading-tight text-gray-900 dark:text-gray-100 sm:text-xs">
+                    <span>{bucket.title}</span>
+                    <span className="sr-only">:</span>
+                  </p>
+
+                  <div className="order-1 mb-1.5">
                     <span data-testid="bucket-count" className={`block text-base font-black sm:text-xl ${bucket.textClass}`}>
                       {bucket.count}
                     </span>
+                    <span className="sr-only"> {bucket.count === 1 ? 'producto' : 'productos'}, </span>
                     <span className="block text-[10px] font-semibold text-gray-500 dark:text-gray-400 sm:text-xs">
                       {formatPercent(bucket.percentage, { decimals: 0 })}
                     </span>
+                    <span className="sr-only"> del catálogo, </span>
                   </div>
 
-                  <div className="flex h-24 w-full items-end justify-center rounded-lg bg-gray-200/50 p-1 dark:bg-gray-800/60 sm:h-28">
+                  <div aria-hidden="true" className="order-2 flex h-24 w-full items-end justify-center rounded-lg bg-gray-200/50 p-1 dark:bg-gray-800/60 sm:h-28">
                     <div
                       style={{ height: `${heightPercent}%` }}
                       className={`w-full rounded-md transition-all duration-300 ${bucket.colorClass} ${
@@ -199,15 +206,9 @@ export function HealthDistributionHistogram({
                     />
                   </div>
 
-                  <div className="mt-2 space-y-0.5">
-                    <p className="text-[11px] font-black leading-tight text-gray-900 dark:text-gray-100 sm:text-xs">
-                      <span className="sm:hidden">{bucket.shortTitle}</span>
-                      <span className="hidden sm:inline">{bucket.title}</span>
-                    </p>
-                    <p className="text-[9px] font-bold text-gray-500 dark:text-gray-400 sm:text-[10px]">
-                      {bucket.rangeLabel}
-                    </p>
-                  </div>
+                  <p className="order-4 mt-0.5 text-[9px] font-bold text-gray-500 dark:text-gray-400 sm:text-[10px]">
+                    {bucket.rangeLabel}
+                  </p>
                 </button>
               )
             })}
@@ -227,7 +228,7 @@ export function HealthDistributionHistogram({
               {catalogTotal} {catalogTotal === 1 ? 'producto' : 'productos'} en total
             </span>
             <span className="hidden sm:inline">
-              Haz clic en una columna para filtrar los productos abajo
+              Hacé clic en una columna para filtrar los productos de abajo
             </span>
           </div>
         </div>

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useAuth } from '@clerk/clerk-react'
 import { usePathname } from 'next/navigation'
 import {
   ArrowLeft,
@@ -13,15 +12,17 @@ import {
   LogOut,
   Moon,
   Package,
-  ShoppingCart,
+  Receipt,
+  TrendingUp,
   Sun,
   Truck,
 } from 'lucide-react'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { useUserRole } from '@/hooks/useUserRole'
+import { useFeatures } from '@/hooks/useFeatures'
 import { useTheme } from '@/hooks/useTheme'
 import { LogoutDialog } from '@/components/logout-dialog'
-import { clearSessionCaches } from '@/lib/serviceWorkerCache'
+import { useSignOut } from '@/hooks/useSignOut'
 import { isNavLinkActive, isNavLinkVisible } from '@/lib/navigation'
 
 export function ThemeToggle() {
@@ -54,29 +55,26 @@ export function Navbar({
   onLogoClick?: () => void
 }) {
   const pathname = usePathname()
-  const { signOut } = useAuth()
   const { businessName, isLoading } = useCurrentUser()
   const role = useUserRole()
+  const { features } = useFeatures()
   const [showLogoutModal, setShowLogoutModal] = useState(false)
 
   const displayedCompanyName = companyName || businessName
+  // Si el nombre no entra, se corta con "…": el title lo muestra completo al pasar el mouse (#505).
 
-  const navLinks = [
+  // ariaLabel: nombre completo cuando el texto visible se acorta para que la barra entre en una línea.
+  const navLinks: { label: string; ariaLabel?: string; href: string; icon: typeof Boxes }[] = [
     { label: 'Inicio', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Insumos', href: '/insumos', icon: Boxes },
     { label: 'Productos', href: '/productos', icon: Package },
+    { label: 'Ventas', href: '/ventas', icon: Receipt },
     { label: 'Proveedores', href: '/proveedores', icon: Truck },
-    { label: 'Compras', href: '/compras', icon: ShoppingCart },
+    { label: 'Impacto', ariaLabel: 'Impacto en el margen', href: '/compras', icon: TrendingUp },
     { label: 'Perfil', href: '/perfil', icon: CircleUserRound },
-  ].filter(link => isNavLinkVisible(link.href, role))
+  ].filter(link => isNavLinkVisible(link.href, role, features))
 
-  const handleConfirmSignOut = () => {
-    sessionStorage.removeItem('margenx_active_session')
-    document.cookie = 'margenx_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax'
-    localStorage.removeItem('margenx_last_active')
-    // Primero se limpian las cachés del service worker: signOut redirige y la página se descarga.
-    void clearSessionCaches().then(() => signOut({ redirectUrl: '/' }))
-  }
+  const handleConfirmSignOut = useSignOut()
 
   return (
     <header className="relative flex min-h-12 w-full items-center justify-between gap-4 border-b border-gray-100/80 pb-3 md:border-b-0 md:pb-0 dark:border-gray-800">
@@ -115,7 +113,9 @@ export function Navbar({
                 {isLoading ? (
                   <div className="h-3 w-20 animate-pulse rounded bg-indigo-200 dark:bg-indigo-800" />
                 ) : (
-                  <span className="truncate max-w-30 md:max-w-50">{displayedCompanyName}</span>
+                  <span className="truncate max-w-30 md:max-w-50" title={displayedCompanyName}>
+                    {displayedCompanyName}
+                  </span>
                 )}
               </span>
             )}
@@ -127,7 +127,9 @@ export function Navbar({
               {isLoading ? (
                 <div className="h-3 w-20 animate-pulse rounded bg-indigo-200 dark:bg-indigo-800" />
               ) : (
-                <span className="truncate max-w-30 md:max-w-50">{displayedCompanyName}</span>
+                <span className="truncate max-w-30 md:max-w-50" title={displayedCompanyName}>
+                  {displayedCompanyName}
+                </span>
               )}
             </span>
           )
@@ -136,21 +138,24 @@ export function Navbar({
 
       {/* Navegación Desktop */}
       <nav className="hidden items-center gap-1 rounded-2xl border border-gray-200/80 bg-white/80 p-1 shadow-sm backdrop-blur md:flex dark:border-gray-800 dark:bg-gray-900/80">
-        {navLinks.map(({ label, href, icon: Icon }) => {
+        {navLinks.map(({ label, ariaLabel, href, icon: Icon }) => {
           const active = isNavLinkActive(pathname, href)
           return (
             <Link
               key={label}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
+              aria-label={ariaLabel}
+              title={ariaLabel ?? label}
+              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-2.5 py-1.5 lg:px-3.5 text-xs font-bold transition-all ${
                 active
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
               }`}
             >
-              <Icon className="size-3.5" />
-              <span>{label}</span>
+              <Icon className="size-3.5 shrink-0" />
+              {/* Entre 768 y 1023 px las siete etiquetas no entran: solo ícono, con el texto para lectores de pantalla y en el title. */}
+              <span className="sr-only lg:not-sr-only">{label}</span>
             </Link>
           )
         })}

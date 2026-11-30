@@ -14,8 +14,8 @@ test.describe('TC-LAYOUT-360PX: Diálogos móviles y barra de producto sin desbo
     const sheet = page.getByRole('dialog')
     await expect(sheet).toBeVisible()
 
-    // 1. El título "Actualizar Costo" y el botón de cerrar deben ser completamente visibles en el viewport (sin quedar desbordados hacia arriba)
-    const title = sheet.getByRole('heading', { name: /Actualizar Costo/i })
+    // 1. El título "Editar insumo" y el botón de cerrar deben ser completamente visibles en el viewport (sin quedar desbordados hacia arriba)
+    const title = sheet.getByRole('heading', { name: /Editar insumo/i })
     await expect(title).toBeInViewport()
 
     const closeBtn = sheet.getByRole('button', { name: /Cerrar modal/i })
@@ -27,8 +27,8 @@ test.describe('TC-LAYOUT-360PX: Diálogos móviles y barra de producto sin desbo
     expect(box!.y).toBeGreaterThanOrEqual(0)
     expect(box!.height).toBeLessThanOrEqual(740)
 
-    // 3. El botón "Guardar Costo" está dentro del diálogo y accesible (fijo en el footer)
-    const saveBtn = sheet.getByRole('button', { name: /Guardar Costo/i })
+    // 3. El botón "Guardar cambios" está dentro del diálogo y accesible (fijo en el footer)
+    const saveBtn = sheet.getByRole('button', { name: /Guardar cambios/i })
     await expect(saveBtn).toBeInViewport()
 
     // 4. Captura de evidencia en resolución 360px
@@ -74,5 +74,57 @@ test.describe('TC-LAYOUT-360PX: Diálogos móviles y barra de producto sin desbo
 
     // 5. Captura de evidencia
     await page.screenshot({ path: 'test-results/evidencia-360px/producto-footer-360px.png', fullPage: true })
+  })
+})
+test.describe('TC-LAYOUT-MENU: menú inferior con "Más" y panel lateral (Issue #437)', () => {
+  test.use({ hasTouch: true })
+
+  test('TC-LAYOUT-03: el menú inferior muestra 4 pestañas y "Más" con los rótulos completos, y "Más" abre el panel con todas las pantallas', async ({ page }) => {
+    await page.goto('/dashboard')
+
+    const menu = page.getByRole('navigation', { name: 'Menú inferior' })
+    await expect(menu.getByRole('link')).toHaveText(['Inicio', 'Productos', 'Insumos', 'Ventas'])
+    // Ningún rótulo queda cortado con "…".
+    for (const rotulo of await menu.locator('a span, button span').all()) {
+      expect(await rotulo.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+
+    const mas = menu.getByRole('button', { name: 'Más' })
+    await mas.click()
+    const panel = page.getByRole('dialog', { name: 'Menú' })
+    await expect(panel.getByRole('link')).toHaveText(['Inicio', 'Productos', 'Insumos', 'Ventas', 'Proveedores', 'Impacto en el margen', 'Perfil'])
+    await expect(panel.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page')
+    await expect(panel).toBeInViewport()
+    await page.screenshot({ path: 'test-results/evidencia-360px/menu-panel-360px.png' })
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(mas).toBeFocused()
+  })
+
+  test('TC-LAYOUT-04: arrastrar el dedo hacia la derecha desde el medio de la pantalla abre el panel y arrastrarlo a la izquierda lo cierra', async ({ page }) => {
+    await page.goto('/dashboard')
+    await expect(page.getByRole('navigation', { name: 'Menú inferior' })).toBeVisible()
+
+    // Toques reales de Chromium: Playwright no trae un arrastre táctil propio.
+    const cdp = await page.context().newCDPSession(page)
+    const deslizar = async (desde: number, hasta: number, y: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: desde, y }] })
+      const pasos = 8
+      for (let i = 1; i <= pasos; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: desde + ((hasta - desde) * i) / pasos, y }] })
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+
+    await deslizar(120, 320, 400)
+    const panel = page.getByRole('dialog', { name: 'Menú' })
+    await expect(panel).toBeVisible()
+    await expect(panel.getByRole('link', { name: 'Proveedores' })).toBeInViewport()
+    // Terminó de abrirse (sin desplazamiento): recién ahí se arrastra para cerrarlo.
+    await expect(panel).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+
+    await deslizar(250, 20, 400)
+    await expect(panel).toBeHidden()
   })
 })

@@ -1,5 +1,5 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import '@testing-library/jest-dom'
 import DashboardPage from './page'
 import { dashboardService } from '@/services/dashboardService'
@@ -39,11 +39,17 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-const mockUser: { id: string; role: 'ADMIN' | 'COLLABORATOR'; email: string } = {
+const mockUser: { id: string; role: 'ADMIN' | 'COLLABORATOR'; email: string; features: { sales: boolean } } = {
   id: 'u1',
   role: 'ADMIN',
   email: 'admin@panaderia.com',
+  features: { sales: false },
 }
+
+// La tarjeta de ganancia real tiene su propia prueba: acá solo importa si aparece o no.
+vi.mock('./components/RealProfitCard', () => ({
+  RealProfitCard: () => <section aria-label="Ganancia real" />,
+}))
 
 vi.mock('@/lib/useCurrentUser', () => ({
   useCurrentUser: () => ({
@@ -274,7 +280,7 @@ describe('DashboardPage sobre todo el catálogo (#351)', () => {
     expect(dashboardService.getMetrics).not.toHaveBeenCalled()
     expect(screen.queryByText(/distribución de salud financiera/i)).toBeNull()
     expect(screen.queryByText(/productos? debajo de su mínimo/i)).toBeNull()
-    expect(screen.queryByText(/margen promedio/i)).toBeNull()
+    expect(screen.queryByText(/margen mediano/i)).toBeNull()
   })
 })
 
@@ -310,7 +316,7 @@ describe('DashboardPage: descarga del reporte semanal (#392)', () => {
     render(<DashboardPage />)
 
     const boton = await screen.findByRole('button', { name: 'Descargar reporte (PDF)' })
-    for (const el of [boton, screen.getByText('Actualizar Insumos'), screen.getByText('Nuevo Producto').closest('a')!]) {
+    for (const el of [boton, screen.getByText('Actualizar insumos'), screen.getByText('Nuevo producto').closest('a')!]) {
       expect(el.className).toMatch(/whitespace-nowrap/)
     }
     // Con tres acciones, el saludo y los botones van en fila recién desde lg (en md no entran).
@@ -327,5 +333,57 @@ describe('DashboardPage: descarga del reporte semanal (#392)', () => {
       expect(screen.getByText('Ver catálogo completo (339)')).toBeInTheDocument()
     })
     expect(screen.queryByRole('button', { name: /descargar reporte/i })).toBeNull()
+  })
+})
+
+describe('DashboardPage - tarjeta "Ganancia real" (#450)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUser.role = 'ADMIN'
+    mockUser.features = { sales: true }
+    vi.mocked(dashboardService.getMetrics).mockResolvedValue({
+      activeIngredientsCount: 0, criticalProductsCount: 0, healthyProductsCount: 0, averageMarginPercent: 0,
+      recentCostVariationsCount: 0, lossCount: 0, riskCount: 0, targetCount: 0, surplusCount: 0, draftCount: 0,
+    } as never)
+    vi.mocked(productService.getAll).mockResolvedValue([])
+  })
+
+  it('el ADMIN con el módulo de ventas ve la tarjeta', async () => {
+    render(<DashboardPage />)
+    expect(await screen.findByRole('region', { name: 'Ganancia real' })).toBeInTheDocument()
+  })
+
+  it('sin el módulo de ventas no aparece', async () => {
+    mockUser.features = { sales: false }
+    render(<DashboardPage />)
+    await waitFor(() => expect(dashboardService.getMetrics).toHaveBeenCalled())
+    expect(screen.queryByRole('region', { name: 'Ganancia real' })).toBeNull()
+  })
+
+  it('Escenario "Colaborador sin ganancia": el colaborador no la ve aunque el módulo esté prendido', async () => {
+    mockUser.role = 'COLLABORATOR'
+    render(<DashboardPage />)
+    await waitFor(() => expect(productService.getAll).toHaveBeenCalled())
+    expect(screen.queryByRole('region', { name: 'Ganancia real' })).toBeNull()
+  })
+})
+
+
+describe('DashboardPage: voseo en el saludo del colaborador (#497)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(productService.getAll).mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    mockUser.role = 'ADMIN'
+  })
+
+  it('252: el subtítulo del colaborador dice "Consultá", como el resto de la app', async () => {
+    mockUser.role = 'COLLABORATOR'
+    render(<DashboardPage />)
+
+    expect(await screen.findByText('Consultá los precios de venta al público para atención de salón.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Consulta los precios/)).toBeNull()
   })
 })

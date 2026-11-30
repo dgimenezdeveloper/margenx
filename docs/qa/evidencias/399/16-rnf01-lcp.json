@@ -1,0 +1,261 @@
+{
+  "caso": "RNF-01",
+  "fecha": "2026-11-28",
+  "entorno": "dev.margenx.tech (staging), cuenta Demo, administrador",
+  "navegador": "Chromium 159 (Playwright)",
+  "red": "20 Mbps bajada, 5 Mbps subida, 40 ms",
+  "cpu": "4x",
+  "criterio": "LCP < 2000 ms en el 90 % de las vistas",
+  "frio": {
+    "descripcion": "contexto nuevo en cada medición: caché HTTP y service worker vacíos",
+    "corrida_1": [
+      {
+        "vista": "/",
+        "corrida": 1,
+        "lcpMs": 1664,
+        "fcpMs": 1664
+      },
+      {
+        "vista": "/",
+        "corrida": 2,
+        "lcpMs": 1516,
+        "fcpMs": 1516
+      },
+      {
+        "vista": "/dashboard",
+        "corrida": 1,
+        "lcpMs": 1912,
+        "fcpMs": 528
+      },
+      {
+        "vista": "/dashboard",
+        "corrida": 2,
+        "lcpMs": 2056,
+        "fcpMs": 504
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 1,
+        "lcpMs": 2316,
+        "fcpMs": 492
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 2,
+        "lcpMs": 5812,
+        "fcpMs": 560
+      },
+      {
+        "vista": "/productos",
+        "corrida": 1,
+        "lcpMs": 2048,
+        "fcpMs": 544
+      },
+      {
+        "vista": "/productos",
+        "corrida": 2,
+        "lcpMs": 2184,
+        "fcpMs": 676
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 1,
+        "lcpMs": 2032,
+        "fcpMs": 480
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 2,
+        "lcpMs": 2352,
+        "fcpMs": 792
+      },
+      {
+        "vista": "/compras",
+        "corrida": 1,
+        "lcpMs": 2732,
+        "fcpMs": 492
+      },
+      {
+        "vista": "/compras",
+        "corrida": 2,
+        "lcpMs": 2876,
+        "fcpMs": 524
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 1,
+        "lcpMs": 2056,
+        "fcpMs": 468
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 2,
+        "lcpMs": 5812,
+        "fcpMs": 480
+      }
+    ],
+    "corrida_2": [
+      {
+        "vista": "/",
+        "corrida": 1,
+        "lcpMs": 1576,
+        "fcpMs": 1576
+      },
+      {
+        "vista": "/",
+        "corrida": 2,
+        "lcpMs": 1536,
+        "fcpMs": 1536
+      },
+      {
+        "vista": "/dashboard",
+        "corrida": 1,
+        "lcpMs": 1800,
+        "fcpMs": 508
+      },
+      {
+        "vista": "/dashboard",
+        "corrida": 2,
+        "lcpMs": 1788,
+        "fcpMs": 504
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 1,
+        "lcpMs": 2024,
+        "fcpMs": 524
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 2,
+        "lcpMs": 5724,
+        "fcpMs": 472
+      },
+      {
+        "vista": "/productos",
+        "corrida": 1,
+        "lcpMs": 1720,
+        "fcpMs": 448
+      },
+      {
+        "vista": "/productos",
+        "corrida": 2,
+        "lcpMs": 1672,
+        "fcpMs": 460
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 1,
+        "lcpMs": 2032,
+        "fcpMs": 516
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 2,
+        "lcpMs": 2092,
+        "fcpMs": 520
+      },
+      {
+        "vista": "/compras",
+        "corrida": 1,
+        "lcpMs": 2764,
+        "fcpMs": 492
+      },
+      {
+        "vista": "/compras",
+        "corrida": 2,
+        "lcpMs": 6952,
+        "fcpMs": 576
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 1,
+        "lcpMs": 5848,
+        "fcpMs": 552
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 2,
+        "lcpMs": 5912,
+        "fcpMs": 496
+      }
+    ]
+  },
+  "caliente": {
+    "descripcion": "un contexto con el service worker ya cargado; recarga completa de cada vista",
+    "mediciones": [
+      {
+        "vista": "/dashboard",
+        "corrida": 1,
+        "lcpMs": 992,
+        "fcpMs": 168
+      },
+      {
+        "vista": "/dashboard",
+        "corrida": 2,
+        "lcpMs": 924,
+        "fcpMs": 104
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 1,
+        "lcpMs": 952,
+        "fcpMs": 112
+      },
+      {
+        "vista": "/insumos",
+        "corrida": 2,
+        "lcpMs": 1020,
+        "fcpMs": 112
+      },
+      {
+        "vista": "/productos",
+        "corrida": 1,
+        "lcpMs": 992,
+        "fcpMs": 112
+      },
+      {
+        "vista": "/productos",
+        "corrida": 2,
+        "lcpMs": 912,
+        "fcpMs": 108
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 1,
+        "lcpMs": 1404,
+        "fcpMs": 228
+      },
+      {
+        "vista": "/productos/:id",
+        "corrida": 2,
+        "lcpMs": 1080,
+        "fcpMs": 92
+      },
+      {
+        "vista": "/compras",
+        "corrida": 1,
+        "lcpMs": 1644,
+        "fcpMs": 116
+      },
+      {
+        "vista": "/compras",
+        "corrida": 2,
+        "lcpMs": 1628,
+        "fcpMs": 136
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 1,
+        "lcpMs": 1052,
+        "fcpMs": 124
+      },
+      {
+        "vista": "/ventas",
+        "corrida": 2,
+        "lcpMs": 976,
+        "fcpMs": 104
+      }
+    ]
+  }
+}

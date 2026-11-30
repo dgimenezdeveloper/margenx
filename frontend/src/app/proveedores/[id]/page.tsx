@@ -37,6 +37,7 @@ import { PresentationDeleteDialog } from './components/PresentationDeleteDialog'
 import { PresentationEditDialog } from './components/PresentationEditDialog'
 import { SupplierPresentationsList } from './components/SupplierPresentationsList'
 import { formatMoney } from '@/lib/format'
+import { MakeDefaultDialog } from '@/components/make-default-dialog'
 
 interface ContactChip {
   key: 'phone' | 'email' | 'address'
@@ -158,8 +159,13 @@ export default function SupplierDetailPage() {
     notify(`Presentación de "${deleted.ingredient.name}" eliminada`)
   }
 
+  // Presentación que espera confirmación antes de pasar a ser la predeterminada (#434).
+  const [defaultCandidate, setDefaultCandidate] = useState<SupplierPresentation | null>(null)
+  const [isSettingDefault, setIsSettingDefault] = useState(false)
+
   const handleMakeDefault = async (presentation: SupplierPresentation) => {
     if (!supplier) return
+    setIsSettingDefault(true)
     try {
       const result = await supplierService.addPackaging(getToken, supplier.id, {
         ingredientId: presentation.ingredient.id,
@@ -191,6 +197,9 @@ export default function SupplierDetailPage() {
           : 'No se pudo conmutar la presentación predeterminada.',
         'error'
       )
+    } finally {
+      setIsSettingDefault(false)
+      setDefaultCandidate(null)
     }
   }
 
@@ -266,16 +275,16 @@ export default function SupplierDetailPage() {
                   )}
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-3 border-t border-gray-100 pt-5 dark:border-gray-800">
-                  <div className="rounded-2xl bg-indigo-50/70 p-3 text-center dark:bg-indigo-950/40">
+                <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-gray-100 pt-5 sm:grid-cols-3 sm:gap-3 dark:border-gray-800">
+                  <div className="min-w-0 rounded-2xl bg-indigo-50/70 p-3 text-center dark:bg-indigo-950/40">
                     <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">Presentaciones</p>
                     <p className="text-xl font-black text-indigo-950 dark:text-indigo-100">{catalogTotal ?? meta?.total ?? 0}</p>
                   </div>
-                  <div className="rounded-2xl bg-emerald-50/70 p-3 text-center dark:bg-emerald-950/40">
+                  <div className="min-w-0 rounded-2xl bg-emerald-50/70 p-3 text-center dark:bg-emerald-950/40">
                     <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">Predeterminadas</p>
                     <p className="text-xl font-black text-emerald-950 dark:text-emerald-100">{stats.defaultCount}</p>
                   </div>
-                  <div className="rounded-2xl bg-amber-50/70 p-3 text-center dark:bg-amber-950/40">
+                  <div className="col-span-2 min-w-0 rounded-2xl bg-amber-50/70 p-3 text-center sm:col-span-1 dark:bg-amber-950/40">
                     <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300">En cuarentena</p>
                     <p className="text-xl font-black text-amber-950 dark:text-amber-100">{stats.quarantinedCount}</p>
                   </div>
@@ -329,7 +338,7 @@ export default function SupplierDetailPage() {
                       presentations={presentations}
                       onEdit={(p) => setEditingPresentation(p)}
                       onDelete={(p) => setDeletingPresentation(p)}
-                      onMakeDefault={handleMakeDefault}
+                      onMakeDefault={setDefaultCandidate}
                     />
                     {meta && (
                       <Pagination
@@ -375,6 +384,18 @@ export default function SupplierDetailPage() {
           onDeleted={handleDeletedPresentation}
         />
       )}
+      <MakeDefaultDialog
+        open={defaultCandidate !== null}
+        ingredientName={defaultCandidate?.ingredient.name ?? ''}
+        supplierName={supplier?.name ?? ''}
+        unitCost={defaultCandidate ? (Number(defaultCandidate.packagePrice) || 0) / (Number(defaultCandidate.packageSize) || 1) : 0}
+        unit={defaultCandidate?.packageUnit ?? ''}
+        isSaving={isSettingDefault}
+        onConfirm={() => {
+          if (defaultCandidate) void handleMakeDefault(defaultCandidate)
+        }}
+        onCancel={() => setDefaultCandidate(null)}
+      />
     </main>
   )
 }

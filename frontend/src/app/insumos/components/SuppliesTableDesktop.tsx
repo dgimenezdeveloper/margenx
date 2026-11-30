@@ -32,9 +32,9 @@ export function SuppliesTableDesktop({ supplies, onSelect, money }: SuppliesTabl
       <table className="w-full text-left text-sm text-gray-700 dark:text-gray-300">
         <thead className="border-b border-gray-100 bg-gray-50/50 text-gray-900 dark:border-gray-800 dark:bg-gray-800/50 dark:text-gray-100">
           <tr>
-            <th className="px-5 py-4 font-bold whitespace-nowrap">Nombre del Insumo</th>
-            <th className="px-5 py-4 font-bold whitespace-nowrap">Unidad de Medida</th>
-            <th className="px-5 py-4 font-bold whitespace-nowrap">Costo Actual</th>
+            <th className="px-5 py-4 font-bold whitespace-nowrap">Nombre del insumo</th>
+            <th className="px-5 py-4 font-bold whitespace-nowrap">Unidad de medida</th>
+            <th className="px-5 py-4 font-bold whitespace-nowrap">Costo actual</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -43,12 +43,13 @@ export function SuppliesTableDesktop({ supplies, onSelect, money }: SuppliesTabl
               key={supply.id}
               tabIndex={0}
               role="button"
-              aria-label={`Ver y editar insumo ${supply.name}`}
               onClick={() => onSelect(supply)}
               onKeyDown={(event) => handleKeyDown(event, supply)}
               className="group cursor-pointer transition-colors hover:bg-indigo-50/50 focus-visible:bg-indigo-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:hover:bg-indigo-900/20 dark:focus-visible:bg-indigo-950/40"
             >
               <td className="px-5 py-4 font-bold text-gray-900 transition-colors group-hover:text-indigo-600 group-focus-visible:text-indigo-600 dark:text-gray-100 dark:group-hover:text-indigo-400 dark:group-focus-visible:text-indigo-400">
+                {/* Sin aria-label: el nombre de la fila sale del texto visible (insumo, unidad y costo), como pide WCAG 2.5.3 (#442). */}
+                <span className="sr-only">Ver y editar insumo </span>
                 {supply.name}
               </td>
               <td className="px-5 py-4">

@@ -1,7 +1,7 @@
 # Runbook — Publicar una versión en producción (release)
 
 **Proyecto:** MargenX (VPS: staging `dev.margenx.tech` y producción `margenx.tech`)
-**Última actualización:** 7 de noviembre de 2026 (primera aplicación: v0.6.0)
+**Última actualización:** 28 de noviembre de 2026 (aplicado en v0.6.0; correcciones de esa aplicación y preparación de v1.0.0)
 **Responsable:** DevOps
 
 Cómo pasar `develop` a `main` sin perder datos y con una vuelta atrás ensayada. Cada release sigue estos pasos en orden. Los resultados de cada paso se dejan como comentario en la issue del release, sin credenciales, IP de la VPS ni datos personales (el repositorio es público).
@@ -19,9 +19,9 @@ Reglas que gobiernan este runbook:
 En los comandos, `VERSION` es la versión nueva y `ANTERIOR` la última publicada:
 
 ```bash
-VERSION=0.6.0
-ANTERIOR=0.5.0
-SPRINT=5
+VERSION=1.0.0
+ANTERIOR=0.6.0
+SPRINT=7
 ```
 
 Requisitos:
@@ -46,29 +46,35 @@ Requisitos:
    git rev-parse origin/develop   # igual al headSha de "Continuous Integration (CI)" y de "CD Pipeline to VPS (Docker Hub)", los dos "success"
    curl -sS -o /dev/null -w '%{http_code}\n' https://api-dev.margenx.tech/api/health   # 200
    ```
-4. **Recomendación de QA sin defectos graves abiertos** en el reporte de calidad del sprint (`docs/qa/reporte-calidad-sprint<N>.md`).
-5. **Sin conflictos entre `main` y `develop`:**
+4. **Recomendación de QA sin defectos graves abiertos** en el reporte de calidad del sprint (`docs/qa/reporte-calidad-sprint<N>.md`). Para v1.0.0, el reporte de la regresión final: `docs/qa/reporte-calidad-final.md` §8.
+5. **`main` existe y no tiene conflictos con `develop`.** El 16/11/2026 `main` quedó borrada del remoto (el rol de administrador saltea el ruleset) y se recreó el 25/11 desde `v0.6.0` (`docs/politica-proteccion-main.md` §1.1). Sin `main`, el `merge-tree` falla con un error que se confunde con un conflicto:
    ```bash
+   git ls-remote --exit-code --heads origin main >/dev/null && echo "main existe" || echo "ERROR: no existe main en el remoto"
    git merge-tree --write-tree origin/main origin/develop >/dev/null && echo "sin conflictos"
    ```
 6. **Migraciones nuevas y qué hacen.** Listarlas y buscar sentencias que borren datos:
    ```bash
+   git rev-parse -q --verify "refs/tags/v$ANTERIOR" >/dev/null || echo "ERROR: no existe la etiqueta v$ANTERIOR (revisar ANTERIOR)"
    git diff --name-only --diff-filter=A "v$ANTERIOR" origin/develop -- backend/prisma/migrations
-   git diff "v$ANTERIOR" origin/develop -- backend/prisma/migrations | grep -nE '^\+.*(DROP|DELETE|TRUNCATE)' || echo "sin DROP/DELETE/TRUNCATE"
+   DIFF_MIGRACIONES="$(git diff "v$ANTERIOR" origin/develop -- backend/prisma/migrations)" \
+     && { printf '%s\n' "$DIFF_MIGRACIONES" | grep -nE '^\+([^-].*)?\b(DROP|TRUNCATE)\b|^\+([^-].*)?\bDELETE[[:space:]]+FROM\b' || echo "sin DROP/DELETE/TRUNCATE"; } \
+     || echo "ERROR: git diff falló; el resultado no vale"
    ```
-   Cada `DROP` se justifica en el comentario de la issue. En v0.6.0 la única migración nueva es `20261030224224_case_insensitive_unique_names`: borra los índices únicos exactos de `Product` y `Supplier` y los reemplaza por índices únicos que no distinguen mayúsculas. No borra filas, pero falla si la base tiene nombres repetidos que solo difieren en mayúsculas (por eso el paso 3 del §2.2).
+   Cada `DROP` se justifica en el comentario de la issue. Antes, `grep ... || echo` imprimía "sin DROP/DELETE/TRUNCATE" también cuando `git diff` fallaba (por ejemplo, con un `ANTERIOR` sin etiqueta): ahora el error se ve (aplicación de v0.6.0). La búsqueda toma `DROP` y `TRUNCATE` en cualquier lugar de la línea, también en medio de la sentencia (`ALTER TABLE … DROP COLUMN`, que Prisma escribe en una sola línea), y `DELETE` solo como `DELETE FROM`. Así no la confunden las claves foráneas `ON DELETE CASCADE` de una tabla nueva, que con `.*(DROP|DELETE|TRUNCATE)` daban falsos positivos, ni los comentarios SQL.
+   - **v0.6.0:** la única migración nueva era `20261030224224_case_insensitive_unique_names`: borra los índices únicos exactos de `Product` y `Supplier` y los reemplaza por índices únicos que no distinguen mayúsculas. No borra filas, pero falla si la base tiene nombres repetidos que solo difieren en mayúsculas (por eso el paso 3 del §2.2).
+   - **v1.0.0:** cuatro migraciones, sin `DROP`, `DELETE` ni `TRUNCATE`: `20261111120000_unify_ingredient_unit_u` y `20261111180000_add_search_name_to_ingredient_and_product` normalizan datos con `UPDATE` (unidad `u` y texto de búsqueda); `20261122135422_add_sales_module_and_account_features` agrega las tablas del módulo de ventas; `20261127130811_add_unique_default_supplier_ingredient` deja una sola presentación predeterminada por insumo con `UPDATE` (desmarca las sobrantes, sin cambiar precios ni costos) y crea un índice único parcial.
 
 ### 2.2. En la VPS
 
-El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma sesión SSH** (`ssh vps-donweb`), porque usan las variables de los anteriores: al entrar, volver a definir `VERSION` y `ANTERIOR`.
+El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma sesión SSH** (`ssh vps-donweb`), porque usan las variables de los anteriores: al entrar, volver a definir `VERSION` y `ANTERIOR`. Van **como root** (`su -`): `docker compose` lee `/opt/margenx-infra/.env`, que es de root con permisos `600`, y como `deploy` falla con `open /opt/margenx-infra/.env: permission denied`. Esa falla no frena la secuencia: el paso 5 seguiría sin migrar nada y las consultas mostrarían la base sin las migraciones nuevas. Si aparece ese mensaje, el ensayo no vale.
 
 1. **Compose y variables al día.** El compose de la VPS es una copia de `infra/vps/docker-compose.prod.yml` (`infra/vps/README.md` §6). Desde la máquina local, sin imprimir valores:
    ```bash
    diff <(git show origin/develop:infra/vps/docker-compose.prod.yml) <(ssh vps-donweb cat /opt/margenx-infra/docker-compose.yml) && echo "compose igual"
-   diff <(git show origin/develop:infra/vps/.env.example | grep -oE '^[A-Z_]+=' | sort) \
-        <(ssh vps-donweb "grep -oE '^[A-Z_]+=' /opt/margenx-infra/.env | sort")
+   diff <(git show origin/develop:infra/vps/.env.example | grep -oE '^[A-Z0-9_]+=' | sort) \
+        <(ssh vps-donweb "grep -oE '^[A-Z0-9_]+=' /opt/margenx-infra/.env | sort")
    ```
-   El segundo `diff` compara solo los nombres. Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
+   El segundo `diff` compara solo los nombres (el patrón admite dígitos: sin ellos no ve `N8N_INVITATION_WEBHOOK_URL` ni `N8N_REPORT_PDF_WEBHOOK_URL`). El `.env` de la VPS es de root con permisos `600` y `deploy` no lo puede leer: si el `grep` remoto dice `Permission denied`, todas las líneas salen con `<` y la comparación no vale. En ese caso, en la VPS como root: `grep -oE '^[A-Z0-9_]+=' /opt/margenx-infra/.env | sort`, y se compara con la lista de la plantilla. Una línea con `<` es una variable que falta en la VPS: agregarla antes de seguir. Una con `>` es una variable de la VPS que no está en la plantilla: anotarla en la issue.
 
 2. **Conservar la imagen anterior.** Etiqueta local con el ID de la imagen que corre hoy en producción:
    ```bash
@@ -104,14 +110,23 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    # Restauración: anotar el tiempo "real", es el que usa la vuelta atrás (§5.2)
    time docker exec -i margenx_postgres_prod sh -c 'pg_restore -U "$POSTGRES_USER" -d margenx_release_test --no-owner' < "$COPIA"
 
+   # v1.0.0: insumos con más de una presentación predeterminada en la copia, antes de migrar
+   docker exec -i margenx_postgres_prod sh -c 'psql -U "$POSTGRES_USER" -d margenx_release_test -v ON_ERROR_STOP=1' <<'SQL'
+   SELECT count(*) AS insumos_con_mas_de_una_predeterminada FROM (SELECT "ingredientId" FROM "SupplierIngredient" WHERE "isDefault" GROUP BY "ingredientId" HAVING count(*) > 1) t;
+   SQL
+
    # Migraciones con la imagen de develop. DATABASE_URL se arma dentro del contenedor y no se imprime.
+   # < /dev/null: `docker compose run` lee la entrada estándar; si estos pasos van por `ssh ... bash -s`,
+   # sin la redirección consume el resto del script (aplicación de v0.6.0).
    time docker compose run --rm --no-deps -T --entrypoint sh backend-dev -c \
-     'DATABASE_URL="${DATABASE_URL%/*}/margenx_release_test?schema=public" npx prisma migrate deploy'
+     'DATABASE_URL="${DATABASE_URL%/*}/margenx_release_test?schema=public" npx prisma migrate deploy' < /dev/null
 
    docker exec -i margenx_postgres_prod sh -c 'psql -U "$POSTGRES_USER" -d margenx_release_test -v ON_ERROR_STOP=1' <<'SQL'
    SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY started_at DESC LIMIT 3;
    SELECT count(*) AS migraciones_sin_terminar FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL;
    SELECT indexname FROM pg_indexes WHERE indexname LIKE '%lower_name_key' ORDER BY 1;
+   SELECT indexname FROM pg_indexes WHERE indexname = 'SupplierIngredient_ingredientId_default_key';
+   SELECT count(*) AS insumos_con_mas_de_una_predeterminada FROM (SELECT "ingredientId" FROM "SupplierIngredient" WHERE "isDefault" GROUP BY "ingredientId" HAVING count(*) > 1) t;
    SQL
 
    docker exec -i margenx_postgres_prod sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1' <<'SQL'
@@ -122,11 +137,12 @@ El paso 1 se corre desde la máquina local. Los pasos 2 a 5 van en **una misma s
    - `pg_restore` termina sin líneas `error:`.
    - `prisma migrate deploy` termina con `All migrations have been successfully applied.` y lista las migraciones nuevas del paso 6 del §2.1.
    - La primera consulta muestra la última migración nueva con `finished_at` completo y la segunda da `0`.
-   - En v0.6.0, la tercera lista `Ingredient_accountId_lower_name_key`, `Product_accountId_lower_name_key` y `Supplier_accountId_lower_name_key`.
+   - En v0.6.0, la tercera lista `Ingredient_accountId_lower_name_key`, `Product_accountId_lower_name_key` y `Supplier_accountId_lower_name_key` (en v1.0.0 siguen los mismos).
+   - En v1.0.0, la cuarta muestra `SupplierIngredient_ingredientId_default_key` y la quinta da `0`. El conteo de antes de migrar dice cuántos insumos tenían más de una presentación predeterminada: la migración deja en cada uno la que da el costo actual del insumo (o, si ninguna, la de menor id) y desmarca las demás, sin cambiar precios ni costos.
 
    Si algo falla, el release se detiene: se corrige en `develop` y se repite el §2 completo.
 
-Dejar en la issue un comentario con: el nombre del archivo de la copia, su tamaño, la cantidad de `TABLE DATA`, los dos IDs de imagen, la salida de las tres consultas y los dos tiempos medidos.
+Dejar en la issue un comentario con: el nombre del archivo de la copia, su tamaño, la cantidad de `TABLE DATA`, los dos IDs de imagen, la salida de las consultas (también el conteo de antes de migrar) y los dos tiempos medidos.
 
 ## 3. Publicar
 
@@ -200,6 +216,7 @@ Con la cuenta Demo MargenX, nunca con la cuenta de un comercio (DoD §4).
    ```bash
    curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/health   # 200
    curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://margenx.tech/manifest.webmanifest   # 200 application/manifest+json (nuevo en v0.6.0)
+   curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/docs/openapi.json   # 200 (nuevo en v1.0.0; la v0.6.0 no lo tiene)
    ```
 2. **Migraciones aplicadas e imagen nueva** (en la VPS):
    ```bash
@@ -210,7 +227,7 @@ Con la cuenta Demo MargenX, nunca con la cuenta de un comercio (DoD §4).
    ```
 3. **Inicio de sesión y productos:** en `https://margenx.tech`, desde un celular o a 360 px, entrar con el administrador Demo: el listado de productos carga y muestra costos y márgenes. Entrar con el colaborador Demo: ve productos y precios de venta, sin costos ni márgenes. Las contraseñas están en Bitwarden.
 4. **Ingesta de prueba:** los dos `curl` del webhook `supplier-prices` de `docs/runbook-operacion.md` §5: `401` sin secreto y, con el secreto y el mismo precio del seed, `"unchanged": 1`.
-5. **Envío de una alerta:** el recorrido "Alerta de margen crítico" de `docs/runbook-operacion.md` §5 (subir "Manteca (demo)" un 10 %, verificar el mail y que "Ajustar" abra `https://margenx.tech`). Al terminar, resembrar la Demo para dejarla como estaba: `infra/scripts/seed-remoto.sh prod demo --confirmar margenx_prod`, desde `main` y con las variables del §3 de ese runbook.
+5. **Envío de una alerta:** el recorrido "Alerta de margen mínimo" de `docs/runbook-operacion.md` §5 (subir "Manteca (demo)" un 10 %, verificar el mail y que "Ajustar" abra `https://margenx.tech`). Al terminar, resembrar la Demo para dejarla como estaba: `infra/scripts/seed-remoto.sh prod demo --confirmar margenx_prod`, desde `main` y con las variables del §3 de ese runbook.
 
 Si falla cualquiera de los pasos, aplicar el §5. La excepción es un fallo fuera de la versión publicada (por ejemplo, n8n o el reenvío de correo de Cloudflare): se trata como incidente aparte y se anota en la issue.
 
@@ -220,11 +237,11 @@ Se aplica ante un fallo grave después del despliegue: `/api/health` distinto de
 
 ### 5.1. Volver a la imagen anterior (no pierde datos)
 
-En la VPS:
+En la VPS. `VERSION` es la versión que falló, la misma del §1: vuelve la imagen que el §2.2, paso 2, guardó como `rollback-pre-v$VERSION`, que es la que corría antes de esa versión. Con el número de la versión anterior volvería una imagen más vieja: `rollback-pre-v0.6.0` es la de antes de la v0.6.0.
 
 ```bash
 cd /opt/margenx-infra
-VERSION=0.6.0
+VERSION=1.0.0   # la del §1, no la anterior
 for svc in backend frontend; do
   ref=$(docker inspect -f '{{.Config.Image}}' "margenx_${svc}_prod")   # <usuario>/margenx-<svc>:latest
   docker tag "margenx-${svc}:rollback-pre-v${VERSION}" "$ref"
@@ -236,11 +253,16 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://api.margenx.tech/api/health   
 
 No correr `docker compose pull` de `backend-prod` ni `frontend-prod` hasta publicar la corrección: Docker Hub sigue teniendo la versión con el fallo como `:latest`.
 
-La base queda con las migraciones nuevas aplicadas. En v0.6.0 eso es compatible con la imagen anterior: la migración solo cambia índices y el backend no corre migraciones al arrancar (`backend/Dockerfile`). La diferencia visible es que un nombre repetido con otras mayúsculas puede responder con otro código de error. Si un release futuro trae migraciones que la imagen anterior no soporta (por ejemplo, una columna renombrada), hay que aplicar también el §5.2.
+La base queda con las migraciones nuevas aplicadas, porque el backend no corre migraciones al arrancar (`backend/Dockerfile`). Si un release trae migraciones que la imagen anterior no soporta (por ejemplo, una columna renombrada), hay que aplicar también el §5.2.
+
+- **v0.6.0:** compatible con la imagen anterior, porque la migración solo cambia índices. La diferencia visible es que un nombre repetido con otras mayúsculas puede responder con otro código de error.
+- **v1.0.0:** la imagen anterior (v0.6.0) funciona con la base migrada salvo en un punto. El índice único de `20261127130811_add_unique_default_supplier_ingredient` rechaza el orden en que la v0.6.0 cambia la presentación predeterminada (marca la nueva antes de desmarcar la anterior): mientras dure la vuelta atrás, marcar otra presentación como predeterminada responde `409` "Ya existe un registro con esos datos únicos.". Si no hay datos dañados, alcanza con el §5.1 y avisar en Discord que no se cambie la presentación predeterminada hasta volver a publicar.
+  - Lo demás funciona: la v0.6.0 ya usa la unidad `u`, las tablas de ventas solo se agregan y `searchName` admite nulos.
+  - Lo que se cree durante la vuelta atrás queda con `searchName` vacío: se encuentra por nombre, pero sin ignorar las tildes. Al volver a publicar, se completa corriendo otra vez los dos `UPDATE … WHERE "searchName" IS NULL` de `20261111180000_add_search_name_to_ingredient_and_product`.
 
 ### 5.2. Restaurar la copia de la base (pierde lo escrito después de la copia)
 
-Solo si hay datos dañados o si la imagen anterior no funciona con la base migrada. Primero el §5.1. Después, en la VPS:
+Solo si hay datos dañados o si la imagen anterior no funciona con la base migrada. Primero el §5.1. Después, en la VPS. Usa el mismo `VERSION` del §5.1, así que la copia es la del §2.2, paso 4, de este release: antes de seguir, el `echo` tiene que mostrar ese archivo, con la fecha del release.
 
 ```bash
 cd /opt/margenx-infra

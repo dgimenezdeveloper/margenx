@@ -6,7 +6,7 @@
     "_postman_id": "56b100bc-1d1e-4a67-bb39-8ed6b2d05640"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3021", "type": "string" },
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
     { "key": "COLLAB_TOKEN", "value": "", "type": "string" },
     { "key": "productId", "value": "product-test-1", "type": "string" },
     { "key": "ingredientId", "value": "ingredient-test-1", "type": "string" }
@@ -31,7 +31,8 @@
           "script": {
             "exec": [
               "pm.test('status 200', function () { pm.response.to.have.status(200); });",
-              "pm.test('sin datos financieros', function () { pm.expect(pm.response.text()).to.not.match(/cost|margin|oldCost|newCost|defaultMinMarginPercent/i); });"
+              "pm.test('sin datos financieros', function () { pm.expect(pm.response.text()).to.not.match(/cost|margin|oldCost|newCost|defaultMinMarginPercent/i); });",
+              "pm.test('#428: solo productos a la venta (con receta y precio mayor que 0), sin borradores a $0', function () { const body = pm.response.json(); const items = body.data || body.products || []; items.forEach(function (p) { pm.expect(Number(p.salePrice), p.name).to.be.above(0); pm.expect((p.ingredients || []).length, p.name).to.be.above(0); }); pm.expect(body.meta.total).to.be.at.least(items.length); });"
             ],
             "type": "text/javascript"
           }

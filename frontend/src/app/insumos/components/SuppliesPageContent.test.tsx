@@ -53,7 +53,9 @@ vi.mock('@/lib/useCurrentUser', () => ({
   }),
 }))
 
-vi.mock('@/services/ingredientService', () => ({
+vi.mock('@/services/ingredientService', async (importOriginal) => ({
+  // Lo real (por ejemplo, defaultPresentationMismatch) se conserva; solo se reemplazan las llamadas a la API.
+  ...(await importOriginal<typeof import('@/services/ingredientService')>()),
   ingredientService: {
     getAll: vi.fn(),
     list: vi.fn(),
@@ -186,8 +188,19 @@ describe('SuppliesPageContent - tarjeta "Variaciones recientes"', () => {
     vi.mocked(supplierService.getQuarantine).mockResolvedValue([enCuarentena('q1'), enCuarentena('q2'), enCuarentena('q3')])
     renderPage()
 
-    await screen.findByText('Precios en Cuarentena (3)')
+    await screen.findByText('Precios en cuarentena (3)')
     expect(valorDeLaTarjeta().getByText('3')).toBeInTheDocument()
+  })
+
+  it('el número del botón Cuarentena tiene contraste sobre el ámbar (axe lo deja para revisar a mano, #442)', async () => {
+    vi.mocked(supplierService.getQuarantine).mockResolvedValue([enCuarentena('q1'), enCuarentena('q2'), enCuarentena('q3')])
+    renderPage()
+
+    await screen.findByText('Precios en cuarentena (3)')
+    const numero = within(screen.getByRole('button', { name: /^Cuarentena/ })).getByText('3')
+    // Blanco sobre amber-500 da 2,1:1; amber-950, como el contador de SuppliersTabs, da 7:1.
+    expect(numero).not.toHaveClass('text-white')
+    expect(numero).toHaveClass('bg-amber-500', 'text-amber-950')
   })
 
   it('muestra 0 si no hay precios en cuarentena', async () => {
@@ -303,7 +316,7 @@ describe('SuppliesPageContent - Edición de Nombre, Unidad y Validación 409 (Is
     await user.clear(nameInput)
     await user.type(nameInput, 'Harina 000 Olavarriense')
 
-    const saveBtn = screen.getByRole('button', { name: 'Guardar Costo' })
+    const saveBtn = screen.getByRole('button', { name: 'Guardar cambios' })
     await user.click(saveBtn)
 
     await waitFor(() => {
@@ -333,15 +346,14 @@ describe('SuppliesPageContent - Edición de Nombre, Unidad y Validación 409 (Is
     await user.clear(nameInput)
     await user.type(nameInput, 'Azúcar común')
 
-    const saveBtn = screen.getByRole('button', { name: 'Guardar Costo' })
+    const saveBtn = screen.getByRole('button', { name: 'Guardar cambios' })
     await user.click(saveBtn)
 
     expect(await screen.findByText('Ya existe un insumo con ese nombre.')).toBeInTheDocument()
     expect(screen.getByLabelText('Nombre del insumo')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('muestra diálogo de advertencia al cambiar la unidad de un insumo vinculado a recetas', async () => {
-    const user = userEvent.setup()
+  it('bloquea el cambio de unidad en la ficha cuando el insumo está vinculado a recetas y explica el motivo', async () => {
     vi.mocked(ingredientService.list).mockResolvedValueOnce(pagina([
       { id: 'ing-1', name: 'Aceite de Girasol', unit: 'kg', currentCost: 2000 }
     ]))
@@ -370,32 +382,43 @@ describe('SuppliesPageContent - Edición de Nombre, Unidad y Validación 409 (Is
 
     await screen.findByText('Pan de Campo')
 
-    const litroBtn = screen.getByRole('button', { name: 'litro' })
-    await user.click(litroBtn)
-
-    const saveBtn = screen.getByRole('button', { name: 'Guardar Costo' })
-    await user.click(saveBtn)
-
-    const unitDialog = await screen.findByRole('dialog', { name: '¿Cambiar unidad de medida?' })
-    expect(unitDialog).toBeInTheDocument()
-    expect(unitDialog).toHaveTextContent(/Este insumo se utiliza en 1 producto/i)
-    expect(ingredientService.update).not.toHaveBeenCalled()
-
-    const confirmBtn = screen.getByRole('button', { name: 'Sí, cambiar unidad' })
-    vi.mocked(ingredientService.update).mockResolvedValueOnce({
-      ingredient: { id: 'ing-1', name: 'Aceite de Girasol', unit: 'l', currentCost: 2000 },
-      affectedProductsCount: 1,
-      criticalProducts: [],
-    })
-    await user.click(confirmBtn)
-
-    await waitFor(() => {
-      expect(ingredientService.update).toHaveBeenCalledWith(
-        expect.any(Function),
-        'ing-1',
-        expect.objectContaining({ unit: 'l' })
+    expect(screen.getByRole('button', { name: 'kg' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'litro' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'unidad' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        'La unidad no se puede cambiar porque el insumo ya está en recetas o en presentaciones de proveedor.'
       )
+    ).toBeInTheDocument()
+    expect(ingredientService.update).not.toHaveBeenCalled()
+  })
+
+  it('muestra el error 409 del backend en la ficha sin cerrarla si se asoció una receta desde otra pestaña', async () => {
+    const user = userEvent.setup()
+    const conflictMsg =
+      'No se puede cambiar la unidad: el insumo está en 1 receta(s) y 0 presentación(es) de proveedor. Sacalo de las recetas y de los proveedores, o creá un insumo nuevo con la otra unidad.'
+
+    vi.mocked(ingredientService.list).mockResolvedValueOnce(pagina([
+      { id: 'ing-1', name: 'Harina 000', unit: 'kg', currentCost: 736.25 }
+    ]))
+    vi.mocked(ingredientService.getProducts).mockResolvedValueOnce({
+      data: [],
+      meta: { total: 0, page: 1, limit: 100, totalPages: 0 },
     })
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(new ApiError(conflictMsg, 409))
+
+    renderPage()
+
+    const [row] = await screen.findAllByText('Harina 000')
+    fireEvent.click(row)
+    await screen.findByText('Este insumo no se utiliza en ninguna receta activa.')
+
+    await user.click(screen.getByRole('button', { name: 'litro' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(conflictMsg)
+    expect(screen.getByRole('dialog', { name: 'Editar insumo' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre del insumo')).toHaveAttribute('aria-invalid', 'false')
   })
 
   it('formatea el costo con formatNumeroAR al perder el foco (onBlur)', async () => {
@@ -479,28 +502,40 @@ describe('SuppliesPageContent - "Se usa en" sin datos confiables (#354)', () => 
     expect(ingredientService.getProducts).toHaveBeenCalledTimes(2)
   })
 
-  it('si la consulta falla, cambiar la unidad pide confirmación igual', async () => {
+  // Desde #426 el backend no deja cambiar la unidad de un insumo usado (409): ya no hace falta confirmar
+  // cuando no se sabe dónde se usa. Si se usa, la ficha muestra el 409; si no, el cambio es inofensivo.
+  it('si la consulta falla, cambiar la unidad guarda sin diálogo y, si se usa, muestra el 409 en la ficha', async () => {
     vi.mocked(ingredientService.getProducts).mockRejectedValue(new Error('500'))
+    const conflicto =
+      'No se puede cambiar la unidad: el insumo está en 1 receta(s) y 0 presentación(es) de proveedor. Sacalo de las recetas y de los proveedores, o creá un insumo nuevo con la otra unidad.'
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(new ApiError(conflicto, 409))
     const user = await abrirFicha()
     await screen.findByText('No pudimos cargar los productos que usan este insumo.')
 
     await user.click(screen.getByRole('button', { name: 'litro' }))
-    await user.click(screen.getByRole('button', { name: 'Guardar Costo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    const dialogo = await screen.findByRole('dialog', { name: '¿Cambiar unidad de medida?' })
-    expect(dialogo).toHaveTextContent(/No pudimos confirmar en qué recetas se usa/i)
-    expect(ingredientService.update).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(ingredientService.update).toHaveBeenCalledWith(expect.any(Function), 'ing-1', expect.objectContaining({ unit: 'l' }))
+    )
+    expect(screen.queryByRole('dialog', { name: '¿Cambiar unidad de medida?' })).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getAllByRole('alert').some((alerta) => alerta.textContent === conflicto)).toBe(true)
+    )
+    expect(screen.getByRole('dialog', { name: 'Editar insumo' })).toBeInTheDocument()
   })
 
-  it('mientras la lista carga, cambiar la unidad pide confirmación', async () => {
+  it('mientras la lista carga, cambiar la unidad guarda sin diálogo', async () => {
     vi.mocked(ingredientService.getProducts).mockReturnValue(new Promise(() => {}))
     const user = await abrirFicha()
 
     await user.click(screen.getByRole('button', { name: 'litro' }))
-    await user.click(screen.getByRole('button', { name: 'Guardar Costo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByRole('dialog', { name: '¿Cambiar unidad de medida?' })).toBeInTheDocument()
-    expect(ingredientService.update).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(ingredientService.update).toHaveBeenCalledWith(expect.any(Function), 'ing-1', expect.objectContaining({ unit: 'l' }))
+    )
+    expect(screen.queryByRole('dialog', { name: '¿Cambiar unidad de medida?' })).not.toBeInTheDocument()
   })
 
   it('sin recetas que lo usen, cambiar la unidad guarda directo', async () => {
@@ -509,7 +544,7 @@ describe('SuppliesPageContent - "Se usa en" sin datos confiables (#354)', () => 
     await screen.findByText('Este insumo no se utiliza en ninguna receta activa.')
 
     await user.click(screen.getByRole('button', { name: 'litro' }))
-    await user.click(screen.getByRole('button', { name: 'Guardar Costo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() =>
       expect(ingredientService.update).toHaveBeenCalledWith(expect.any(Function), 'ing-1', expect.objectContaining({ unit: 'l' }))
@@ -522,7 +557,7 @@ describe('SuppliesPageContent - "Se usa en" sin datos confiables (#354)', () => 
     vi.mocked(ingredientService.getProducts).mockResolvedValue(usos(0))
     await abrirFicha()
 
-    expect(await screen.findByRole('dialog', { name: 'Actualizar Costo' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Editar insumo' })).toBeInTheDocument()
     expect(ingredientService.getProducts).not.toHaveBeenCalled()
     expect(screen.queryByText('Se usa en')).not.toBeInTheDocument()
     expect(screen.queryByText('Este insumo no se utiliza en ninguna receta activa.')).not.toBeInTheDocument()
@@ -615,7 +650,7 @@ describe('SuppliesPageContent - cambios sin guardar y avisos de error (#364)', (
     renderPage()
     await editarNombre(user)
 
-    await user.click(screen.getByRole('button', { name: 'Guardar Costo' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Error al actualizar el insumo.')
 
     // Pasado el tiempo de un aviso de éxito, el error sigue en pantalla.
@@ -628,3 +663,161 @@ describe('SuppliesPageContent - cambios sin guardar y avisos de error (#364)', (
     await waitFor(() => expect(screen.queryByText('Error al actualizar el insumo.')).not.toBeInTheDocument())
   })
 })
+
+describe('SuppliesPageContent - costo manual con presentación predeterminada (#427)', () => {
+  // Harina 000 a $900/kg por la bolsa de 25 kg de Molinera (predeterminada) y una de Sarita.
+  const harina = {
+    id: 'ing-harina',
+    name: 'Harina 000 Olavarriense',
+    unit: 'kg',
+    currentCost: 900,
+    supplierConnections: [
+      {
+        id: 'si-molinera',
+        supplierId: 'sup-molinera',
+        ingredientId: 'ing-harina',
+        packageSize: 25,
+        packageUnit: 'kg',
+        packagePrice: 22500,
+        isDefault: true,
+        isQuarantined: false,
+        supplier: { id: 'sup-molinera', name: 'Distribuidora Mayorista Molinera' },
+      },
+      {
+        id: 'si-sarita',
+        supplierId: 'sup-sarita',
+        ingredientId: 'ing-harina',
+        packageSize: 50,
+        packageUnit: 'kg',
+        packagePrice: 47000,
+        isDefault: false,
+        isQuarantined: false,
+        supplier: { id: 'sup-sarita', name: 'Molino Sarita' },
+      },
+    ],
+  }
+  const CONFLICTO = new ApiError(
+    'El insumo tiene una presentación predeterminada con otro costo. Elegí si actualizás el precio de esa presentación o si dejás de usarla como predeterminada.',
+    409,
+    {
+      code: 'DEFAULT_PRESENTATION_MISMATCH',
+      defaultPresentation: {
+        id: 'si-molinera',
+        supplierId: 'sup-molinera',
+        supplierName: 'Distribuidora Mayorista Molinera',
+        packageSize: '25',
+        packageUnit: 'kg',
+        packagePrice: '22500.00',
+        unitCost: '900.00',
+      },
+    }
+  )
+  const guardado = {
+    ingredient: { id: 'ing-harina', name: 'Harina 000 Olavarriense', unit: 'kg', currentCost: 950 },
+    affectedProductsCount: 0,
+    criticalProducts: [],
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(supplierService.getQuarantine).mockResolvedValue([])
+    vi.mocked(ingredientService.getProducts).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 100, totalPages: 0 } })
+    vi.mocked(ingredientService.list).mockResolvedValue(pagina([harina]) as never)
+  })
+
+  const guardarCosto = async (costo: string) => {
+    const user = userEvent.setup()
+    renderPage()
+    const [fila] = await screen.findAllByText('Harina 000 Olavarriense')
+    fireEvent.click(fila)
+    const campo = await screen.findByLabelText(/Costo unitario/)
+    await user.clear(campo)
+    await user.type(campo, costo)
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    return user
+  }
+
+  it('Escenario "Aviso al cambiar el costo a mano": ofrece actualizar la presentación o dejar de usarla, sin guardar todavía', async () => {
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(CONFLICTO)
+    await guardarCosto('950')
+
+    const dialogo = await screen.findByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+    expect(dialogo).toHaveTextContent('Este insumo le comprás a Distribuidora Mayorista Molinera a')
+    expect(dialogo).toHaveTextContent(/900,00 por kg/)
+    expect(within(dialogo).getByRole('button', { name: 'Actualizar el precio de Distribuidora Mayorista Molinera' })).toBeInTheDocument()
+    expect(within(dialogo).getByRole('button', { name: 'Dejar de usar Distribuidora Mayorista Molinera como predeterminado' })).toBeInTheDocument()
+    expect(ingredientService.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('Escenario "Actualizar la presentación": reenvía con update-presentation y vuelve a pedir la lista', async () => {
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(CONFLICTO).mockResolvedValueOnce(guardado as never)
+    const user = await guardarCosto('950')
+
+    const dialogo = await screen.findByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+    const listasAntes = vi.mocked(ingredientService.list).mock.calls.length
+    await user.click(within(dialogo).getByRole('button', { name: 'Actualizar el precio de Distribuidora Mayorista Molinera' }))
+
+    await waitFor(() => expect(ingredientService.update).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(ingredientService.update).mock.calls[1]![2]).toMatchObject({ currentCost: 950, defaultPresentationAction: 'update-presentation' })
+    // El precio del bulto lo calcula el backend: la lista se vuelve a pedir para mostrarlo.
+    await waitFor(() => expect(vi.mocked(ingredientService.list).mock.calls.length).toBeGreaterThan(listasAntes))
+  })
+
+  it('Escenario "Quitar el predeterminado": reenvía con clear-default', async () => {
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(CONFLICTO).mockResolvedValueOnce(guardado as never)
+    const user = await guardarCosto('950')
+
+    const dialogo = await screen.findByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+    await user.click(within(dialogo).getByRole('button', { name: 'Dejar de usar Distribuidora Mayorista Molinera como predeterminado' }))
+
+    await waitFor(() => expect(ingredientService.update).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(ingredientService.update).mock.calls[1]![2]).toMatchObject({ defaultPresentationAction: 'clear-default' })
+  })
+
+  it('Cancelar no guarda nada y deja la ficha abierta con el costo tipeado', async () => {
+    vi.mocked(ingredientService.update).mockRejectedValueOnce(CONFLICTO)
+    const user = await guardarCosto('950')
+
+    const dialogo = await screen.findByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+    await user.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })).toBeNull())
+    expect(ingredientService.update).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog', { name: 'Editar insumo' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/Costo unitario/)).toHaveValue('950')
+  })
+
+  it('Escenario "Las tarjetas no desaparecen": después de guardar, el insumo sigue con sus dos proveedores sin recargar', async () => {
+    vi.mocked(ingredientService.update).mockResolvedValueOnce({ ...guardado, ingredient: { ...guardado.ingredient, currentCost: 900 } } as never)
+    // Mismo costo, distinto nombre: guarda directo, sin conflicto.
+    const user = userEvent.setup()
+    renderPage()
+    const [fila] = await screen.findAllByText('Harina 000 Olavarriense')
+    fireEvent.click(fila)
+    await user.click(await screen.findByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(ingredientService.update).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar insumo' })).toBeNull())
+
+    const [filaOtraVez] = await screen.findAllByText('Harina 000 Olavarriense')
+    fireEvent.click(filaOtraVez)
+    const ficha = await screen.findByRole('dialog', { name: 'Editar insumo' })
+    expect(within(ficha).getByText('Distribuidora Mayorista Molinera')).toBeInTheDocument()
+    expect(within(ficha).getByText('Molino Sarita')).toBeInTheDocument()
+  })
+
+  it('el aviso de éxito muestra el costo que guardó el backend, que con un bulto fraccionario puede diferir del tipeado', async () => {
+    // Con "Actualizar el precio", el insumo queda en el costo que da el bulto redondeado al centavo (ADR-011):
+    // por ejemplo, $950,15 tipeados con un bulto de 0,5 kg quedan en $950,16.
+    vi.mocked(ingredientService.update)
+      .mockRejectedValueOnce(CONFLICTO)
+      .mockResolvedValueOnce({ ...guardado, ingredient: { ...guardado.ingredient, currentCost: 950.16 } } as never)
+    const user = await guardarCosto('950,15')
+
+    const dialogo = await screen.findByRole('dialog', { name: '¿Qué hacemos con la presentación predeterminada?' })
+    await user.click(within(dialogo).getByRole('button', { name: 'Actualizar el precio de Distribuidora Mayorista Molinera' }))
+
+    expect(await screen.findByText(/Nuevo valor: .*950,16/)).toBeInTheDocument()
+    expect(screen.queryByText(/Nuevo valor: .*950,15/)).toBeNull()
+  })
+})
+

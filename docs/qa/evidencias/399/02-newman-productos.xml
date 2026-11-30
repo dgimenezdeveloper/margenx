@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Productos API" tests="14" time="0.141">
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST Crear producto válido, sin receta (201)" id="45976026-d76c-4202-9d3a-c54e5ec2126f" timestamp="2026-11-28T12:03:54.511Z" tests="5" failures="0" errors="0" time="0.041">
+    <testcase name="Status code es 201 Created" time="0.041" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostCrearProductoValidoSinReceta201"/>
+    <testcase name="El body respeta el schema de Product" time="0.041" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostCrearProductoValidoSinReceta201"/>
+    <testcase name="El producto creado pertenece a la Cuenta A" time="0.041" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostCrearProductoValidoSinReceta201"/>
+    <testcase name="El producto creado tiene los valores enviados" time="0.041" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostCrearProductoValidoSinReceta201"/>
+    <testcase name="Sin ingredientes, queda en modo borrador (costo y margen en 0)" time="0.041" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostCrearProductoValidoSinReceta201"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST salePrice en cero crea el producto (201, allowZero intencional)" id="22efe0e9-fd02-4360-b9fe-549e6bf22513" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="Status code es 201 Created" time="0.013" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostSalePriceEnCeroCreaElProducto201AllowZeroIntencional"/>
+    <testcase name="El producto se crea con salePrice en 0" time="0.013" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostSalePriceEnCeroCreaElProducto201AllowZeroIntencional"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST Validación - salePrice en cero con receta (400)" id="4a3e33db-0027-41a0-8c41-dee915137672" timestamp="2026-11-28T12:03:54.511Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 400 Bad Request" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceEnCeroConReceta400"/>
+    <testcase name="El mensaje indica que el precio debe ser mayor a cero cuando hay receta" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceEnCeroConReceta400"/>
+    <testcase name="No se creó ningún registro (respuesta no incluye un product)" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceEnCeroConReceta400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST Validación - nombre duplicado con distinto casing (409)" id="f0e6b0cb-3661-4fc5-89b4-747b808ee5b9" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 409 Conflict" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionNombreDuplicadoConDistintoCasing409"/>
+    <testcase name="El mensaje indica que el nombre ya existe" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionNombreDuplicadoConDistintoCasing409"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST Validación - salePrice negativo (400)" id="9539ec9e-8a05-4149-bf30-d10c7078b7bb" timestamp="2026-11-28T12:03:54.511Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="Status code es 400 Bad Request" time="0.006" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceNegativo400"/>
+    <testcase name="El mensaje indica que el precio debe ser mayor o igual a cero" time="0.006" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceNegativo400"/>
+    <testcase name="No se creó ningún registro (respuesta no incluye un product)" time="0.006" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionSalePriceNegativo400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / POST Validación - nombre vacío (400)" id="04fc214c-a9c8-4b3a-a6bf-0d60c9fb0d26" timestamp="2026-11-28T12:03:54.511Z" tests="3" failures="0" errors="0" time="0.005">
+    <testcase name="Status code es 400 Bad Request" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionNombreVacio400"/>
+    <testcase name="El mensaje indica que el nombre es obligatorio" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionNombreVacio400"/>
+    <testcase name="No se creó ningún registro (respuesta no incluye un product)" time="0.005" classname="01AltaYValidacionesCuentaAPanaderiaCentralPostValidacionNombreVacio400"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / GET Listar productos (200)" id="bec98fda-3150-4a60-8d61-5cfda23aa564" timestamp="2026-11-28T12:03:54.511Z" tests="4" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 200 OK" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductos200"/>
+    <testcase name="El body respeta el schema paginado { data, meta }" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductos200"/>
+    <testcase name="El producto creado en este run aparece en el listado de su cuenta" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductos200"/>
+    <testcase name="El listado es exclusivo de la Cuenta A (sin fugas de otras cuentas)" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductos200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / GET Buscar productos sin tildes (200)" id="660f593b-0b02-4d71-acfc-2d5467ab4b6a" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetBuscarProductosSinTildes200"/>
+    <testcase name="Encuentra Cañoncitos buscando &quot;canoncitos&quot; sin ñ" time="0.007" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetBuscarProductosSinTildes200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / GET Buscar producto inexistente devuelve vacío (200)" id="dc4fc562-8be2-4d16-b51d-d5c9bde96bda" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 200 OK" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetBuscarProductoInexistenteDevuelveVacio200"/>
+    <testcase name="data está vacío y total es 0" time="0.008" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetBuscarProductoInexistenteDevuelveVacio200"/>
+  </testsuite>
+  <testsuite name="01 - Alta y Validaciones (Cuenta A - Panadería Central) / GET Listar productos sin token (401)" id="67d8e290-b2c6-4561-89c5-26b9d888a1ca" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.003">
+    <testcase name="Status code es 401 Unauthorized" time="0.003" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductosSinToken401"/>
+    <testcase name="El mensaje de error es el uniforme de autenticación" time="0.003" classname="01AltaYValidacionesCuentaAPanaderiaCentralGetListarProductosSinToken401"/>
+  </testsuite>
+  <testsuite name="02 - Aislamiento Multiempresa (Cuenta B - Química GyJ contra datos de Cuenta A) / GET Listar productos como Cuenta B (no debe incluir productos de Cuenta A)" id="ef988030-500a-4bcd-a71a-d6b169ce5570" timestamp="2026-11-28T12:03:54.511Z" tests="3" failures="0" errors="0" time="0.007">
+    <testcase name="Status code es 200 OK" time="0.007" classname="02AislamientoMultiempresaCuentaBQuimicaGyJContraDatosDeCuentaAGetListarProductosComoCuentaBNoDebeIncluirProductosDeCuentaA"/>
+    <testcase name="El producto de la Cuenta A no aparece en el listado de la Cuenta B" time="0.007" classname="02AislamientoMultiempresaCuentaBQuimicaGyJContraDatosDeCuentaAGetListarProductosComoCuentaBNoDebeIncluirProductosDeCuentaA"/>
+    <testcase name="Ningún producto listado pertenece a la Cuenta A" time="0.007" classname="02AislamientoMultiempresaCuentaBQuimicaGyJContraDatosDeCuentaAGetListarProductosComoCuentaBNoDebeIncluirProductosDeCuentaA"/>
+  </testsuite>
+  <testsuite name="03 - Limpieza (deja el catálogo como estaba) / DELETE Borrar el producto creado (200)" id="20688384-a26d-4b7a-b32e-50c5006d1682" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.016">
+    <testcase name="Status code es 200 OK" time="0.016" classname="03LimpiezaDejaElCatalogoComoEstabaDeleteBorrarElProductoCreado200"/>
+    <testcase name="Se borró &quot;Producto QA&quot;" time="0.016" classname="03LimpiezaDejaElCatalogoComoEstabaDeleteBorrarElProductoCreado200"/>
+  </testsuite>
+  <testsuite name="03 - Limpieza (deja el catálogo como estaba) / DELETE Borrar el producto a $0 (200)" id="2356ad7b-a815-4233-a587-1fa566ebbe6a" timestamp="2026-11-28T12:03:54.511Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Status code es 200 OK" time="0.008" classname="03LimpiezaDejaElCatalogoComoEstabaDeleteBorrarElProductoA0200"/>
+    <testcase name="Se borró &quot;Producto Precio Cero&quot;" time="0.008" classname="03LimpiezaDejaElCatalogoComoEstabaDeleteBorrarElProductoA0200"/>
+  </testsuite>
+  <testsuite name="03 - Limpieza (deja el catálogo como estaba) / GET Los productos de la corrida ya no existen (404)" id="f4f7bd12-f47c-42bd-9ca5-9befdcb404c9" timestamp="2026-11-28T12:03:54.511Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="La corrida guardó los ids de los dos productos que creó" time="0.006" classname="03LimpiezaDejaElCatalogoComoEstabaGetLosProductosDeLaCorridaYaNoExisten404"/>
+    <testcase name="&quot;Producto QA&quot; de la corrida ya no existe (404)" time="0.006" classname="03LimpiezaDejaElCatalogoComoEstabaGetLosProductosDeLaCorridaYaNoExisten404"/>
+    <testcase name="&quot;Producto Precio Cero&quot; de la corrida ya no existe (404)" time="0.006" classname="03LimpiezaDejaElCatalogoComoEstabaGetLosProductosDeLaCorridaYaNoExisten404"/>
+  </testsuite>
+</testsuites>

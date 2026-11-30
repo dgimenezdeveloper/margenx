@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Dashboard API" tests="3" time="0.039">
+  <testsuite name="01 - GET /api/dashboard/metrics sin token (401)" id="e356bc5c-52bb-4ab0-9d54-70695573fa5f" timestamp="2026-11-28T12:04:11.127Z" tests="2" failures="0" errors="0" time="0.019">
+    <testcase name="Status 401 Unauthorized" time="0.019" classname="01GetApiDashboardMetricsSinToken401"/>
+    <testcase name="Mensaje uniforme de autenticación" time="0.019" classname="01GetApiDashboardMetricsSinToken401"/>
+  </testsuite>
+  <testsuite name="02 - GET /api/dashboard/metrics como COLLABORATOR (403)" id="f09ad131-a3b7-42d8-98c5-ac8ea84eabff" timestamp="2026-11-28T12:04:11.127Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Status 403 Forbidden" time="0.005" classname="02GetApiDashboardMetricsComoCollaborator403"/>
+    <testcase name="Mensaje RBAC de rol ADMIN requerido" time="0.005" classname="02GetApiDashboardMetricsComoCollaborator403"/>
+  </testsuite>
+  <testsuite name="03 - GET /api/dashboard/metrics como ADMIN devuelve buckets completos y mediana (200)" id="bee3923d-85c7-4ae1-9d2e-3ceba1806786" timestamp="2026-11-28T12:04:11.127Z" tests="5" failures="0" errors="0" time="0.015">
+    <testcase name="Status 200 OK" time="0.015" classname="03GetApiDashboardMetricsComoAdminDevuelveBucketsCompletosYMediana200"/>
+    <testcase name="El payload respeta el schema completo de métricas y buckets" time="0.015" classname="03GetApiDashboardMetricsComoAdminDevuelveBucketsCompletosYMediana200"/>
+    <testcase name="lossCount + riskCount coincide con criticalProductsCount" time="0.015" classname="03GetApiDashboardMetricsComoAdminDevuelveBucketsCompletosYMediana200"/>
+    <testcase name="targetCount + surplusCount coincide con healthyProductsCount" time="0.015" classname="03GetApiDashboardMetricsComoAdminDevuelveBucketsCompletosYMediana200"/>
+    <testcase name="averageMarginPercent es finito y no supera 100%" time="0.015" classname="03GetApiDashboardMetricsComoAdminDevuelveBucketsCompletosYMediana200"/>
+  </testsuite>
+</testsuites>

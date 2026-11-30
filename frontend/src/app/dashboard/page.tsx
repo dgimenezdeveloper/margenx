@@ -16,6 +16,8 @@ import { ApiError } from '@/services/api'
 import type { ActiveHealthBucket } from '@/lib/healthBucket'
 
 import { DashboardKpiCards } from './components/DashboardKpiCards'
+import { RealProfitCard } from './components/RealProfitCard'
+import { useFeatures } from '@/hooks/useFeatures'
 import { HealthDistributionHistogram } from './components/HealthDistributionHistogram'
 import { MonitoredCatalogGrid } from './components/MonitoredCatalogGrid'
 
@@ -24,6 +26,7 @@ export default function DashboardPage() {
   const { user, isLoading: isLoadingUser } = useCurrentUser()
   const isCollaborator = user?.role === 'COLLABORATOR'
   const isAdmin = user?.role === 'ADMIN'
+  const { hasFeature } = useFeatures()
 
   const [products, setProducts] = useState<Product[]>([])
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
@@ -121,8 +124,8 @@ export default function DashboardPage() {
               </h1>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {isCollaborator
-                  ? 'Consulta los precios de venta al público para atención de salón.'
-                  : 'Aquí tienes el resumen de rentabilidad de tu negocio en tiempo real.'}
+                  ? 'Consultá los precios de venta al público para atención de salón.'
+                  : 'Acá tenés el resumen de rentabilidad de tu negocio en tiempo real.'}
               </p>
             </div>
 
@@ -135,13 +138,13 @@ export default function DashboardPage() {
                     href="/insumos"
                     className="whitespace-nowrap rounded-xl border border-gray-200 bg-white px-6 py-2.5 text-sm font-bold shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700"
                   >
-                    Actualizar Insumos
+                    Actualizar insumos
                   </Link>
                   <Link
                     href="/productos/nuevo"
                     className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-700"
                   >
-                    <Plus className="size-4" /> Nuevo Producto
+                    <Plus className="size-4" /> Nuevo producto
                   </Link>
                 </div>
               </div>
@@ -158,6 +161,8 @@ export default function DashboardPage() {
             <>
               {!isCollaborator && (
                 <>
+                  {/* Ganancia real: solo el ADMIN y con el módulo de ventas (ADR-010). */}
+                  {isAdmin && hasFeature('sales') && <RealProfitCard />}
                   <DashboardKpiCards metrics={metrics} isLoading={isLoadingMetrics} />
                   <HealthDistributionHistogram
                     metrics={metrics}

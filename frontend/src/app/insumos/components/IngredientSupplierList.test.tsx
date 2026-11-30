@@ -92,7 +92,68 @@ describe('IngredientSupplierList: indicador de cuarentena', () => {
   it('el colaborador no ve proveedores ni el indicador', () => {
     renderList(harina([molino, marjuanc]), true)
 
-    expect(screen.queryByText('Proveedores y Empaques')).not.toBeInTheDocument()
+    expect(screen.queryByText('Proveedores y presentaciones')).not.toBeInTheDocument()
     expect(screen.queryByText('En cuarentena')).not.toBeInTheDocument()
+  })
+
+  it('E6: si la presentación en cuarentena no es la predeterminada, aclara que no afecta el costo del insumo', () => {
+    renderList(harina([molino, marjuanc]))
+
+    const notice = screen.getByRole('note')
+    expect(notice).toHaveTextContent('no es la presentación predeterminada')
+    expect(notice).toHaveTextContent('no afecta el costo del insumo')
+  })
+
+  it('E6: si la presentación predeterminada está en cuarentena, avisa que el costo no cambia hasta decidir', () => {
+    renderList(harina([{ ...molino, isQuarantined: true }, marjuanc]))
+
+    expect(screen.getByRole('note')).toHaveTextContent('El costo no cambia hasta que decidas.')
+  })
+})
+
+describe('IngredientSupplierList: presentaciones con nombres unificados y estrella (#434)', () => {
+  const directo = { ...marjuanc, isQuarantined: false }
+
+  it('la predeterminada tiene la estrella llena; las demás, la estrella vacía que llama a la acción', async () => {
+    const onMakeDefault = vi.fn()
+    render(
+      <MemoryRouter>
+        <IngredientSupplierList
+          selected={harina([molino, directo])}
+          isCollaborator={false}
+          onOpenPackaging={vi.fn()}
+          onEditConnection={vi.fn()}
+          onMakeDefault={onMakeDefault}
+          money={money}
+        />
+      </MemoryRouter>
+    )
+
+    const filaMolino = screen.getByText('Molino Olavarriense').closest('li') as HTMLElement
+    expect(within(filaMolino).getByRole('img', { name: 'Presentación predeterminada' })).toBeInTheDocument()
+    const estrella = screen.getByRole('button', { name: 'Usar como predeterminada la presentación de Distribuidora MarJuanC Alimentos' })
+    expect(estrella).toHaveAttribute('title', 'Usar como predeterminada')
+    estrella.click()
+    expect(onMakeDefault).toHaveBeenCalledWith(directo)
+  })
+
+  it('usa "presentación" y "precio del bulto" en lugar de "empaque"', () => {
+    renderList(harina([molino]))
+    expect(screen.getByText('Proveedores y presentaciones')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Asociar otra presentación/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar presentación de Molino Olavarriense' })).toBeInTheDocument()
+    const fila = screen.getByText('Molino Olavarriense').closest('li') as HTMLElement
+    expect(fila).toHaveTextContent('Precio del bulto')
+    expect(fila).toHaveTextContent('Costo por unidad')
+    expect(document.body).not.toHaveTextContent(/empaque/i)
+  })
+})
+
+describe('IngredientSupplierList - E1: un solo scroll (#499)', () => {
+  it('la lista de proveedores no define scroll interno ni altura máxima propia', () => {
+    renderList(harina([molino, marjuanc]))
+
+    const list = screen.getByRole('list')
+    expect(list.className).not.toMatch(/overflow-y-auto|overflow-auto|overflow-y-scroll|max-h-/)
   })
 })

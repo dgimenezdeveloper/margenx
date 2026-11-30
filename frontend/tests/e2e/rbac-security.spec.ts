@@ -134,7 +134,7 @@ test.describe('TC-RBAC-01: Ocultamiento de costo y margen en /productos (issue #
 
     // Confirma que la ficha realmente cargó (nombre + precio de venta,
     // únicos datos que la Historia de Usuario permite ver al colaborador).
-    await expect(page.getByText(/Precio de Venta al Público/i)).toBeVisible()
+    await expect(page.getByText(/Precio de venta al público/i)).toBeVisible()
 
     await expect(page.getByText(/subtotal/i)).toHaveCount(0)
     await expect(page.getByText(COSTO_TEXT)).toHaveCount(0)
@@ -165,7 +165,7 @@ test.describe('TC-RBAC-03: Fuga de datos financieros en tráfico de red (issue #
     await expect(page.locator('tbody tr').first()).toBeVisible()
     await page.locator('tbody tr').first().click()
     await expect(page).toHaveURL(/\/productos\/.+/)
-    await expect(page.getByText(/Precio de Venta al Público/i)).toBeVisible()
+    await expect(page.getByText(/Precio de venta al público/i)).toBeVisible()
 
     // Deja un margen para que las promesas de response.json() (asíncronas,
     // fuera del ciclo de vida que Playwright espera automáticamente) terminen
@@ -241,10 +241,10 @@ test.describe('TC-RBAC-07: Intercepción de ruta administrativa /compras (issue 
     await page.goto('/compras')
 
     await expect(page).toHaveURL(/\/productos$/)
-    // AdminOnlyRoute reemplazó el árbol: no quedó montada la pantalla de compras sugeridas.
-    await expect(page.getByRole('heading', { name: /compras sugeridas/i })).toHaveCount(0)
-    // Ni la barra de escritorio ni el menú inferior muestran "Compras" al colaborador.
-    await expect(page.getByRole('link', { name: 'Compras' })).toHaveCount(0)
+    // AdminOnlyRoute reemplazó el árbol: no quedó montada la pantalla de impacto en el margen (#446).
+    await expect(page.getByRole('heading', { name: /impacto en el margen/i })).toHaveCount(0)
+    // Ni la barra de escritorio ni el menú inferior muestran "Impacto en el margen" al colaborador.
+    await expect(page.getByRole('link', { name: 'Impacto en el margen' })).toHaveCount(0)
     await expect(page.getByTestId('bottom-nav-compras')).toHaveCount(0)
   })
 })
@@ -270,5 +270,32 @@ test.describe('TC-RBAC-08: Aviso al colaborador redirigido desde una ruta del ad
     // Control positivo: el catálogo cargó, así que la ausencia del aviso no es por una página en blanco.
     await expect(page.locator('tbody tr').first()).toBeVisible()
     await expect(page.getByText(AVISO)).toHaveCount(0)
+  })
+})
+
+test.describe('TC-RBAC-09: El colaborador solo ve productos a la venta (issue #428)', () => {
+  test('el catálogo y el panel no muestran precios de $0,00 y la API no le manda borradores', async ({ page }) => {
+    const productos: Array<{ name?: string; salePrice?: unknown; ingredients?: unknown[] }> = []
+    page.on('response', async (response: Response) => {
+      const url = new URL(response.url())
+      if (!/^\/api\/products\/?$/.test(url.pathname) || !response.ok()) return
+      const body = (await response.json().catch(() => null)) as { data?: typeof productos } | null
+      productos.push(...(body?.data ?? []))
+    })
+
+    await page.goto('/productos')
+    // Control positivo: el catálogo cargó, así que la ausencia de $0,00 no es por una lista vacía.
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await expect(page.getByText(/\$\s?0,00/)).toHaveCount(0)
+
+    await page.goto('/dashboard')
+    await expect(page.getByRole('heading', { name: /hola, colaborador/i })).toBeVisible()
+    await expect(page.getByText(/\$\s?0,00/)).toHaveCount(0)
+
+    expect(productos.length).toBeGreaterThan(0)
+    for (const producto of productos) {
+      expect(Number(producto.salePrice), producto.name).toBeGreaterThan(0)
+      expect(producto.ingredients?.length ?? 0, producto.name).toBeGreaterThan(0)
+    }
   })
 })

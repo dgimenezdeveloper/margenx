@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '@clerk/clerk-react'
-import { useRouter } from 'next/navigation'
+import { useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -39,16 +39,19 @@ import { CANONICAL_FOCUS_CLASSES } from '@/lib/accessibility'
 import { ABOVE_BOTTOM_NAV_CLASS } from '@/lib/mobile-layout'
 import { cn } from '@/lib/utils'
 import { HEALTH_BUCKET_META, resolveProductHealthBucket } from '@/lib/healthBucket'
+import { productNoticeState } from '@/lib/productNotice'
 
 const money = (val: number) => formatMoney(val)
 
 export default function NewProductPage() {
-  const router = useRouter()
+  const navigate = useNavigate()
   const { getToken } = useAuth()
   const { defaultMinMarginPercent, isLoading: isLoadingUser } = useCurrentUser()
 
   const { toast, notify, dismiss: dismissToast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Aviso de producto creado que espera a que la pantalla quede sin cambios para ir a la lista (#432).
+  const [savedNotice, setSavedNotice] = useState<string | null>(null)
   const submitLockRef = useRef(false)
   const isNavigatingAfterSaveRef = useRef(false)
 
@@ -109,6 +112,15 @@ export default function NewProductPage() {
 
   useBodyScrollLock(isDropdownOpen)
   const { showDialog, confirmNavigation, cancelNavigation } = useUnsavedChangesWarning(hasUnsavedChanges)
+
+  // Se navega recién cuando el formulario ya se limpió: si se navegara en el mismo paso que el
+  // guardado, la protección de cambios sin guardar todavía estaría activa y frenaría la salida.
+  // El aviso viaja a la lista, porque mostrado acá se perdía al redirigir (#432).
+  useEffect(() => {
+    if (savedNotice && !hasUnsavedChanges) {
+      navigate('/productos', { state: productNoticeState(savedNotice) })
+    }
+  }, [savedNotice, hasUnsavedChanges, navigate])
 
   const watchedSalePrice = useWatch({ control, name: 'salePrice' }) as string | number
   const watchedMinMargin = useWatch({ control, name: 'minMarginPercent' }) as string | number
@@ -282,15 +294,14 @@ export default function NewProductPage() {
     try {
       await productService.create(getToken, payload)
 
-      notify(
+      const createdNotice =
         items.length === 0
           ? `Producto guardado en estado ${HEALTH_BUCKET_META.draft.label} (sin receta).`
           : 'Producto creado exitosamente con receta vinculada.'
-      )
       isNavigatingAfterSaveRef.current = true
       reset({ name: '', salePrice: '', minMarginPercent: '30' })
       resetStore()
-      setTimeout(() => router.push('/productos'), 800)
+      setSavedNotice(createdNotice)
     } catch (error: unknown) {
       isNavigatingAfterSaveRef.current = false
       if (error instanceof ApiError) {
@@ -339,14 +350,14 @@ export default function NewProductPage() {
 
       <form onSubmit={handleSubmit(handleSaveProduct)} noValidate>
         <div className="mx-auto max-w-md md:max-w-5xl lg:max-w-6xl">
-          <Navbar title="Nuevo Producto" backHref="/productos" />
+          <Navbar title="Nuevo producto" backHref="/productos" />
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
             <div className="space-y-6 lg:col-span-7">
               <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                   <h2 className="text-base font-bold text-gray-900 dark:text-white">1. Datos Básicos</h2>
-                  <span className="text-xs text-gray-400 font-medium">Información comercial</span>
+                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Información comercial</span>
                 </div>
 
                 <div>
@@ -374,11 +385,11 @@ export default function NewProductPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="new-product-sale-price" className="block text-xs font-bold text-gray-600 dark:text-gray-300">
-                      Precio de Venta
+                      Precio de venta
                     </label>
                     <NumericInput
                       id="new-product-sale-price"
-                      aria-label="Precio de Venta"
+                      aria-label="Precio de venta"
                       value={watchedSalePrice}
                       onChange={(val) => {
                         setValue('salePrice', val, { shouldValidate: true, shouldDirty: true })
@@ -394,18 +405,18 @@ export default function NewProductPage() {
                       className="text-base font-bold text-gray-900 dark:text-white dark:placeholder-gray-500"
                       error={errors.salePrice?.message}
                     />
-                    <p className="mt-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">
+                    <p className="mt-1 text-[10px] font-medium text-gray-500 dark:text-gray-400">
                       Separador decimal con coma (ej: 1.250,50).
                     </p>
                   </div>
 
                   <div>
                     <label htmlFor="new-product-min-margin" className="block text-xs font-bold text-gray-600 dark:text-gray-300">
-                      Margen Mínimo (%)
+                      Margen mínimo (%)
                     </label>
                     <NumericInput
                       id="new-product-min-margin"
-                      aria-label="Margen Mínimo (%)"
+                      aria-label="Margen mínimo (%)"
                       value={watchedMinMargin}
                       onChange={(val) => setValue('minMarginPercent', val, { shouldValidate: true, shouldDirty: true })}
                       suffixSymbol="%"
@@ -418,26 +429,29 @@ export default function NewProductPage() {
                       className="text-right font-bold text-gray-900 dark:text-white dark:placeholder-gray-500"
                       error={errors.minMarginPercent?.message}
                     />
-                    <p className="mt-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">
+                    <p className="mt-1 text-[10px] font-medium text-gray-500 dark:text-gray-400">
                       Margen personalizado para este producto.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 rounded-2xl bg-indigo-50/70 p-3 text-xs text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-200 border border-indigo-100 dark:border-indigo-900/60">
-                  <Info className="size-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                  <p className="leading-tight">
-                    <strong>Margen Inicial:</strong> Se aplicó automáticamente tu margen global de{' '}
-                    <strong>{formatPercent(defaultMinMarginPercent, { minDecimals: 0 })}</strong>. Podés ajustarlo
-                    exclusivamente para este producto sin alterar el resto.
-                  </p>
-                </div>
+                {/* Recién con el perfil cargado: sin el margen global, la frase quedaba a medias (#431). */}
+                {!isLoadingUser && defaultMinMarginPercent !== undefined && (
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-indigo-50/70 p-3 text-xs text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-200 border border-indigo-100 dark:border-indigo-900/60">
+                    <Info className="size-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    <p className="leading-tight">
+                      <strong>Margen inicial:</strong> Se aplicó automáticamente tu margen global de{' '}
+                      <strong>{formatPercent(defaultMinMarginPercent, { minDecimals: 0 })}</strong>. Podés ajustarlo
+                      exclusivamente para este producto sin alterar el resto.
+                    </p>
+                  </div>
+                )}
               </section>
 
               <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-gray-800">
                   <div>
-                    <h2 className="text-base font-bold text-gray-900 dark:text-white">2. Composición / Receta</h2>
+                    <h2 className="text-base font-bold text-gray-900 dark:text-white">2. Composición / receta</h2>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       Sumá insumos con cantidades dinámicas para costear la elaboración.
                     </p>
@@ -459,7 +473,7 @@ export default function NewProductPage() {
                       setQuickCreateInitialName(initialName)
                       setIsQuickCreateOpen(true)
                     }}
-                    label="Seleccionar Insumo de la Despensa"
+                    label="Seleccionar insumo de la despensa"
                     disabled={isLoadingSupplies}
                     emptyMessage="No se encontraron insumos con ese nombre."
                     labelClassName="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5"
@@ -496,7 +510,7 @@ export default function NewProductPage() {
                         value={recipeUnit}
                         onChange={(e) => setRecipeUnit(e.target.value)}
                         className={cn(
-                          'min-h-11 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-xs font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white outline-none focus:border-indigo-600 dark:focus:border-indigo-500',
+                          'min-h-11 h-11 w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-3 text-xs font-bold text-gray-900 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:[color-scheme:dark] dark:hover:bg-gray-700 outline-none focus:border-indigo-600 dark:focus:border-indigo-500',
                           CANONICAL_FOCUS_CLASSES
                         )}
                       >
@@ -552,13 +566,13 @@ export default function NewProductPage() {
                     ) : (
                       <Plus className="size-4" />
                     )}
-                    Agregar Insumo a la Receta
+                    Agregar insumo a la receta
                   </button>
                 </div>
 
                 {items.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-400 dark:border-gray-800">
-                    Aún no has sumado insumos a esta receta. El producto se guardará en estado{' '}
+                  <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                    Todavía no sumaste insumos a esta receta. El producto se guardará en estado{' '}
                     <strong>{HEALTH_BUCKET_META.draft.label}</strong> (sin receta).
                   </div>
                 ) : (
@@ -587,11 +601,11 @@ export default function NewProductPage() {
                               <strong className="block text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
                                 {item.name}
                               </strong>
-                              <p className="text-xs text-gray-400">
+                              <p className="text-xs text-gray-600 dark:text-gray-400">
                                 Costo base: {money(item.unitCost)} por {formatUnit(item.unit)}
                               </p>
                               {itemSubtotal > (Number(watchedSalePrice) || 0) && (Number(watchedSalePrice) || 0) > 0 && (
-                                <p className="mt-1 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                <p className="mt-1 text-[10px] font-bold text-amber-800 dark:text-amber-400">
                                   ⚠️ El costo de esta línea supera el precio de venta.
                                 </p>
                               )}
@@ -612,7 +626,7 @@ export default function NewProductPage() {
                                 <span className="block text-xs font-black text-gray-900 dark:text-gray-100">
                                   {money(itemSubtotal)}
                                 </span>
-                                <span className="text-[10px] text-gray-400">subtotal</span>
+                                <span className="text-[10px] text-gray-600 dark:text-gray-400">subtotal</span>
                               </div>
 
                               <button
@@ -641,9 +655,9 @@ export default function NewProductPage() {
               <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-md dark:border-gray-800 dark:bg-gray-900 space-y-6">
                 <div className="border-b border-gray-100 pb-4 dark:border-gray-800">
                   <p className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    Simulador Financiero
+                    Simulador financiero
                   </p>
-                  <h3 className="text-xl font-black mt-1 text-gray-900 dark:text-white">Análisis de Rentabilidad</h3>
+                  <h3 className="text-xl font-black mt-1 text-gray-900 dark:text-white">Análisis de rentabilidad</h3>
                 </div>
 
                 <div>
@@ -689,17 +703,17 @@ export default function NewProductPage() {
 
                 <div className="space-y-2 rounded-2xl bg-gray-50 p-4 dark:bg-gray-800/50 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">Costo Total de Elaboración:</span>
+                    <span className="text-gray-500 dark:text-gray-400">Costo total de elaboración:</span>
                     <strong className="font-extrabold text-gray-900 dark:text-white">{money(totalCost)}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500 dark:text-gray-400">Precio de Venta al Público:</span>
+                    <span className="text-gray-500 dark:text-gray-400">Precio de venta al público:</span>
                     <strong className="font-extrabold text-gray-900 dark:text-white">
                       {money(Number(watchedSalePrice) || 0)}
                     </strong>
                   </div>
                   <div className="flex justify-between border-t border-gray-200 pt-2 dark:border-gray-700">
-                    <span className="text-gray-500 dark:text-gray-400">Ganancia Bruta en Pesos:</span>
+                    <span className="text-gray-500 dark:text-gray-400">Ganancia bruta en pesos:</span>
                     <strong
                       className={`font-black ${
                         marginAmount >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'
@@ -711,7 +725,7 @@ export default function NewProductPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Ajustes Rápidos de Precio</p>
+                  <p className="text-xs font-bold text-gray-500 dark:text-gray-400">Ajustes rápidos de precio</p>
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
@@ -724,7 +738,7 @@ export default function NewProductPage() {
                           : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
                       )}
                     >
-                      +5%
+                      {formatPercent(5, { signed: true, minDecimals: 0 })}
                     </button>
                     <button
                       type="button"
@@ -737,7 +751,7 @@ export default function NewProductPage() {
                           : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
                       )}
                     >
-                      +10%
+                      {formatPercent(10, { signed: true, minDecimals: 0 })}
                     </button>
                     <button
                       type="button"
@@ -765,7 +779,7 @@ export default function NewProductPage() {
                   )}
                 >
                   {isSubmitting && <LoaderCircle className="size-4 animate-spin" />}
-                  {isSubmitting ? 'Guardando...' : 'Guardar Producto'}
+                  {isSubmitting ? 'Guardando...' : 'Guardar producto'}
                 </button>
               </div>
             </div>
@@ -810,7 +824,7 @@ export default function NewProductPage() {
               )}
             >
               {isSubmitting && <LoaderCircle className="size-3.5 mr-1.5 animate-spin" />}
-              {isSubmitting ? 'Guardando...' : 'Guardar Producto'}
+              {isSubmitting ? 'Guardando...' : 'Guardar producto'}
             </button>
           </div>
         </footer>

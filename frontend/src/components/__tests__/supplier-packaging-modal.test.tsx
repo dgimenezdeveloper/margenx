@@ -117,19 +117,19 @@ describe('SupplierPackagingModal', () => {
       expect(screen.queryByText('Cargando proveedores...')).not.toBeInTheDocument()
     })
 
-    const checkbox = screen.getByLabelText(/Marcar como proveedor predeterminado/i)
+    const checkbox = screen.getByLabelText(/Usar como presentación predeterminada/i)
     expect(checkbox).toBeChecked()
 
     fireEvent.click(checkbox)
     expect(checkbox).not.toBeChecked()
 
-    const submitBtn = screen.getByRole('button', { name: /Actualizar Empaque/i })
+    const submitBtn = screen.getByRole('button', { name: /Guardar presentación/i })
     fireEvent.click(submitBtn)
 
     await waitFor(() => {
       expect(
         screen.getByText(
-          /No puedes quitar el proveedor predeterminado sin asignar otro/i
+          /No podés quitar la presentación predeterminada sin elegir otra/i
         )
       ).toBeInTheDocument()
     })
@@ -309,20 +309,20 @@ describe('SupplierPackagingModal', () => {
     const sizeInput = screen.getByLabelText(/Tamaño del bulto/i)
     fireEvent.change(sizeInput, { target: { value: '' } })
 
-    const priceInput = screen.getByLabelText(/Precio total del bulto/i)
+    const priceInput = screen.getByLabelText(/Precio del bulto/i)
     fireEvent.change(priceInput, { target: { value: '' } })
 
-    const submitBtn = screen.getByRole('button', { name: /Asociar Empaque/i })
+    const submitBtn = screen.getByRole('button', { name: /Asociar presentación/i })
     expect(submitBtn).toBeEnabled()
     fireEvent.click(submitBtn)
 
     // Los mensajes deben aparecer en el DOM con semántica alert
     await waitFor(() => {
       expect(
-        screen.getByText(/Ingresa una cantidad válida|El tamaño del bulto debe ser mayor a 0/i)
+        screen.getByText(/Ingresá una cantidad válida|El tamaño del bulto debe ser mayor a 0/i)
       ).toBeInTheDocument()
       expect(
-        screen.getByText(/Ingresa un precio válido|El precio del empaque debe ser mayor a 0/i)
+        screen.getByText(/Ingresá un precio válido|El precio del bulto debe ser mayor a 0/i)
       ).toBeInTheDocument()
     })
 
@@ -381,12 +381,55 @@ describe('SupplierPackagingModal', () => {
       await waitFor(() => expect(desplegable).toHaveTextContent('Distribuidora MarJuanC Alimentos'))
 
       await user.type(screen.getByLabelText(/Tamaño del bulto/i), '25')
-      await user.type(screen.getByLabelText(/Precio total del bulto/i), '19000')
-      await user.click(screen.getByRole('button', { name: /Asociar Empaque/i }))
+      await user.type(screen.getByLabelText(/Precio del bulto/i), '19000')
+      await user.click(screen.getByRole('button', { name: /Asociar presentación/i }))
 
       await waitFor(() => expect(supplierService.addPackaging).toHaveBeenCalledTimes(1))
       expect(vi.mocked(supplierService.addPackaging).mock.calls[0][1]).toBe('sup-3')
       expect(onSuccess).toHaveBeenCalledTimes(1)
+    })
+
+    it('Escenario "Código de artículo en el alta" (#434): la presentación nueva queda con el código', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue(PROVEEDORES)
+      vi.mocked(supplierService.addPackaging).mockResolvedValue({
+        unitCost: 760,
+        supplierIngredient: { ...mockSupplierConnection, id: 'conn-4', supplierId: 'sup-2', supplierCode: 'MC-990', isDefault: false },
+      } as Awaited<ReturnType<typeof supplierService.addPackaging>>)
+      const user = userEvent.setup()
+      render(<SupplierPackagingModal isOpen onClose={vi.fn()} ingredient={mockIngredient} onSuccess={vi.fn()} />)
+      await esperarCarga()
+
+      await user.type(screen.getByLabelText(/Tamaño del bulto/i), '25')
+      await user.type(screen.getByLabelText(/Precio del bulto/i), '19000')
+      await user.type(screen.getByLabelText(/Código de artículo/i), '  MC-990 ')
+      await user.click(screen.getByRole('button', { name: /Asociar presentación/i }))
+
+      await waitFor(() => expect(supplierService.addPackaging).toHaveBeenCalledTimes(1))
+      expect(vi.mocked(supplierService.addPackaging).mock.calls[0]![2]).toMatchObject({ supplierCode: 'MC-990' })
+    })
+
+    it('al editar, el código que ya tenía viene cargado y se vuelve a mandar, así no se pierde', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue([buildSupplier('sup-1', 'Proveedor 1')])
+      vi.mocked(supplierService.addPackaging).mockResolvedValue({
+        unitCost: 500,
+        supplierIngredient: { ...mockSupplierConnection, supplierCode: 'HAR-50' },
+      } as Awaited<ReturnType<typeof supplierService.addPackaging>>)
+      const user = userEvent.setup()
+      render(
+        <SupplierPackagingModal
+          isOpen
+          onClose={vi.fn()}
+          ingredient={mockIngredient}
+          existingConnection={{ ...mockSupplierConnection, supplierCode: 'HAR-50' }}
+          onSuccess={vi.fn()}
+        />
+      )
+      await esperarCarga()
+
+      expect(screen.getByLabelText(/Código de artículo/i)).toHaveValue('HAR-50')
+      await user.click(screen.getByRole('button', { name: /Guardar presentación/i }))
+      await waitFor(() => expect(supplierService.addPackaging).toHaveBeenCalledTimes(1))
+      expect(vi.mocked(supplierService.addPackaging).mock.calls[0]![2]).toMatchObject({ supplierCode: 'HAR-50' })
     })
 
     it('el proveedor dado de alta rápido queda elegido en el desplegable', async () => {
@@ -421,6 +464,57 @@ describe('SupplierPackagingModal', () => {
       expect(desplegable).toHaveTextContent('Molino Olavarriense')
       expect(desplegable).toBeDisabled()
       expect(screen.queryByRole('button', { name: 'Nuevo proveedor' })).toBeNull()
+    })
+
+    it('E3: limita Tamaño del bulto y Precio del bulto al largo máximo de 99.999.999,99 (13 caracteres)', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue(PROVEEDORES)
+      render(<SupplierPackagingModal isOpen onClose={vi.fn()} ingredient={mockIngredient} onSuccess={vi.fn()} />)
+      await esperarCarga()
+
+      expect(screen.getByLabelText(/Tamaño del bulto/i)).toHaveAttribute('maxlength', '13')
+      expect(screen.getByLabelText(/Precio del bulto/i)).toHaveAttribute('maxlength', '13')
+    })
+
+    it('E4: el selector de proveedor conserva fondo oscuro cuando está abierto en modo oscuro', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue(PROVEEDORES)
+      render(<SupplierPackagingModal isOpen onClose={vi.fn()} ingredient={mockIngredient} onSuccess={vi.fn()} />)
+      await esperarCarga()
+
+      const trigger = screen.getByRole('combobox', { name: 'Proveedor mayorista' })
+      expect(trigger.className).toContain('dark:data-[popup-open]:bg-gray-800')
+    })
+
+    it('C1: en el alta rápida de proveedor a 360 px, el campo puede achicarse (min-w-0) y los botones no se comprimen', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue(PROVEEDORES)
+      const user = userEvent.setup()
+      render(<SupplierPackagingModal isOpen onClose={vi.fn()} ingredient={mockIngredient} onSuccess={vi.fn()} />)
+      await esperarCarga()
+
+      await user.click(screen.getByRole('button', { name: 'Nuevo proveedor' }))
+
+      const input = screen.getByLabelText('Nombre del nuevo proveedor')
+      expect(input.className).toContain('min-w-0')
+      expect(screen.getByRole('button', { name: 'Guardar' }).className).toContain('shrink-0')
+      expect(screen.getByRole('button', { name: 'Cancelar alta de proveedor' }).className).toContain('shrink-0')
+    })
+
+    it('C2: a 360 px los botones del pie se apilan (flex-col-reverse) y Guardar tiene padding horizontal', async () => {
+      vi.mocked(supplierService.getAll).mockResolvedValue([buildSupplier('sup-1', 'Molino Olavarriense')])
+      render(
+        <SupplierPackagingModal
+          isOpen
+          onClose={vi.fn()}
+          ingredient={mockIngredient}
+          existingConnection={mockSupplierConnection}
+          onSuccess={vi.fn()}
+        />
+      )
+      await esperarCarga()
+
+      const submitBtn = screen.getByRole('button', { name: /Guardar presentación/i })
+      expect(submitBtn.parentElement?.className).toContain('flex-col-reverse')
+      expect(submitBtn.className).toContain('px-4')
+      expect(submitBtn.className).toContain('sm:flex-1')
     })
   })
 })

@@ -27,15 +27,15 @@ export function ProductRecipeBOM({
 
   return (
     <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Composición / Receta</h2>
-        <span className="text-xs font-semibold text-gray-400">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">Composición / receta</h2>
+        <span className="shrink-0 text-xs font-semibold text-gray-600 dark:text-gray-400">
           {items.length} {items.length === 1 ? 'ingrediente' : 'ingredientes'}
         </span>
       </div>
 
       {!hasRecipe ? (
-        <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-400 dark:border-gray-800">
+        <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400">
           Sin insumos cargados.
         </div>
       ) : (
@@ -52,16 +52,16 @@ export function ProductRecipeBOM({
                 className="flex flex-col gap-2 py-3.5 transition sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
-                  <strong className="block text-sm font-bold text-gray-900 dark:text-gray-100 truncate">
+                  <strong className="block break-words text-sm font-bold text-gray-900 dark:text-gray-100">
                     {item.name}
                   </strong>
                   {!isCollaborator && (
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Costo base: {money(item.unitCost)} por {formatUnit(item.unit)}
                     </p>
                   )}
                   {itemSubtotal > salePrice && salePrice > 0 && !isCollaborator && (
-                    <p className="mt-1 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    <p className="mt-1 text-[10px] font-bold text-amber-800 dark:text-amber-400">
                       ⚠️ El costo de esta línea supera el precio de venta.
                     </p>
                   )}
@@ -83,7 +83,7 @@ export function ProductRecipeBOM({
                       <span className="block text-xs font-black text-gray-900 dark:text-gray-100">
                         {money(itemSubtotal)}
                       </span>
-                      <span className="text-[10px] text-gray-400">subtotal</span>
+                      <span className="text-[10px] text-gray-600 dark:text-gray-400">subtotal</span>
                     </div>
 
                     <button
@@ -107,9 +107,9 @@ export function ProductRecipeBOM({
         <button
           type="button"
           onClick={onAddIngredient}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-300 py-3 text-sm font-bold text-indigo-600 transition hover:bg-indigo-50/50 dark:border-indigo-800 dark:text-indigo-400 cursor-pointer"
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-300 py-3 text-sm font-bold text-indigo-600 transition hover:bg-indigo-50/50 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-950/40 cursor-pointer"
         >
-          <Plus className="size-4" /> Agregar Insumo a la Receta
+          <Plus className="size-4" /> Agregar insumo a la receta
         </button>
       )}
     </section>

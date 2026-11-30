@@ -676,7 +676,7 @@ router.post('/:id/ingredients', async (req: AuthenticatedRequest, res: Response)
 
   if (!isDefault) {
     if (existingAssociation && existingAssociation.isDefault) {
-      throw new AppError('No puedes quitar el proveedor predeterminado sin asignar otro. Marca otro proveedor como predeterminado para reemplazarlo.', 422);
+      throw new AppError('No podés quitar la presentación predeterminada sin elegir otra. Marcá otra como predeterminada para reemplazarla.', 422);
     }
     const supplierIngredient = existingAssociation
       ? await prisma.supplierIngredient.update({
@@ -708,6 +708,15 @@ router.post('/:id/ingredients', async (req: AuthenticatedRequest, res: Response)
   }
 
   const result = await prisma.$transaction(async (tx: any) => {
+    // Serializa cambios concurrentes de presentación predeterminada para el mismo insumo
+    // y evita violaciones P2002 del índice único parcial al reemplazar la predeterminada.
+    await tx.$queryRaw`SELECT 1 FROM "Ingredient" WHERE "id" = ${ingredientId} FOR UPDATE`;
+
+    await tx.supplierIngredient.updateMany({
+      where: { ingredientId, supplierId: { not: supplierId }, isDefault: true },
+      data: { isDefault: false },
+    });
+
     const supplierIngredient = existingAssociation
       ? await tx.supplierIngredient.update({
         where: { id: existingAssociation.id },
@@ -720,13 +729,6 @@ router.post('/:id/ingredients', async (req: AuthenticatedRequest, res: Response)
           ...associationData,
         },
       });
-
-    if (typeof tx.supplierIngredient.updateMany === 'function') {
-      await tx.supplierIngredient.updateMany({
-        where: { ingredientId, id: { not: supplierIngredient.id } },
-        data: { isDefault: false },
-      });
-    }
 
     const finder = tx.ingredient.findUnique ?? tx.ingredient.findFirst;
     const ingredientOnTx = await finder.call(tx.ingredient, {
@@ -862,7 +864,7 @@ router.delete('/:id/ingredients/:ingredientId', async (req: AuthenticatedRequest
 
     if (otherCount > 0) {
       throw new AppError(
-        'No puedes eliminar la presentación predeterminada mientras existan otras. Selecciona otra como predeterminada primero.',
+        'No podés eliminar la presentación predeterminada mientras haya otras. Elegí otra como predeterminada primero.',
         409
       );
     }

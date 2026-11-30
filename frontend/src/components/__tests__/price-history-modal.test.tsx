@@ -88,4 +88,52 @@ describe('PriceHistoryModal - Criterios de Aceptación Issue #354', () => {
       expect(screen.getByText('Sin variaciones registradas')).toBeInTheDocument()
     })
   })
+
+  it('RC-09 (#433): con la unidad del insumo, cada precio dice por qué unidad es', async () => {
+    vi.mocked(ingredientService.getHistory).mockResolvedValueOnce([
+      { id: 'h-9', ingredientId: 'ing-1', oldCost: 900, newCost: 950, changedAt: '2026-11-20T10:00:00.000Z' },
+    ])
+
+    render(
+      <PriceHistoryModal
+        isOpen
+        onClose={vi.fn()}
+        ingredientId="ing-1"
+        ingredientName="Leche entera larga vida Silvia"
+        ingredientUnit="l"
+      />
+    )
+
+    expect(await screen.findByText('$900,00/litro')).toBeInTheDocument()
+    expect(screen.getByText('$950,00/litro')).toBeInTheDocument()
+  })
+  
+  it('E2 / C3: con un nombre muy largo, el encabezado no desborda el contenedor ni oculta los botones', async () => {
+    const nombreLargo =
+      'Harina_de_trigo_0000_orgánica_molida_a_piedra_superespecial_x_50_kg_sin_espacios'
+    vi.mocked(ingredientService.getHistory).mockResolvedValueOnce(mockHistory)
+
+    render(
+      <PriceHistoryModal
+        isOpen
+        onClose={vi.fn()}
+        ingredientId="ing-1"
+        ingredientName={nombreLargo}
+      />
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByText('Cargando historial...')).not.toBeInTheDocument()
+    })
+
+    const heading = screen.getByRole('heading', { name: nombreLargo })
+    expect(heading.className).toContain('wrap-break-word')
+    expect(heading.className).not.toContain('max-w-62.5')
+    expect(heading.parentElement?.className).toContain('min-w-0')
+    expect(heading.parentElement?.className).toContain('flex-1')
+
+    const closeBtn = screen.getByRole('button', { name: 'Cerrar historial de costos' })
+    expect(closeBtn.parentElement?.className).toContain('shrink-0')
+  })
 })
+

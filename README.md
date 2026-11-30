@@ -10,6 +10,8 @@
 > Aplicación web multiempresa para comercios gastronómicos, manufactura artesanal y química. Calcula el margen de ganancia real por producto ante la variación de costos de materias primas, con recálculo en cascada, alertas automáticas vía n8n y aislamiento estricto multi-tenant.
 >
 > 🌐 **Navegación rápida / Quick Navigation:** [English Documentation](#-english-documentation) | [Documentación en Español](#-documentación-en-español)
+>
+> 🚀 **Versión / Release:** v1.0.0 (28/11/2026) · Producción: <https://margenx.tech> · Staging: <https://dev.margenx.tech> · API: <https://api.margenx.tech/api/docs> · Cambios: [CHANGELOG](CHANGELOG.md)
 
 ---
 
@@ -38,6 +40,7 @@ The application is structured into five core operational modules:
 3. **Pantry & Supply Management (`/insumos`):** Responsive inventory catalog with live unit cost tracking, search filtering, and inline modal creation.
 4. **Products & Recipes (`/productos`, `/productos/nuevo`):** Bill of Materials (BOM) constructor with dynamic supply row additions, yield factor conversions, and interactive pricing simulator (+5%, +10%, target 30%).
 5. **Supplier Price Quarantine (`/proveedores/cuarentena`):** Review tray for supplier price updates that triggered the anti-pollution anomaly guard (>50% variation or a near-zero computed unit cost) — an ADMIN releases the update to apply it or rejects it to keep the current price.
+6. **Interactive OpenAPI / Swagger Documentation (`/api/docs`):** Live API explorer powered by OpenAPI 3.1, enabling authenticated JWT execution (`Try it out`) and raw contract retrieval (`/api/docs/openapi.json`).
 
 ---
 
@@ -57,7 +60,7 @@ The application is structured into five core operational modules:
 - **Standardized DevContainers:** Configured Dockerized VS Code environments (Node.js 22 LTS, TypeScript, PostgreSQL 16) ensuring zero configuration drift between Windows, macOS, and Linux.
 - **Production VPS Deployment:** Configured a dedicated Ubuntu VPS hosting persistent PostgreSQL 16 (port 5435), n8n orchestrator (port 5678), Docker Compose, and Nginx reverse proxy with SSL certificates.
 - **CI/CD Pipelines:**
-  - `ci.yml`: Automated GitHub Actions pipeline on Node.js 22 LTS: backend build and Vitest, frontend ESLint, Vite build and Vitest with a 90% coverage gate, n8n node tests, production `npm audit`, and the Playwright E2E suite, with Discord failure alerts. Dependabot opens weekly grouped minor/patch update PRs; npm major versions are planned as issues.
+  - `ci.yml`: Automated GitHub Actions pipeline on Node.js 22 LTS: backend build, migrations on an ephemeral PostgreSQL 16 and Vitest with a 90% coverage gate (including the PostgreSQL integration test), frontend ESLint, Vite build and Vitest with a 90% coverage gate, n8n node tests, production `npm audit`, and the Playwright E2E suite, with Discord failure alerts. Dependabot opens weekly grouped minor/patch update PRs; npm major versions are planned as issues.
   - `deploy.yml`: Automated continuous deployment building Docker Hub images, executing SSH deployment to VPS, running `prisma migrate deploy`, and notifying success/failure to team channels.
 - **Satellite Automation with n8n:** Offloaded heavy reporting and email delivery to a self-hosted n8n instance via HTTP webhooks, ensuring n8n never directly writes to production PostgreSQL.
 
@@ -163,7 +166,8 @@ Módulos principales del sistema:
 2. **Dashboard Principal (`/dashboard`):** Resumen de rentabilidad en tiempo real con semáforo de alerta visual accesible bajo estándar WCAG AA (Verde $\ge 30\%$, Rojo $< 30\%$).
 3. **Insumos (`/insumos`):** Gestión de materias primas con buscador, unidades de medida (`kg`, `l`, `u`) y formulario modal de alta y edición rápida.
 4. **Productos y Recetas (`/productos`, `/productos/nuevo`):** Ficha técnica con selector dinámico de ingredientes por receta, conversión de unidades y simulador interactivo de precios de venta (+5%, +10%, margen 30%).
-5. **Cuarentena de Precios de Proveedores (`/proveedores/cuarentena`):** Bandeja de revisión para los cambios de precio de proveedor que disparan el filtro anti-polución (variación mayor al 50% o costo unitario calculado casi nulo) — un ADMIN libera el cambio para aplicarlo o lo rechaza para mantener el precio vigente.
+5. **Cuarentena de precios de proveedores (`/proveedores/cuarentena`):** Bandeja de revisión para los cambios de precio de proveedor que disparan el filtro anti-polución (variación mayor al 50% o costo unitario calculado casi nulo) — un ADMIN libera el cambio para aplicarlo o lo rechaza para mantener el precio vigente.
+6. **Documentación Interactiva Swagger / OpenAPI (`/api/docs`):** Explorador navegable de la API REST bajo especificación OpenAPI 3.1, con soporte de autorización Bearer JWT, contratos de esquemas completos y descarga en formato JSON (`/api/docs/openapi.json`).
 
 ---
 
@@ -183,7 +187,7 @@ Módulos principales del sistema:
 - **DevContainers Estandarizados:** Configuración de contenedores en VS Code (Node 22 LTS, TypeScript, PostgreSQL 16 local) para que cualquier integrante levante el stack en menos de 10 minutos sin discrepancias de entorno.
 - **Infraestructura en VPS Linux:** Despliegue en servidor propio Ubuntu con PostgreSQL 16 persistente (puerto 5435), n8n (puerto 5678), red aislada en Docker Compose y Nginx con certificados SSL.
 - **Pipelines de CI/CD:**
-  - `ci.yml`: Integración continua sobre Node.js 22 LTS: build y Vitest del backend, ESLint, build y Vitest del frontend (con umbral de cobertura del 90 %), prueba de los nodos de n8n, `npm audit` de producción y suite E2E de Playwright, con alertas en Discord. Los checks obligatorios para mergear están en `docs/politica-proteccion-main.md`. Dependabot abre cada semana PRs agrupados de versiones menores y parches hacia `develop`; las versiones mayores de npm se planifican como issue propia y sus PRs no pasan por el tablero.
+  - `ci.yml`: Integración continua sobre Node.js 22 LTS: build del backend, migraciones sobre un PostgreSQL 16 efímero y Vitest con umbral de cobertura del 90 % (incluida la prueba de integración contra PostgreSQL), ESLint, build y Vitest del frontend (con umbral de cobertura del 90 %), prueba de los nodos de n8n, `npm audit` de producción y suite E2E de Playwright, con alertas en Discord. Los checks obligatorios para mergear están en `docs/politica-proteccion-main.md`. Dependabot abre cada semana PRs agrupados de versiones menores y parches hacia `develop`; las versiones mayores de npm se planifican como issue propia y sus PRs no pasan por el tablero.
   - `deploy.yml`: Despliegue continuo hacia Staging (`dev.margenx.tech`) y Producción (`margenx.tech`) mediante Docker Hub, conexión SSH a VPS y ejecución de migraciones automáticas (`prisma migrate deploy`).
 - **Automatización Satélite con n8n:** Desacoplamiento de reportes PDF y correos transaccionales en n8n mediante webhooks HTTP, preservando la regla: *n8n nunca escribe directamente en la base de datos de producción.*
 

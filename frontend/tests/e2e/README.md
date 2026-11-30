@@ -26,7 +26,7 @@ Issue #68 (Base #67 / #47B). Scaffolding para que las suites E2E arranquen auten
 - **Proyecto `chromium-collaborator`:** el único que carga `collaborator.json` y el único que corre `rbac-security.spec.ts` (vía `testMatch`). Los proyectos `chromium`/`firefox`/`webkit` excluyen ese archivo explícitamente (`testIgnore`) para no correrlo dos veces con la sesión equivocada.
 - Acotado a un solo browser (Chromium): alcanza para auditar ocultamiento de datos y no justifica triplicar el tiempo de CI.
 
-### 1.2. Cuarentena de Precios (issue #310)
+### 1.2. Cuarentena de precios (issue #310)
 
 `quarantine-queue.spec.ts` no mockea el escenario de cuarentena: lo dispara de verdad a través del mismo webhook de ingesta que usa producción (`POST /api/webhooks/supplier-prices`), con un precio cuya variación supera el 50% sobre un `supplierCode` real del seed. Para eso necesita `INTERNAL_WEBHOOK_SECRET` (ver más abajo) — es el único spec de la suite que llama directamente a la API en vez de solo interactuar con la UI.
 
@@ -34,9 +34,22 @@ Antes de cada caso lee el estado del insumo con `GET /api/ingredients/:id` y al 
 
 ---
 
-### 1.3. Compras Sugeridas (issue #389)
+### 1.3. Impacto en el margen (issues #389 y #446)
 
-`purchasing-suggestions.spec.ts` corre con la sesión de `ADMIN` (proyecto `chromium`) sobre el seed real: la Harina de trigo 000 Olavarriense tiene la presentación predeterminada en Distribuidora MarJuanC Alimentos y una más barata por kg en Distribuidora Mayorista Molinera, así que en `/compras` aparece bajo Molinera. `TC-COMPRAS-01` recorre la pantalla a 360 px (tarjetas, pestaña **Compras** activa y sin scroll horizontal) y en escritorio (tabla con encabezados y enlace en la barra superior). `TC-COMPRAS-02` carga 2 bultos de la harina y comprueba el subtotal del proveedor, el total y el ahorro del pedido. Es de solo lectura: no toca **Hacer predeterminada** (cambiaría el costo vigente que usan `cascade-recalculation.spec.ts` y `margin-recalculation.spec.ts`) y `POST /api/purchasing/order-preview` no guarda nada. Las capturas quedan en `test-results/evidencia-360px/compras-*.png`. El acceso denegado al colaborador lo cubre `TC-RBAC-07` en `rbac-security.spec.ts`.
+`purchasing-suggestions.spec.ts` corre con la sesión de `ADMIN` y **crea sus propios datos por la API** (dos proveedores, un insumo con la presentación predeterminada a $1.000/kg y una alternativa a $800/kg, y un producto que usa 1 kg a $1.500 con mínimo del 40 %), con un sufijo único por corrida, y los borra al terminar aunque la prueba falle. No toca el catálogo del seed que usan `cascade-recalculation.spec.ts` y `margin-recalculation.spec.ts`. `TC-COMPRAS-01` recorre `/compras` a 360 px: la tarjeta del insumo con el margen del producto de 33,3 % (**En riesgo**) a 46,7 % (**En objetivo**), sin calculadora de bultos ni pedido, con la pestaña **Impacto** activa y sin scroll horizontal; confirma **Ya le compro a este proveedor** y verifica con `GET /api/products/:id` que el margen guardado es el que mostraba la confirmación. En escritorio comprueba el enlace **Impacto en el margen** en la barra superior. Las capturas quedan en `test-results/evidencia-360px/compras-impacto-*.png`. El acceso denegado al colaborador lo cubre `TC-RBAC-07` en `rbac-security.spec.ts`.
+
+### 1.4. Accesibilidad con axe (issue #442)
+
+`accessibility-axe.spec.ts` corre con la sesión de `ADMIN` (proyecto `chromium`) y es de solo lectura: abre la ficha de Pan flauta — 1 kg, `/productos/nuevo`, `/insumos`, la carga desde planilla y `/dashboard`, en claro y oscuro (el tema se guarda en `localStorage` antes de abrir la página) y a 360 px y 1280 px. En cada caso espera a que la pantalla cargue y a que terminen las transiciones, corre axe y falla si hay violaciones `serious` o `critical`. Deja un JSON y un resumen en Markdown por caso en `test-results/axe/`: el job de E2E del CI pasa los resúmenes al reporte del job y sube la carpeta como artefacto `axe-accesibilidad`. Cómo correrlo y cómo se excluye una regla: `frontend/README.md`, "Accesibilidad con axe".
+
+### 1.5. Menú del celular con "Más" y arrastre (issue #437)
+
+`mobile-layout-360px.spec.ts` suma dos casos con la sesión de `ADMIN`, a 360 px y con pantalla táctil (`hasTouch`). Son de solo lectura:
+
+- **`TC-LAYOUT-03`:** el menú de abajo muestra Inicio, Productos, Insumos, Ventas y **Más**, sin rótulos cortados. **Más** abre el panel con las 7 pantallas, Inicio marcada como página actual. Escape lo cierra y devuelve el foco a **Más**. La captura queda en `test-results/evidencia-360px/menu-panel-360px.png`.
+- **`TC-LAYOUT-04`:** arrastra el dedo de izquierda a derecha desde el medio de la pantalla y comprueba que el panel se abre. Cuando terminó de abrirse, lo arrastra hacia la izquierda y comprueba que se cierra. Playwright no trae un arrastre táctil, así que los toques se mandan con el protocolo de Chromium (`Input.dispatchTouchEvent`): el caso corre solo en los proyectos de Chromium, como en el CI.
+
+`purchasing-suggestions.spec.ts` (`TC-COMPRAS-01`) verifica a 360 px que **Más** queda marcado en `/compras` y que, en el panel, **Impacto en el margen** es la página actual.
 
 ## 2. Requisitos Previos
 

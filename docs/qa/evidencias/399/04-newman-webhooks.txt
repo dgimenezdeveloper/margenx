@@ -1,0 +1,54 @@
+# Issue #399 — MargenX - Webhooks API
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-webhooks.sh --color off --reporters cli,junit --reporter-junit-export 04-newman-webhooks.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Webhooks API
+
+→ 01 - Rechaza sin secreto interno
+  POST http://localhost:3000/api/webhooks/supplier-prices [401 Unauthorized, 941B, 22ms]
+  ✓  Status code es 401
+  ✓  Respuesta indica Unauthorized
+
+→ 02 - Rechaza secreto inválido
+  POST http://localhost:3000/api/webhooks/supplier-prices [401 Unauthorized, 941B, 3ms]
+  ✓  Status code es 401
+  ✓  Respuesta indica Unauthorized
+
+→ 03 - Rechaza slug inexistente
+  POST http://localhost:3000/api/webhooks/supplier-prices [404 Not Found, 976B, 6ms]
+  ✓  Status code es 404
+  ✓  Respuesta indica que la cuenta no existe o está inactiva
+
+→ 04 - Acepta payload válido para cuenta activa
+  POST http://localhost:3000/api/webhooks/supplier-prices [200 OK, 5.03kB, 15ms]
+  ✓  Status code es 200
+  ✓  Respuesta confirma recepcion del lote (contrato vigente)
+
+→ 05 - Rechaza payload > 5000 items
+  POST http://localhost:3000/api/webhooks/supplier-prices [400 Bad Request, 972B, 12ms]
+  ✓  Status code es 400
+  ✓  Respuesta indica límite de 5000
+
+┌─────────────────────────┬──────────────────┬─────────────────┐
+│                         │         executed │          failed │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              iterations │                1 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│                requests │                5 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│            test-scripts │                5 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│      prerequest-scripts │                1 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              assertions │               10 │               0 │
+├─────────────────────────┴──────────────────┴─────────────────┤
+│ total run duration: 172ms                                    │
+├──────────────────────────────────────────────────────────────┤
+│ total data received: 4.29kB (approx)                         │
+├──────────────────────────────────────────────────────────────┤
+│ average response time: 11ms [min: 3ms, max: 22ms, s.d.: 6ms] │
+└──────────────────────────────────────────────────────────────┘

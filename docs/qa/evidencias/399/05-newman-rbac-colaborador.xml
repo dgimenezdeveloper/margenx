@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MargenX - Colaborador RBAC API" tests="5" time="0.052">
+  <testsuite name="GET /api/products - colaborador consulta catálogo sin datos financieros" id="182320ed-aae2-4bfe-bdb3-51c18e5a0c18" timestamp="2026-11-28T12:04:02.416Z" tests="3" failures="0" errors="0" time="0.027">
+    <testcase name="status 200" time="0.027" classname="GetApiProductsColaboradorConsultaCatalogoSinDatosFinancieros"/>
+    <testcase name="sin datos financieros" time="0.027" classname="GetApiProductsColaboradorConsultaCatalogoSinDatosFinancieros"/>
+    <testcase name="#428: solo productos a la venta (con receta y precio mayor que 0), sin borradores a $0" time="0.027" classname="GetApiProductsColaboradorConsultaCatalogoSinDatosFinancieros"/>
+  </testsuite>
+  <testsuite name="GET /api/ingredients - colaborador consulta catálogo sin currentCost" id="eb8ef6c6-8282-4f37-b3aa-e2958b3a59e8" timestamp="2026-11-28T12:04:02.416Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="status 200" time="0.009" classname="GetApiIngredientsColaboradorConsultaCatalogoSinCurrentCost"/>
+    <testcase name="sin currentCost en payload" time="0.009" classname="GetApiIngredientsColaboradorConsultaCatalogoSinCurrentCost"/>
+  </testsuite>
+  <testsuite name="POST /api/ingredients - colaborador recibe 403" id="4898a1bb-8f5d-4658-a4f6-a1d7ce9043ff" timestamp="2026-11-28T12:04:02.416Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="status 403" time="0.005" classname="PostApiIngredientsColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.005" classname="PostApiIngredientsColaboradorRecibe403"/>
+  </testsuite>
+  <testsuite name="PUT /api/ingredients/:id - colaborador recibe 403" id="043d2c4c-78a0-4432-a78f-f005dc2ce872" timestamp="2026-11-28T12:04:02.416Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="status 403" time="0.006" classname="PutApiIngredientsIdColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.006" classname="PutApiIngredientsIdColaboradorRecibe403"/>
+  </testsuite>
+  <testsuite name="DELETE /api/products/:id - colaborador recibe 403" id="f0cecbf4-8738-4775-a4da-98ca45166521" timestamp="2026-11-28T12:04:02.416Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="status 403" time="0.005" classname="DeleteApiProductsIdColaboradorRecibe403"/>
+    <testcase name="rol admin requerido" time="0.005" classname="DeleteApiProductsIdColaboradorRecibe403"/>
+  </testsuite>
+</testsuites>

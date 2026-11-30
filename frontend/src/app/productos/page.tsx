@@ -15,6 +15,7 @@ import { Pagination } from '@/components/pagination'
 import { usePaginatedList } from '@/hooks/usePaginatedList'
 import { useToast } from '@/hooks/useToast'
 import { ADMIN_ONLY_NOTICE, isAdminOnlyRedirectState } from '@/lib/adminOnlyRedirect'
+import { isProductNoticeState } from '@/lib/productNotice'
 import { MarginBadge } from '@/components/MarginBadge'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import type { PageParams } from '@/services/pagination'
@@ -34,9 +35,15 @@ export default function ProductsPage() {
 
   // Un colaborador que abrió una pantalla del administrador llega acá desde AdminOnlyRoute (#364).
   // El aviso se muestra una vez y se limpia el estado del historial para que recargar no lo repita.
+  // Lo mismo con el aviso de crear o eliminar un producto, que llega desde el formulario o la ficha (#432).
   useEffect(() => {
-    if (!isAdminOnlyRedirectState(location.state)) return
-    notify(ADMIN_ONLY_NOTICE.title, 'info', ADMIN_ONLY_NOTICE.description)
+    if (isAdminOnlyRedirectState(location.state)) {
+      notify(ADMIN_ONLY_NOTICE.title, 'info', ADMIN_ONLY_NOTICE.description)
+    } else if (isProductNoticeState(location.state)) {
+      notify(location.state.productNotice.title, location.state.productNotice.type)
+    } else {
+      return
+    }
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
   }, [location.state, location.pathname, location.search, navigate, notify])
 
@@ -87,7 +94,7 @@ export default function ProductsPage() {
           <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-2xl font-bold md:text-3xl">Productos</h1>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 {isCollaborator
                   ? 'Catálogo de precios de venta al público.'
                   : 'Rendimiento y costos de tu catálogo.'}
@@ -114,7 +121,7 @@ export default function ProductsPage() {
                   href="/productos/nuevo"
                   className="hidden md:inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700"
                 >
-                  <Plus className="size-4" /> Nuevo Producto
+                  <Plus className="size-4" /> Nuevo producto
                 </Link>
               )}
             </div>
@@ -148,10 +155,11 @@ export default function ProductsPage() {
             {!isLoading && !loadError && isTotalEmpty && (
               <EmptyState
                 icon={<Package className="size-6" />}
-                title="Aún no tienes productos cargados"
+                // El colaborador solo recibe productos con receta y precio (#428): no le habla de cargarlos.
+                title={isCollaborator ? 'Todavía no hay productos a la venta' : 'Aún no tenés productos cargados'}
                 description={
                   isCollaborator
-                    ? 'No hay productos disponibles en el catálogo.'
+                    ? 'Cuando el dueño cargue productos con receta y precio, vas a verlos acá.'
                     : 'Comienza a crear tu catálogo de productos para monitorear sus márgenes y evitar pérdidas.'
                 }
                 actionLabel={!isCollaborator ? 'Crear mi primer producto' : undefined}
@@ -199,7 +207,7 @@ export default function ProductsPage() {
                             Costo: <strong className="text-gray-700 dark:text-gray-300">{money(product.cost)}</strong>
                           </span>
                         ) : (
-                          <span className="text-[11px] font-medium text-gray-400">Atención al público</span>
+                          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">Atención al público</span>
                         )}
                         <span className="flex items-center gap-1 font-bold text-gray-900 dark:text-white">
                           Precio: <span className="text-sm">{money(product.salePrice)}</span>
@@ -215,11 +223,11 @@ export default function ProductsPage() {
                   <table className="w-full text-left text-sm text-gray-700 dark:text-gray-300">
                     <thead className="border-b border-gray-100 bg-gray-50/50 text-gray-900 dark:border-gray-800 dark:bg-gray-800/50 dark:text-gray-100">
                       <tr>
-                        <th className="px-5 py-4 font-bold whitespace-nowrap">Nombre del Producto</th>
+                        <th className="px-5 py-4 font-bold whitespace-nowrap">Nombre del producto</th>
                         {!isCollaborator && (
-                          <th className="px-5 py-4 font-bold whitespace-nowrap">Costo (Receta)</th>
+                          <th className="px-5 py-4 font-bold whitespace-nowrap">Costo (receta)</th>
                         )}
-                        <th className="px-5 py-4 font-bold whitespace-nowrap">Precio de Venta</th>
+                        <th className="px-5 py-4 font-bold whitespace-nowrap">Precio de venta</th>
                         {!isCollaborator && (
                           <th className="px-5 py-4 font-bold whitespace-nowrap">Margen</th>
                         )}
@@ -231,12 +239,13 @@ export default function ProductsPage() {
                           key={product.id}
                           tabIndex={0}
                           role="button"
-                          aria-label={`Ver detalle del producto ${product.name}`}
                           onClick={() => router.push(`/productos/${product.id}`)}
                           onKeyDown={(event) => handleRowKeyDown(event, product.id)}
                           className="group cursor-pointer transition-colors hover:bg-indigo-50/50 focus-visible:bg-indigo-50/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:hover:bg-indigo-900/20 dark:focus-visible:bg-indigo-950/40"
                         >
                           <td className="px-5 py-4 font-bold text-gray-900 transition-colors group-hover:text-indigo-600 group-focus-visible:text-indigo-600 dark:text-gray-100 dark:group-hover:text-indigo-400 dark:group-focus-visible:text-indigo-400">
+                            {/* Sin aria-label: el nombre de la fila sale del texto visible (producto, costo, precio y margen), como pide WCAG 2.5.3 (#442). */}
+                            <span className="sr-only">Ver detalle del producto </span>
                             {product.name}
                           </td>
                           {!isCollaborator && (

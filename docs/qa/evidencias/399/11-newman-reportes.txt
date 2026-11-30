@@ -1,0 +1,85 @@
+# Issue #399 — MargenX - Reportes API
+# Fecha: 28/11/2026 12:03. Commit: 4104351. newman 6.2.1, Node v22.23.5.
+# Comando, desde backend/tests/postman (generado por run-regresion.sh):
+#   ./run-tests-reportes.sh <token de panaderia-admin> <token de panaderia-colab> --color off --reporters cli,junit --reporter-junit-export 11-newman-reportes.xml
+# Salida de consola de Newman. Tokens y secreto reemplazados por [TOKEN] y [SECRETO].
+
+newman
+
+MargenX - Reportes API
+
+→ 01 - GET /api/dashboard/metrics (referencia de paridad)
+  GET http://localhost:3000/api/dashboard/metrics [200 OK, 1.13kB, 24ms]
+  ✓  Status 200 OK
+
+→ 02 - GET /api/internal/reports/accounts sin secreto (401)
+  GET http://localhost:3000/api/internal/reports/accounts [401 Unauthorized, 941B, 4ms]
+  ✓  Status 401 Unauthorized
+  ✓  Error Unauthorized
+
+→ 03 - GET /api/internal/reports/accounts con secreto inválido (401)
+  GET http://localhost:3000/api/internal/reports/accounts [401 Unauthorized, 941B, 2ms]
+  ✓  Status 401 Unauthorized
+
+→ 04 - GET /api/internal/reports/accounts con secreto válido (200)
+  GET http://localhost:3000/api/internal/reports/accounts [200 OK, 1.36kB, 5ms]
+  ✓  Status 200 OK
+  ✓  Lista cuentas activas con slug, businessName y ownerEmail
+
+→ 05 - GET /api/internal/reports/weekly/:slug inexistente (404)
+  GET http://localhost:3000/api/internal/reports/weekly/slug-que-no-existe [404 Not Found, 976B, 8ms]
+  ✓  Status 404 Not Found
+
+→ 06 - GET /api/internal/reports/weekly/:slug válido (200 y paridad con dashboard)
+  GET http://localhost:3000/api/internal/reports/weekly/panaderia-central [200 OK, 5.12kB, 77ms]
+  ✓  Status 200 OK
+  ✓  Contiene todas las secciones del reporte semanal
+  ✓  Coinciden buckets y mediana con /api/dashboard/metrics
+
+→ 07 - GET /api/reports/weekly sin token (401)
+  GET http://localhost:3000/api/reports/weekly [401 Unauthorized, 942B, 3ms]
+  ✓  Status 401 Unauthorized
+
+→ 08 - GET /api/reports/weekly como COLLABORATOR (403)
+  GET http://localhost:3000/api/reports/weekly [403 Forbidden, 965B, 7ms]
+  ✓  Status 403 Forbidden
+  ✓  Mensaje RBAC de rol ADMIN
+
+→ 09 - GET /api/reports/weekly como ADMIN (200)
+  GET http://localhost:3000/api/reports/weekly [200 OK, 5.12kB, 57ms]
+  ✓  Status 200 OK
+  ✓  Devuelve el reporte de la cuenta autenticada
+
+→ 10 - GET /api/reports/weekly.pdf como COLLABORATOR (403)
+  GET http://localhost:3000/api/reports/weekly.pdf [403 Forbidden, 965B, 5ms]
+  ✓  Status 403 Forbidden
+
+→ 11 - GET /api/reports/weekly.pdf sin token (401)
+  GET http://localhost:3000/api/reports/weekly.pdf [401 Unauthorized, 942B, 2ms]
+  ✓  Status 401 Unauthorized
+  ✓  Mensaje uniforme de autenticación
+
+→ 12 - GET /api/reports/weekly.pdf como ADMIN (200 PDF o 503 genérico sin n8n)
+  GET http://localhost:3000/api/reports/weekly.pdf [503 Service Unavailable, 1.02kB, 50ms]
+  ✓  Responde 200 con PDF válido o 503 genérico si n8n no está disponible
+  ✓  503 con mensaje genérico sin filtrar detalles internos
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               12 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               12 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               20 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 454ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 9.44kB (approx)                          │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 20ms [min: 2ms, max: 77ms, s.d.: 24ms] │
+└───────────────────────────────────────────────────────────────┘
