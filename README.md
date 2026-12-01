@@ -34,13 +34,15 @@ To ensure an intuitive user experience and validate recipe creation flows prior 
 
 🔗 **[View Interactive Figma Prototype](https://www.figma.com/proto/VP7NOtPGVwSCPZex5wYpmZ/Margen-X?node-id=0-1&t=AkoTRJ9OMR8ePuRU-1)**
 
-The application is structured into five core operational modules:
-1. **Authentication & Onboarding (`/login`):** Streamlined sign-in with delegated identity management and multi-tenant domain isolation.
-2. **Main Dashboard (`/dashboard`):** Real-time financial summary displaying monitored catalog items, average profitability, and risk alerts with WCAG AA compliant contrast badges (Green $\ge 30\%$, Red $< 30\%$).
-3. **Pantry & Supply Management (`/insumos`):** Responsive inventory catalog with live unit cost tracking, search filtering, and inline modal creation.
-4. **Products & Recipes (`/productos`, `/productos/nuevo`):** Bill of Materials (BOM) constructor with dynamic supply row additions, yield factor conversions, and interactive pricing simulator (+5%, +10%, target 30%).
-5. **Supplier Price Quarantine (`/proveedores/cuarentena`):** Review tray for supplier price updates that triggered the anti-pollution anomaly guard (>50% variation or a near-zero computed unit cost) — an ADMIN releases the update to apply it or rejects it to keep the current price.
-6. **Interactive OpenAPI / Swagger Documentation (`/api/docs`):** Live API explorer powered by OpenAPI 3.1, enabling authenticated JWT execution (`Try it out`) and raw contract retrieval (`/api/docs/openapi.json`).
+The application is structured into eight core operational modules:
+1. **Authentication & Onboarding (`/login`):** Streamlined sign-in with delegated identity management, Clerk invitation acceptance, and multi-tenant domain isolation.
+2. **Main Dashboard (`/dashboard`):** Real-time financial summary displaying monitored catalog health buckets, median profitability, risk alerts, real profit card (when `sales` is enabled), and on-demand weekly PDF report download.
+3. **Pantry & Supply Management (`/insumos`):** Responsive inventory catalog with live unit cost tracking, accent-insensitive search (`searchName`), bulk spreadsheet import, product usage traceability (`/api/ingredients/:id/products`), and inline modal creation.
+4. **Products & Recipes (`/productos`, `/productos/nuevo`, `/productos/:id`):** Bill of Materials (BOM) constructor with dynamic supply row additions, g/ml conversion, and interactive pricing simulator (+5%, +10%, target margin).
+5. **Suppliers, Margin Impact & Quarantine (`/proveedores`, `/proveedores/:id`, `/proveedores/cuarentena`, `/compras`):** Wholesale vendor management with paginated presentations, price anomaly quarantine tray, and margin impact analysis across alternative suppliers.
+6. **Team Management (`/perfil`):** Collaborator invitation workflow via Clerk + n8n (`ADR-008`), pending invitation revocation, and synchronized user offboarding.
+7. **Sales & Cash Shifts (`/ventas`, optional per account):** Non-fiscal receipt checkout, open/close cash shifts with payment-method reconciliation, and real profit tracking (`ADR-010`).
+8. **Interactive OpenAPI / Swagger Documentation (`/api/docs`):** Live API explorer powered by OpenAPI 3.1 (`backend/openapi/openapi.yaml`), enabling authenticated JWT execution and raw contract retrieval (`/api/docs/openapi.json`).
 
 ---
 
@@ -51,7 +53,7 @@ The application is structured into five core operational modules:
 > **Pilot Clients:** Real-world validation with *Panadería Central* (Gastronomy) and *Química GyJ* (Chemical packager).
 
 #### Agile Project Management & Team Leadership
-- **Scrum Framework:** Facilitated 7 two-week sprints (Sprint 0 to Sprint 6), leading daily standups (Discord, 10:00 hs), backlog grooming, and sprint retrospectives (`docs/retrospectivas/`).
+- **Scrum Framework:** Facilitated 8 sprints (Sprint 0 to Sprint 7), leading daily standups (Discord, 10:00 hs), backlog grooming, and sprint retrospectives (`docs/retrospectivas/`).
 - **Automated Kanban Board:** Authored `.github/workflows/auto-move-issues.yml`, connecting GitHub Actions to GitHub Projects v2 via GraphQL. Issues move automatically across stages: `BACKLOG → TO DO → IN PROGRESS → IN REVIEW → QA APPROVED → DONE`.
 - **Definition of Done (DoD):** Enforced mandatory peer reviews, zero linter warnings, strict TypeScript typing, Gherkin acceptance criteria verification, and mobile-first 360px validation.
 - **Progressive Complexity Strategy:** Decoupled ingredients from mandatory suppliers on Day 1, allowing draft "Uncosted" products (`cost = 0, margin = 0`) to prevent blocking commercial onboarding.
@@ -76,14 +78,15 @@ The application is structured into five core operational modules:
 - **Automation & Alerts:** n8n (self-hosted), Cloudflare Email Routing Catch-All, Discord Webhooks.
 - **Quality Assurance:** Playwright (E2E), Vitest (Unit testing), Postman / Newman (API integration).
 
-#### Relational Schema Overview
-- `Account`: Multi-tenant business account with unique routing slug and subscription status.
-- `User`: Team operators linked to Clerk `authProviderId` with assigned role (`ADMIN` or `COLLABORATOR`).
-- `Ingredient`: Raw materials with internal unit of measure (`kg`, `l`, `u`) and current cost — derived from its default supplier presentation when one exists (see `Supplier`/`SupplierIngredient` below).
+#### Relational Schema Overview (12 models · 18 Prisma migrations)
+- `Account`: Multi-tenant business account with unique routing slug, default target margin, and subscription plan.
+- `User`: Team operators linked to Clerk `authProviderId` with assigned role (`ADMIN` or `COLLABORATOR`), provisioned on first login for invited collaborators (`ADR-008`).
+- `Ingredient`: Raw materials with internal unit (`kg`, `l`, `u`), normalized `searchName`, and current cost.
 - `Supplier`: Wholesale vendor for an account's ingredients.
-- `SupplierIngredient`: A supplier's specific presentation of an ingredient (package size/unit/price, and whether it is the default source for that ingredient). A price update that moves the computed unit cost by more than 50% or drops it near zero is held in **price quarantine** (`isQuarantined`) instead of applying automatically, pending an ADMIN's manual release or rejection.
-- `Product`: Finished goods with sale price, minimum margin threshold, and calculated financial metrics.
-- `ProductIngredient`: Relational recipe matrix joining products and ingredients with specific yield quantities.
+- `SupplierIngredient`: Wholesale presentation (`packageSize`, `packageUnit`, `packagePrice`, optional `supplierCode`, single `isDefault` per ingredient enforced by partial unique index) and price quarantine fields (`isQuarantined`, `pendingPackagePrice`).
+- `PriceHistory`: Immutable audit trail of ingredient unit cost variations (`oldCost`, `newCost`, `changedAt`).
+- `Product` & `ProductIngredient`: Finished goods (supporting drafts without recipes) and recipe lines with normalized `searchName` and `Prisma.Decimal` margin metrics.
+- `AccountFeature`, `CashShift`, `Sale` & `SaleItem`: Per-account feature toggles and optional POS module (cash shifts, correlative non-fiscal tickets, and frozen unit costs/margins for real profit reporting, `ADR-010`).
 
 **Role-based visibility:** `/insumos` and `/proveedores/cuarentena` redirect `COLLABORATOR` sessions to `/productos` outright. On the screens a `COLLABORATOR` *can* reach (`/productos`, `/dashboard`, `/perfil`), every financial field is stripped from both the API response and the UI — cost, margin amount/percent, and recipe quantities are invisible, not merely hidden with CSS.
 
@@ -162,12 +165,14 @@ Para garantizar una experiencia visual clara y validar los flujos de carga antes
 🔗 **[Ver Prototipo Interactivo en Figma](https://www.figma.com/proto/VP7NOtPGVwSCPZex5wYpmZ/Margen-X?node-id=0-1&t=AkoTRJ9OMR8ePuRU-1)**
 
 Módulos principales del sistema:
-1. **Login y Acceso (`/login`):** Inicio de sesión con autenticación delegada y aislamiento multiempresa.
-2. **Dashboard Principal (`/dashboard`):** Resumen de rentabilidad en tiempo real con semáforo de alerta visual accesible bajo estándar WCAG AA (Verde $\ge 30\%$, Rojo $< 30\%$).
-3. **Insumos (`/insumos`):** Gestión de materias primas con buscador, unidades de medida (`kg`, `l`, `u`) y formulario modal de alta y edición rápida.
-4. **Productos y Recetas (`/productos`, `/productos/nuevo`):** Ficha técnica con selector dinámico de ingredientes por receta, conversión de unidades y simulador interactivo de precios de venta (+5%, +10%, margen 30%).
-5. **Cuarentena de precios de proveedores (`/proveedores/cuarentena`):** Bandeja de revisión para los cambios de precio de proveedor que disparan el filtro anti-polución (variación mayor al 50% o costo unitario calculado casi nulo) — un ADMIN libera el cambio para aplicarlo o lo rechaza para mantener el precio vigente.
-6. **Documentación Interactiva Swagger / OpenAPI (`/api/docs`):** Explorador navegable de la API REST bajo especificación OpenAPI 3.1, con soporte de autorización Bearer JWT, contratos de esquemas completos y descarga en formato JSON (`/api/docs/openapi.json`).
+1. **Login y Acceso (`/login`):** Inicio de sesión con autenticación delegada, aceptación de invitaciones de colaboradores y aislamiento multiempresa.
+2. **Dashboard Principal (`/dashboard`):** Resumen de rentabilidad en tiempo real sobre todo el catálogo con estados unificados (*Borrador*, *Pérdida*, *En riesgo*, *En objetivo*, *Superávit*), margen mediano, ganancia real (con módulo `sales`) y descarga del reporte semanal en PDF.
+3. **Insumos (`/insumos`):** Gestión de materias primas con búsqueda sin tildes (`searchName`), unidades estandarizadas (`kg`, `l`, `u`), carga masiva por planilla, trazabilidad de uso en recetas (`/api/ingredients/:id/products`) y resolución de costo manual frente a presentación predeterminada (`ADR-011`).
+4. **Productos y Recetas (`/productos`, `/productos/nuevo`, `/productos/:id`):** Ficha técnica con selector dinámico de ingredientes, conversión de unidades (`gr`/`ml`) y simulador interactivo de precios.
+5. **Proveedores, Cuarentena e Impacto en el Margen (`/proveedores`, `/proveedores/:id`, `/proveedores/cuarentena`, `/compras`):** Gestión de proveedores mayoristas con presentaciones paginadas, bandeja de revisión de anomalías y análisis de impacto en margen al cambiar de proveedor.
+6. **Colaboradores (`/perfil`):** Alta de colaboradores por invitación vía Clerk y n8n (`ADR-008`), copia de enlace, revocación y baja sincronizada.
+7. **Ventas y Turnos de Caja (`/ventas`, opcional por cuenta):** Venta rápida con ticket no fiscal, arqueo por medio de pago y ganancia real con costo congelado (`ADR-010`).
+8. **Documentación Interactiva Swagger / OpenAPI (`/api/docs`):** Explorador navegable de la API REST bajo especificación OpenAPI 3.1 (`backend/openapi/openapi.yaml`), con autorización Bearer JWT y descarga JSON (`/api/docs/openapi.json`).
 
 ---
 
@@ -203,14 +208,15 @@ Módulos principales del sistema:
 - **Automatización:** n8n, Cloudflare Email Routing Catch-All, Webhooks Discord.
 - **Testing:** Playwright (E2E), Vitest, Postman / Newman.
 
-#### Entidades Principales de Persistencia
-- `Account`: Comercio registrado con slug único para la recepción de listas por correo.
-- `User`: Usuarios vinculados al proveedor Clerk con rol asignado.
-- `Ingredient`: Insumo con unidad de costeo y costo vigente — tomado de la presentación de su proveedor predeterminado cuando existe uno (ver `Supplier`/`SupplierIngredient` abajo).
+#### Entidades Principales de Persistencia (12 modelos · 18 migraciones Prisma)
+- `Account`: Comercio registrado con `slug` único para recepción de listas por correo y configuración comercial.
+- `User`: Usuarios vinculados al proveedor Clerk (`authProviderId`) con rol asignado (`ADMIN` o `COLLABORATOR`); los invitados se aprovisionan al primer inicio de sesión (`ADR-008`).
+- `Ingredient`: Insumo con unidad de costeo (`kg`, `l`, `u`), `searchName` normalizado y costo vigente.
 - `Supplier`: Proveedor mayorista de los insumos de una cuenta.
-- `SupplierIngredient`: Presentación concreta de un insumo en un proveedor (tamaño de paquete, precio, y si es la fuente predeterminada de ese insumo). Un cambio de precio que mueve el costo unitario calculado más de un 50% o lo deja casi en cero queda retenido en **cuarentena de precios** (`isQuarantined`) en vez de aplicarse solo: un ADMIN tiene que liberarlo o rechazarlo a mano.
-- `Product`: Producto final con precio de venta, costo calculado y margen resultante.
-- `ProductIngredient`: Receta compuesta que vincula producto con insumos y sus cantidades.
+- `SupplierIngredient`: Presentación de un insumo en un proveedor (`packageSize`, `packagePrice`, `supplierCode`, única predeterminada garantizada por índice parcial) y retención en **cuarentena de precios** (`isQuarantined`, `pendingPackagePrice`).
+- `PriceHistory`: Registro histórico inmutable de variaciones de costo por insumo.
+- `Product` y `ProductIngredient`: Producto terminado (con soporte de borrador sin receta), `searchName` normalizado y líneas de receta.
+- `AccountFeature`, `CashShift`, `Sale` y `SaleItem`: Control de módulos por cuenta y módulo opcional de ventas con ticket no fiscal, turnos de caja y ganancia real (`ADR-010`).
 
 **Visibilidad según el rol:** `/insumos` y `/proveedores/cuarentena` redirigen directamente a `/productos` a las sesiones `COLLABORATOR`. En las pantallas a las que sí llegan (`/productos`, `/dashboard`, `/perfil`), todo campo financiero queda afuera — ni en la respuesta de la API ni en la UI: costo, margen (monto y porcentaje) y cantidades de receta quedan invisibles, no solo ocultos con CSS.
 
