@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import '@testing-library/jest-dom'
 
@@ -168,3 +168,62 @@ describe('HealthDistributionHistogram con los buckets del servidor (#351 / #358)
     expect(conTextoClaroBajo.map((el) => el.textContent)).toEqual([])
   })
 })
+describe('HealthDistributionHistogram: el esqueleto ocupa lo mismo que el gráfico (CLS, #514)', () => {
+  function renderEstado(isLoading: boolean) {
+    return render(
+      <HealthDistributionHistogram
+        metrics={isLoading ? null : catalogoDemo}
+        isLoading={isLoading}
+        selectedBucket={null}
+        onSelectBucket={vi.fn()}
+      />
+    )
+  }
+
+  function clasesPorTestId(container: HTMLElement, testId: string): string[] {
+    return [...container.querySelectorAll(`[data-testid="${testId}"]`)].map((el) => el.className)
+  }
+
+  it('en carga muestra el mismo título y las dos descripciones que el gráfico cargado', () => {
+    renderEstado(true)
+    expect(screen.getByRole('heading', { name: 'Distribución de salud financiera' })).toBeInTheDocument()
+    expect(screen.getByText(/agrupado por rango de rentabilidad/)).toBeInTheDocument()
+    expect(screen.getByText('Cada producto se compara con su propio margen mínimo.')).toBeInTheDocument()
+  })
+
+  it('en carga anuncia que el gráfico se está cargando', () => {
+    const { container } = renderEstado(true)
+    expect(container.querySelector('section')).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('las 4 columnas, sus barras, sus textos y el pie usan las mismas clases de alto en los dos estados', () => {
+    const carga = renderEstado(true).container
+    const piezas = ['histogram-column', 'histogram-bar', 'histogram-column-title', 'histogram-column-range', 'bucket-count', 'histogram-percent', 'histogram-footer']
+    const enCarga = Object.fromEntries(piezas.map((p) => [p, clasesPorTestId(carga, p)]))
+    cleanup()
+    const cargado = renderEstado(false).container
+
+    for (const pieza of piezas) {
+      const esperado = clasesPorTestId(cargado, pieza)
+      expect(esperado.length, `Falta ${pieza} en el gráfico cargado`).toBeGreaterThan(0)
+      expect(enCarga[pieza]?.map(clasesDeAlto), pieza).toEqual(esperado.map(clasesDeAlto))
+    }
+  })
+
+  it('en carga muestra el nombre y el rango de cada columna, que no dependen de los datos', () => {
+    const { container } = renderEstado(true)
+    const titulos = clasesPorTestId(container, 'histogram-column-title')
+    expect(titulos).toHaveLength(4)
+    expect(screen.getByText('Pérdida')).toBeInTheDocument()
+    expect(screen.getByText('Bajo su mínimo')).toBeInTheDocument()
+  })
+})
+
+/** Clases que fijan el alto: caja, relleno, márgenes, alto y tipografía. Los colores y estados no cuentan. */
+function clasesDeAlto(className: string): string {
+  return className
+    .split(/\s+/)
+    .filter((c) => /^(sm:)?(flex|flex-col|justify-end|items-end|block|grid|grid-cols-4|gap-|space-y-|order-|rounded|border|border-t|p-|px-|py-|pt-|mt-|mb-|h-|min-h-|text-\[|text-(xs|sm|base|lg|xl)|font-|leading-)/.test(c))
+    .sort()
+    .join(' ')
+}
