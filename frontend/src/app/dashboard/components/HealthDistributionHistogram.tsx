@@ -49,8 +49,8 @@ function bucketDefinition(key: ActiveHealthBucket, rangeLabel: string): HealthBu
 
 const HEALTH_BUCKETS: readonly HealthBucketDefinition[] = [
   bucketDefinition('loss', `< ${formatPercent(0, { decimals: 0 })}`),
-  bucketDefinition('risk', ''),
-  bucketDefinition('target', `Su mínimo a ${surplusLabel}`),
+  bucketDefinition('risk', `< ${surplusLabel}`),
+  bucketDefinition('target', ` ${surplusLabel}`),
   bucketDefinition('surplus', `> ${surplusLabel}`),
 ]
 
