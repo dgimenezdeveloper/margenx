@@ -237,6 +237,7 @@ jobs:
   e2e-tests:
     name: E2E Tests Suite (Playwright)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [backend-check, frontend-check]
     services:
       postgres:
@@ -285,9 +286,18 @@ jobs:
             frontend/package-lock.json
             backend/package-lock.json
 
+      # La descarga del motor de Prisma (postinstall) puede quedar colgada por un ECONNRESET:
+      # cada intento tiene 5 minutos y hay 3 intentos, en vez de bloquear el runner 40 minutos.
       - name: Instalar dependencias del Backend
         working-directory: ./backend
-        run: npm ci
+        timeout-minutes: 16
+        run: |
+          for intento in 1 2 3; do
+            timeout 5m npm ci && exit 0
+            echo "npm ci falló o se colgó (intento $intento de 3), reintentando..."
+            rm -rf node_modules
+          done
+          exit 1
 
       - name: Ejecutar Migraciones y Seed en Base de Datos de Test
         working-directory: ./backend

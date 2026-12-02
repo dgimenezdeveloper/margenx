@@ -68,7 +68,7 @@ Guards de ruta (`src/components/protected-route.tsx`, `admin-only-route.tsx`) ap
 
 Cada pantalla que pide datos distingue tres estados y nunca los mezcla (DoD §5):
 
-- **Cargando:** skeleton o indicador de carga. También se muestra mientras se reintenta, en lugar del error anterior.
+- **Cargando:** skeleton o indicador de carga. También se muestra mientras se reintenta, en lugar del error anterior. Un skeleton que tiene contenido debajo mide lo mismo que el contenido cargado: si no, al llegar los datos el bloque crece, empuja lo de abajo y suma CLS. El histograma del Panel lo logra repitiendo la estructura del gráfico con las mismas clases (encabezado, columnas con su nombre y su rango, barras y pie) y marcadores en lugar de los números; `HealthDistributionHistogram.test.tsx` compara las clases de alto de los dos estados (#514).
 - **Vacío:** `src/components/empty-state.tsx`, solo cuando la API respondió bien y no hay datos.
 - **Error:** `src/components/error-state.tsx` (`ErrorState`), cuando la API falla (5xx) o no hay red. Reemplaza a los indicadores: un fallo nunca se pinta como "0 productos debajo de su mínimo" ni como una lista vacía.
 
