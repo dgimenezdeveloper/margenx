@@ -4,6 +4,9 @@ Todos los cambios notables de este proyecto serán documentados en este archivo 
 
 ## [Unreleased]
 
+### Added
+- **Frontend / SEO:** El sitio se puede indexar completo y Google puede encontrar MargenX buscando "Margen X". `public/sitemap.xml` con `/`, `/instalar` y `/privacidad`, declarado en `robots.txt` y servido por `nginx.conf` como `application/xml` (antes caía en el `index.html` de la SPA). `index.html` suma `canonical`, Open Graph y Twitter con una imagen de 1200 × 630, y JSON-LD con `WebSite` y `Organization` y los nombres alternativos "Margen X" y "Margen-X"; el título y la descripción pasan a voseo y el título nombra "Margen X". Cada página pública corrige el canonical del shell al montar, para que `/instalar` y `/privacidad` no queden como duplicados de la portada. No se usa `SoftwareApplication` porque Google lo marca con errores sin precio ni calificaciones. Pruebas de Vitest y sección "Buscadores (SEO)" en `frontend/README.md` (#515).
+
 ### Documentación
 - **Docs:** Documentación técnica final de la v1.0.0 (`docs/entregables/documentacion-tecnica-v1.0.0.md`): requerimientos implementados, alcance de la cursada frente a la Fase 2, cómo levantar el proyecto, variables de entorno, endpoints y Swagger, modelo de datos (12 modelos, 18 migraciones), arquitectura con n8n y Gotenberg, y calidad con las mediciones de rendimiento (RNF-01) en caliente, en frío y con Lighthouse en producción del 01/12/2026 (#401).
 - **Docs:** README, SAD 3.3, especificación funcional, runbook de backup e índice de históricos al día con la v1.0.0 (tag `v1.0.0`, commit `317a364`); el reporte de la Entrega 5 queda marcado como documento histórico (#401).
