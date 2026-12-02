@@ -16,7 +16,7 @@ Para cobrar tiene que haber un **turno de caja abierto** en el comercio. Lo abre
 
 Con el turno abierto, arriba de **Ventas** ves quién lo abrió, desde cuándo, cuántas ventas lleva y cuánto se vendió. Hay un solo turno abierto por comercio: si otra persona ya lo abrió, la app lo avisa y te muestra ese turno. Si entrás a **Nueva venta** sin un turno abierto, la app lo avisa y ofrece **Abrir el turno**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-turno.webp | Ventas a 360 px con el turno abierto: quién lo abrió, las ventas, Cerrar turno y Ver turnos] -->
+![Ventas en el celular con el turno abierto: desde cuándo y quién lo abrió, las ventas del turno, los botones Cerrar turno y Ver turnos, y Nueva venta](capturas/09-ventas-turno.webp)
 
 ## Cobrar una venta
 
@@ -30,7 +30,7 @@ En **Ventas → Nueva venta** (`/ventas/nueva`):
 
 Solo aparecen los productos que se pueden vender: los que tienen receta y precio de venta. Un producto en **borrador** (sin receta) o con precio en $0 no se ofrece.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-nueva.webp | Nueva venta a 360 px: búsqueda, grilla con + y −, y la barra de cobro con el total, el medio de pago y Cobrar] -->
+![Nueva venta en el celular: la búsqueda, la grilla de productos con los botones menos y más, y la barra de cobro con el total de $20.200,00, el medio de pago y el botón Cobrar](capturas/09-ventas-nueva.webp)
 
 ## El ticket
 
@@ -104,7 +104,7 @@ La **ganancia real** es lo que vendiste menos lo que te costó cada producto el 
 
 Por ejemplo: si en la semana vendiste **$100.000** y esos productos te costaron **$62.000**, la ganancia real es **$38.000** y el margen, **38,0 %**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-ganancia.webp | Pantalla Ganancia real a 360 px con la semana, la comparación y los productos más vendidos] -->
+![Ganancia real de la semana en el celular: ventas, costo, ganancia real y margen, la comparación con la semana anterior, los productos más vendidos y los que más ganancia dejan](capturas/09-ventas-ganancia.webp)
 
 ## Qué ve cada rol
 

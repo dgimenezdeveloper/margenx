@@ -51,7 +51,7 @@ Al abrir la ficha de un producto terminado (ej. *Medialunas de manteca*):
 - En la sección **Composición**, visualiza únicamente qué materias primas componen el producto a título informativo (útil para responder consultas sobre alérgenos o composición básica a los clientes), **sin conocer los gramos utilizados, los costos unitarios ni los subtotales de la tanda**.
 - No dispone de botones para agregar insumos, modificar cantidades, simular márgenes ni eliminar la ficha.
 
-<!-- [CAPTURA 360PX SUGERIDA: 03-colaborador-detalle-producto.webp | Ficha técnica vista por un COLLABORATOR con inputs estáticos de precio y receta conceptual sin cantidades numéricas] -->
+![Ficha de los alfajores vista por el colaborador en el celular: el nombre, el precio de venta al público de $5.200,00 y los insumos de la receta, sin cantidades, costos ni margen](capturas/03-colaborador-detalle-producto.webp)
 
 ---
 

@@ -4,6 +4,11 @@ Todos los cambios notables de este proyecto serán documentados en este archivo 
 
 ## [Unreleased]
 
+### Documentación
+- **Docs:** Documentación técnica final de la v1.0.0 (`docs/entregables/documentacion-tecnica-v1.0.0.md`): requerimientos implementados, alcance de la cursada frente a la Fase 2, cómo levantar el proyecto, variables de entorno, endpoints y Swagger, modelo de datos (12 modelos, 18 migraciones), arquitectura con n8n y Gotenberg, y calidad con las mediciones de rendimiento (RNF-01) en caliente, en frío y con Lighthouse en producción del 01/12/2026 (#401).
+- **Docs:** README, SAD 3.3, especificación funcional, runbook de backup e índice de históricos al día con la v1.0.0 (tag `v1.0.0`, commit `317a364`); el reporte de la Entrega 5 queda marcado como documento histórico (#401).
+- **Docs:** Manual de usuario con capturas reales a 360 px en todos los capítulos: las tomadas por QA en Android e iPhone durante la regresión y las de la cuenta Demo de producción (alta de insumo, carga desde planilla, proveedores, alta y baja de proveedor, detalle del proveedor, ficha del colaborador, panel, reporte semanal en PDF, turno, nueva venta y ganancia real). Los correos que no son de la Demo están tapados (#401).
+
 ## [1.0.0] - 2026-11-28 (Sprints 6 y 7: compras, reporte semanal, ventas, invitaciones y cierre de la cursada)
 
 ### Added

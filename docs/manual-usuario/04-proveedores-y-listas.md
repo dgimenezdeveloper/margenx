@@ -7,7 +7,7 @@ La sección **Proveedores** reúne a quién le comprás, cómo contactarlo y cu�
 - **En la computadora:** en la barra de arriba, botón **Proveedores**.
 - **En el celular:** en el menú de abajo, ícono del camión **Proveedores**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 02-proveedores-lista-mobile.webp | Listado de proveedores en tarjetas móviles con contadores de insumos y badges de estado activo/inactivo] -->
+![Proveedores en el celular: el botón Nuevo proveedor, la dirección para las listas de precios con el botón Copiar, y los contadores de proveedores activos, insumos vinculados y precios en cuarentena](capturas/02-proveedores-lista-mobile.webp)
 
 La sección tiene dos pestañas, arriba de todo:
 - **Proveedores:** la lista de a quién le comprás (lo que explica este manual a continuación).
@@ -58,7 +58,7 @@ Los errores se marcan al salir de cada campo y se corrigen solos mientras escrib
 
 Un proveedor nuevo arranca sin insumos. Para vincularle un insumo, abrí la ficha del insumo en **Insumos** y asociá la presentación (ver [Primeros pasos](01-primeros-pasos.md#presentación-predeterminada)).
 
-<!-- [CAPTURA 360PX SUGERIDA: 02-modal-alta-proveedor.webp | Formulario en bottom sheet para crear proveedor con validación en tiempo real] -->
+![Alta de un proveedor en el celular: el nombre obligatorio y el teléfono, el correo y la dirección opcionales, con los botones Cancelar y Crear proveedor](capturas/02-modal-alta-proveedor.webp)
 
 ---
 
@@ -98,7 +98,7 @@ Si lo vas a volver a usar, en el mismo diálogo tocá **Desactivar en su lugar**
 
 Si no se pudieron traer las presentaciones, el botón de baja queda deshabilitado hasta que tocás **Reintentar**: así nunca confirmás sin ver qué se borra.
 
-<!-- [CAPTURA 360PX SUGERIDA: 02-dialogo-baja-proveedor.webp | Diálogo modal de baja de proveedor listando presentaciones afectadas y opción Desactivar en su lugar] -->
+![Diálogo para dar de baja a Proveedor Demo con códigos: las presentaciones afectadas con su código y la marca Predeterminada, los avisos sobre el costo de los insumos, la cuarentena y las listas de precios, y los botones Sí, dar de baja y Cancelar](capturas/02-dialogo-baja-proveedor.webp)
 
 ---
 
@@ -139,7 +139,7 @@ Si le comprás el mismo insumo a varios proveedores, tocá la **estrella vacía*
 2. Confirmá en el diálogo (**Sí, quitar**) o tocá **Cancelar**.
 3. **Protección de recetas:** si la presentación es la **predeterminada** y tenés otros proveedores cargados para ese insumo, MargenX no te dejará eliminarla hasta que marques otra como predeterminada primero (desde la ficha del insumo en **Insumos**). Así tus recetas nunca quedan sin un costo de referencia.
 
-<!-- [CAPTURA 360PX SUGERIDA: 02-detalle-proveedor-presentaciones.webp | Ficha /proveedores/:id con lista de presentaciones comerciales, estrellas de la presentación predeterminada y código de artículo] -->
+![Detalle de Proveedor Demo con códigos en el celular: el estado Activo, los datos de contacto, los contadores de presentaciones, predeterminadas y en cuarentena, y la lista de presentaciones con su buscador](capturas/02-detalle-proveedor-presentaciones.webp)
 
 ---
 

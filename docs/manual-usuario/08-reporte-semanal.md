@@ -13,7 +13,7 @@ El PDF que llega por mail y el que descargás son el mismo: salen del mismo gene
 
 Los montos van en formato argentino (`$ 2.179,13`).
 
-![Reporte semanal abierto en el celular: Demo MargenX, del 21/11/2026 al 28/11/2026, "Para revisar" con los productos debajo de su margen mínimo (118), su margen, el precio actual y el precio sugerido](capturas/08-reporte-pdf.webp)
+![Reporte semanal de Demo MargenX abierto en el celular: Para revisar con el precio del cacao en cuarentena (+75 %), la salud del catálogo con 3 productos y 8 insumos, las ventas de la semana con la ganancia real, los más vendidos y los cambios de costo de la semana](capturas/08-reporte-pdf.webp)
 
 ## El mail de los lunes
 
