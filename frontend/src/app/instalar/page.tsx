@@ -1,9 +1,11 @@
 'use client'
 
+import { useEffect } from 'react'
 import { ArrowLeft, Check, Monitor, Phone, Smartphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { PublicSessionLink } from '@/components/public-session-link'
+import { aplicarCanonical } from '@/lib/seoPublico'
 
 interface GuideStep {
   text: string
@@ -106,6 +108,10 @@ const guideSections: GuideSection[] = [
 ]
 
 export default function InstallPage() {
+  useEffect(() => {
+    aplicarCanonical('/instalar')
+  }, [])
+
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-10 pt-5 md:max-w-5xl md:px-8 md:pt-8">
