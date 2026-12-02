@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { usePublicSession } from '@/hooks/usePublicSession'
 import { HEALTH_BUCKET_META } from '@/lib/healthBucket'
+import { aplicarCanonical } from '@/lib/seoPublico'
 import { useTheme } from '@/hooks/useTheme'
 
 const benefits = [
@@ -151,6 +152,10 @@ export default function LandingPage() {
   const [menu, setMenu] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [activePilot, setActivePilot] = useState<'panaderia' | 'quimica'>('panaderia')
+
+  useEffect(() => {
+    aplicarCanonical('/')
+  }, [])
 
   useEffect(() => {
     if (session === 'signed-in') {

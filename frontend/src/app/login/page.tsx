@@ -8,6 +8,7 @@ import { isClerkConfigured } from '@/lib/clerkConfig'
 import { isStandaloneMode } from '@/lib/displayMode'
 import { clearStoredReturnUrl, resolveReturnUrl } from '@/lib/returnUrl'
 import { clearSessionCaches } from '@/lib/serviceWorkerCache'
+import { aplicarCanonical } from '@/lib/seoPublico'
 import { useTheme } from '@/hooks/useTheme'
 
 export default function LoginPage() {
@@ -42,6 +43,10 @@ export default function LoginPage() {
     document.cookie = 'margenx_session=active; path=/; SameSite=Lax'
     localStorage.setItem('margenx_last_active', String(Date.now()))
   }
+
+  useEffect(() => {
+    aplicarCanonical('/login')
+  }, [])
 
   useEffect(() => {
     if (!isLoaded) return

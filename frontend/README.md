@@ -237,6 +237,26 @@ npx --yes @lhci/cli@0.16.1 autorun   # el reporte queda en lhci-report/ (ignorad
 - Con la clave de la instancia de desarrollo de Clerk, Best Practices queda en 77: Clerk deja una cookie de terceros (`_cfuvid`, de `accounts.dev`). En producción Clerk usa `clerk.margenx.tech`, de primera parte, y ese punto no se pierde. Resultados y desvíos: `docs/qa/reporte-calidad-sprint7.md` §3.
 - Las páginas con sesión no entran en LHCI (necesitan Clerk y la API). Se miden a mano con Chrome (DevTools → **Lighthouse** → *Mobile*), con la sesión iniciada, o con el procedimiento del reporte de calidad.
 
+## Buscadores (SEO)
+
+Lo que ven Google y las vistas previas al compartir un enlace (#515):
+
+- **`public/sitemap.xml`:** lista las páginas de contenido, `/`, `/instalar` y `/privacidad` (`RUTAS_INDEXABLES` en `src/lib/seoPublico.ts`). `/login` no entra: es la pantalla de ingreso. Una página pública nueva se agrega en los dos lugares.
+- **`public/robots.txt`:** permite todo y declara `Sitemap: https://margenx.tech/sitemap.xml`. En `dev.margenx.tech` el Nginx de la VPS agrega `X-Robots-Tag: noindex` (`infra/vps/README.md`), así que staging no compite con producción.
+- **`nginx.conf`:** `location = /sitemap.xml` lo sirve como `application/xml` y, si el archivo no está, responde 404 en vez de caer en el `index.html` de la SPA.
+- **`index.html`:** título y descripción con voseo (el título nombra "Margen X" una vez), `canonical` a la portada, Open Graph y Twitter con `public/og-margenx.png` (1200 × 630) y JSON-LD con `WebSite` y `Organization`, los dos con `"alternateName": ["Margen X", "Margen-X"]`. Google toma el nombre del sitio y sus variantes de `WebSite`.
+- **No se usa `SoftwareApplication`:** para Google exige `offers` (precio) y `aggregateRating` o `review`. MargenX no publica un precio y no tiene calificaciones, así que la Prueba de resultados enriquecidos lo marcaría con errores.
+- **Canonical por página:** `index.html` es el mismo shell para todas las rutas y trae el canonical de la portada. La portada, `/login`, `/instalar` y `/privacidad` lo corrigen al montar con `aplicarCanonical()`; sin eso, Google trataría `/instalar` y `/privacidad` como duplicados de `/`.
+- **Sin prerenderizado:** el HTML inicial sigue siendo `<div id="root"></div>` y Google indexa la portada después de ejecutar el JavaScript.
+
+`src/__tests__/seo-indexacion.test.ts` valida el sitemap (XML válido y las mismas rutas que `RUTAS_INDEXABLES`), la línea de `robots.txt`, la regla de `nginx.conf`, las etiquetas de `index.html`, el JSON-LD y la medida de la imagen. `src/lib/__tests__/seoPublico.test.ts` valida el canonical de cada página.
+
+Para verificarlo en el entorno desplegado:
+
+1. `curl -I https://margenx.tech/sitemap.xml` debe responder `200` y `Content-Type: application/xml`, no `text/html`.
+2. [Prueba de resultados enriquecidos](https://search.google.com/test/rich-results) sobre `https://margenx.tech/`: `Organization` sin errores. `WebSite` no figura porque no es un resultado enriquecido; el JSON-LD completo se revisa en el [validador de Schema.org](https://validator.schema.org/).
+3. En Google Search Console, con el dominio verificado: enviar `https://margenx.tech/sitemap.xml` y pedir la indexación de `/`.
+
 ## Instalabilidad PWA
 
 La aplicación está configurada como una Progressive Web App (PWA) instalable mediante `manifest.webmanifest`, íconos adaptativos (maskable) y meta-etiquetas optimizadas para Android e iOS Safari.
@@ -293,5 +313,18 @@ convert logo-icon.png -trim +repage -filter Lanczos -resize x300 -background whi
 convert logo-icon.png -trim +repage -filter Lanczos -resize x140 -background white -gravity center -extent 180x180 -alpha remove -alpha off -strip PNG24:apple-touch-icon.png
 convert logo-icon.png -trim +repage -background none -gravity center -extent 194x194 -define icon:auto-resize=48,32,16 favicon.ico
 ```
+
+La imagen para compartir (`og-margenx.png`, 1200 × 630) pone el isotipo sobre una tarjeta blanca, porque sobre el fondo índigo no se distingue:
+
+```bash
+convert -size 1200x630 xc:'#4338ca' \
+  -fill white -draw "roundrectangle 96,175 376,455 48,48" \
+  \( logo-icon.png -trim +repage -filter Lanczos -resize 210x210 \) -gravity northwest -geometry +131+210 -composite \
+  -fill white -font DejaVu-Sans-Bold -pointsize 104 -annotate +440+190 'MargenX' \
+  -fill '#e0e7ff' -font DejaVu-Sans -pointsize 40 -annotate +440+330 'Control de márgenes en tiempo' -annotate +440+380 'real para comercios' \
+  -strip PNG24:og-margenx.png
+```
+
+Nginx la sirve con la caché de un año de las imágenes. Si se regenera, conviene cambiarle el nombre (y actualizar `index.html`) para que los navegadores no muestren la anterior.
 
 En el maskable, el isotipo ocupa 300 px de alto para quedar dentro del círculo de zona segura (radio del 40 %). El de 512 px se amplía desde 230 px: si el equipo consigue el isotipo en vector o en mayor resolución, conviene regenerarlos desde ese archivo.
