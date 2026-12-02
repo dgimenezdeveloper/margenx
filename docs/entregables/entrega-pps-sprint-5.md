@@ -327,3 +327,7 @@ Capturas tomadas en un Android real sobre `dev.margenx.tech` (`#255`). El manual
 * **Federico Paal** — Lead Frontend
 * **Mauricio Barreras** — Lead Backend y arquitectura de datos
 * **Leandro Herrera** — QA y enlace con comercios piloto
+
+---
+
+> **Documento histórico.** Es el entregable académico presentado al cierre del Sprint 5 (`v0.6.0`, 07/11/2026) y se conserva tal como se entregó. La versión final vigente del sistema (`v1.0.0`) y su documentación técnica actualizada se encuentran en `docs/entregables/documentacion-tecnica-v1.0.0.md`, `docs/api.md`, `docs/Arquitectura-Software-(SAD).md` y `docs/especificacion-funcional.md`.

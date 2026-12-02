@@ -480,7 +480,7 @@ MargenX calcula el margen **teórico** de cada producto (precio contra costo de 
 - **Historial de ventas:** suma el filtro **Del turno** cuando hay un turno abierto.
 - **Colaborador:** ve los montos de venta y el arqueo de su turno; el arqueo no tiene costos ni márgenes.
 - **Varios vendedores:** todos los usuarios de la cuenta venden en el único turno abierto, y el arqueo es del turno (la caja), no de cada vendedor. Para un arqueo por persona, cada una abre y cierra su propio turno, uno después del otro.
-- **Planificado para la v1.1:** movimientos de caja (gastos y retiros con su motivo, que entran en lo esperado) y el fondo del turno siguiente precargado con lo que quedó. Hasta entonces, un gasto pagado con la caja aparece como faltante en el arqueo.
+- **Alcance futuro (`v1.1`):** movimientos de caja (gastos y retiros con su motivo, que entran en lo esperado) y fondo del turno siguiente precargado con lo que quedó. Hasta entonces, un gasto pagado con la caja aparece como faltante en el arqueo.
 - **Fase 2:** el mail con el resumen del cierre al dueño (n8n), y el arqueo por cajero o varias cajas abiertas a la vez si los comercios piloto lo piden.
 
 ### Ganancia real · *Disponible*

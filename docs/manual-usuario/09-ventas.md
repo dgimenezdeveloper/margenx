@@ -16,7 +16,7 @@ Para cobrar tiene que haber un **turno de caja abierto** en el comercio. Lo abre
 
 Con el turno abierto, arriba de **Ventas** ves quién lo abrió, desde cuándo, cuántas ventas lleva y cuánto se vendió. Hay un solo turno abierto por comercio: si otra persona ya lo abrió, la app lo avisa y te muestra ese turno. Si entrás a **Nueva venta** sin un turno abierto, la app lo avisa y ofrece **Abrir el turno**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-turno.webp | Ventas a 360 px con el turno abierto: quién lo abrió, las ventas, Cerrar turno y Ver turnos] -->
+![Ventas en el celular con el turno abierto: desde cuándo y quién lo abrió, las ventas del turno, los botones Cerrar turno y Ver turnos, y Nueva venta](capturas/09-ventas-turno.webp)
 
 ## Cobrar una venta
 
@@ -30,7 +30,7 @@ En **Ventas → Nueva venta** (`/ventas/nueva`):
 
 Solo aparecen los productos que se pueden vender: los que tienen receta y precio de venta. Un producto en **borrador** (sin receta) o con precio en $0 no se ofrece.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-nueva.webp | Nueva venta a 360 px: búsqueda, grilla con + y −, y la barra de cobro con el total, el medio de pago y Cobrar] -->
+![Nueva venta en el celular: la búsqueda, la grilla de productos con los botones menos y más, y la barra de cobro con el total de $20.200,00, el medio de pago y el botón Cobrar](capturas/09-ventas-nueva.webp)
 
 ## El ticket
 
@@ -41,7 +41,7 @@ El ticket muestra el nombre del comercio, el número (por ejemplo, **N.º 000008
 - **Compartir por WhatsApp:** abre WhatsApp con el texto del ticket listo para mandarle al cliente.
 - **Nueva venta:** vuelve a la pantalla de cobro.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-ticket.webp | Ticket a 360 px con la leyenda no fiscal y los botones Imprimir, Descargar PDF y Compartir por WhatsApp] -->
+![Ticket N.º 000656 en el celular: tres productos, el total de $45.822,00 en efectivo, la leyenda "Comprobante no válido como factura" y los botones Imprimir, Descargar PDF y Compartir por WhatsApp](capturas/09-ventas-ticket.webp)
 
 ## Historial y anulación
 
@@ -80,7 +80,7 @@ Por ejemplo: si abriste con **$10.000**, vendiste **$25.000** en efectivo y al c
 - **Varios vendedores, una caja.** Si en un turno venden varias personas, todas cobran en el mismo turno y el arqueo es de la caja entera, no de cada una. Para tener un arqueo por persona, que cada una abra y cierre su propio turno, uno después del otro.
 - **Gastos pagados con la caja.** Si sacás plata de la caja durante el turno (por ejemplo, para pagarle al proveedor), por ahora no hay dónde anotarlo y va a aparecer como **Falta** en el arqueo. Anotá el gasto aparte. Registrar gastos y retiros está planificado para la v1.1.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-cierre.webp | Cierre de caja a 360 px con lo esperado y lo contado por medio de pago, y la diferencia "Falta −$500,00" resaltada] -->
+![Arqueo de caja en el celular: el efectivo esperado ($10.000 iniciales más $34.786 de ventas) igual a lo contado, la transferencia en $0, y la diferencia "Justo $0,00" con el botón Cerrar turno](capturas/09-ventas-cierre.webp)
 
 ### El resumen del cierre
 
@@ -104,7 +104,7 @@ La **ganancia real** es lo que vendiste menos lo que te costó cada producto el 
 
 Por ejemplo: si en la semana vendiste **$100.000** y esos productos te costaron **$62.000**, la ganancia real es **$38.000** y el margen, **38,0 %**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 09-ventas-ganancia.webp | Pantalla Ganancia real a 360 px con la semana, la comparación y los productos más vendidos] -->
+![Ganancia real de la semana en el celular: ventas, costo, ganancia real y margen, la comparación con la semana anterior, los productos más vendidos y los que más ganancia dejan](capturas/09-ventas-ganancia.webp)
 
 ## Qué ve cada rol
 

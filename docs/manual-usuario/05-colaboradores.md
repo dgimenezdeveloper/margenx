@@ -33,7 +33,7 @@ Si algo no sale, el mensaje aparece debajo del campo:
 | Ese correo ya usa MargenX con otra cuenta. Pedile a la persona que use otro correo. | La persona ya tiene acceso en otro comercio: con ese correo no puede sumarse al tuyo. |
 | No pudimos comunicarnos con el servicio de cuentas… | Falló el servicio de cuentas. No se creó la invitación: probá de nuevo en unos minutos. |
 
-<!-- [CAPTURA 360PX SUGERIDA: 05-colaboradores-invitar.webp | Sección Colaboradores en Perfil con el campo de correo, una invitación pendiente y un colaborador activo] -->
+![Sección Colaboradores en Perfil: el campo de correo, el aviso "Ya hay una invitación pendiente para ese correo. Revocala desde la lista para mandar otra.", una invitación pendiente con Copiar enlace y Revocar, y un colaborador activo con Dar de baja. El correo de la invitación está tapado](capturas/05-colaboradores-invitar.webp)
 
 ## Revocar una invitación
 
