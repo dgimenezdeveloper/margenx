@@ -1,0 +1,12 @@
+# Vigilante del disparador IMAP de la ingesta (#519). Lo dispara n8n-imap-watchdog.timer.
+# Instalación: infra/vps/README.md, "Vigilante del disparador IMAP de n8n".
+[Unit]
+Description=MargenX: reactiva la ingesta de n8n si el disparador IMAP se cuelga
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/margenx-infra/scripts/n8n-imap-watchdog.sh
+# Crea /var/lib/margenx para guardar la hora de la última recuperación.
+StateDirectory=margenx
