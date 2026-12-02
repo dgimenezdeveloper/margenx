@@ -4,6 +4,9 @@ Todos los cambios notables de este proyecto serán documentados en este archivo 
 
 ## [Unreleased]
 
+### Fixed
+- **Frontend:** El Panel ya no salta al cargar (RNF-01). Lighthouse en producción medía CLS 0,173 en el Panel y casi todo (0,172) venía de "Distribución de salud financiera": el esqueleto medía 210 px y el gráfico, 402 px a 360 px. Al llegar las métricas el bloque crecía y empujaba el catálogo. El esqueleto ahora repite la estructura del gráfico con las mismas clases (título, descripción, columnas con su nombre y su rango, barras y pie) y mide lo mismo que el gráfico cargado a 360, 412, 768 y 1280 px. Solo a menos de 412 px y sin borradores el pie del gráfico ocupa dos líneas y queda 16,5 px más alto. El catálogo monitoreado no necesita el mismo cambio: es lo último del Panel y, en el celular, cuando crece no desplaza nada. Pruebas de Vitest que comparan las clases de alto de los dos estados (#514).
+
 ### Documentación
 - **Docs:** Documentación técnica final de la v1.0.0 (`docs/entregables/documentacion-tecnica-v1.0.0.md`): requerimientos implementados, alcance de la cursada frente a la Fase 2, cómo levantar el proyecto, variables de entorno, endpoints y Swagger, modelo de datos (12 modelos, 18 migraciones), arquitectura con n8n y Gotenberg, y calidad con las mediciones de rendimiento (RNF-01) en caliente, en frío y con Lighthouse en producción del 01/12/2026 (#401).
 - **Docs:** README, SAD 3.3, especificación funcional, runbook de backup e índice de históricos al día con la v1.0.0 (tag `v1.0.0`, commit `317a364`); el reporte de la Entrega 5 queda marcado como documento histórico (#401).
