@@ -103,6 +103,66 @@ DATABASE_URL='postgresql://<DB_USER>:<DB_PASSWORD>@<VPS_HOST>:<DB_PORT>/margenx_
 
 * **Autenticación:** cada miembro del equipo recibe un enlace de invitación generado por el Administrador (DevOps) para crear su propio usuario y contraseña dentro de n8n.
 * **Seguridad:** en ningún momento se requiere acceso SSH ni credenciales del sistema operativo del servidor para gestionar flujos o credenciales en n8n.
+* **Versión fija:** el compose usa `docker.n8n.io/n8nio/n8n:2.36.8`. Para actualizar n8n se cambia la etiqueta en `docker-compose.prod.yml` en un PR, se prueba la ingesta en staging y recién después se copia a la VPS. Con la etiqueta `latest`, cualquier `docker compose pull` cambiaba la versión sin querer.
+* **DNS propio:** el servicio `n8n` resuelve con `1.1.1.1` y `8.8.8.8`. Los cortes del resolver de la VPS (`getaddrinfo EAI_AGAIN imap.gmail.com`) eran el origen de los cuelgues del disparador IMAP.
+* **`N8N_PROXY_HOPS=1`:** n8n está detrás del Nginx del host. Sin esa variable, el log se llenaba de `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` y tapaba los errores reales.
+
+### Vigilante del disparador IMAP de n8n
+
+**Problema.** Con n8n 2.36.8, después de un corte de red el disparador `Correo Entrante (IMAP)` del workflow de ingesta queda activo pero sin leer correos. La reconexión forzada cada 5 minutos falla al cerrar la casilla y el log repite `Error: No mailbox is currently selected`. Las listas quedan sin procesar hasta que alguien reactiva el workflow.
+
+**Qué hace.** `scripts/n8n-imap-watchdog.sh` corre cada 2 minutos con `systemd/n8n-imap-watchdog.timer`:
+
+1. Cuenta `No mailbox is currently selected` en el log de n8n de los últimos 10 minutos, o desde la última recuperación si fue más reciente (las líneas viejas no cuentan dos veces).
+2. Con 2 o más, desactiva y vuelve a activar **solo** el workflow de ingesta con la API pública de n8n. Una línea suelta no alcanza: aparece una vez cada vez que n8n se apaga.
+3. Si la API no responde 200, reinicia el contenedor de n8n como último recurso.
+4. Avisa por Discord en los dos casos y espera al menos 10 minutos entre dos recuperaciones.
+
+No toca los workflows de otros proyectos que comparten la instancia. La prueba es `scripts/n8n-imap-watchdog.test.sh`, con `docker` y `curl` simulados; corre en el job `n8n Nodes Tests` del CI.
+
+**Instalación** (una vez; en la VPS como root, salvo el paso 1):
+
+1. **Copiar los archivos**, desde la notebook y en la rama ya fusionada en `develop`:
+   ```bash
+   scp infra/vps/docker-compose.prod.yml vps-donweb:/tmp/docker-compose.yml
+   scp infra/vps/scripts/n8n-imap-watchdog.sh infra/vps/systemd/n8n-imap-watchdog.service infra/vps/systemd/n8n-imap-watchdog.timer vps-donweb:/tmp/
+   ```
+2. **Clave de la API de n8n:** en `https://n8n.margenx.tech` → **Settings** → **n8n API** → **Create an API key** (nombre `vigilante-imap`). El ID del workflow de ingesta está en la URL del editor (`/workflow/<ID>`).
+3. **Configuración**, sin que la clave quede en pantalla ni en el historial:
+   ```bash
+   install -d -m 700 /etc/margenx
+   read -rs -p "Clave de la API de n8n: " K; echo
+   read -r -p "ID del workflow de ingesta: " W
+   D=$(grep -oP '^DISCORD_WEBHOOK_URL=\K.*' /opt/margenx-infra/.env)
+   printf 'N8N_API_KEY=%s\nN8N_INGESTA_WORKFLOW_ID=%s\nDISCORD_WEBHOOK_URL=%s\n' "$K" "$W" "$D" > /etc/margenx/n8n-watchdog.env
+   chmod 600 /etc/margenx/n8n-watchdog.env; unset K W D
+   ```
+   Plantilla con todas las variables: `systemd/n8n-imap-watchdog.env.example`.
+4. **Compose y n8n** (los flujos se cortan unos segundos):
+   ```bash
+   cd /opt/margenx-infra && cp -p docker-compose.yml "/root/docker-compose.bak-$(date +%Y%m%d-%H%M%S)"
+   install -m 644 /tmp/docker-compose.yml docker-compose.yml
+   docker compose up -d --no-deps n8n
+   ```
+5. **Vigilante:**
+   ```bash
+   install -D -m 750 /tmp/n8n-imap-watchdog.sh /opt/margenx-infra/scripts/n8n-imap-watchdog.sh
+   install -m 644 /tmp/n8n-imap-watchdog.service /tmp/n8n-imap-watchdog.timer /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now n8n-imap-watchdog.timer
+   ```
+
+**Verificación:**
+
+```bash
+systemctl list-timers n8n-imap-watchdog.timer      # próxima corrida en menos de 2 minutos
+systemctl start n8n-imap-watchdog.service && systemctl status n8n-imap-watchdog.service --no-pager | tail -3   # status=0/SUCCESS
+journalctl -u n8n-imap-watchdog.service --since today --no-pager | grep n8n-imap-watchdog   # vacío si no hubo cuelgues
+docker exec margenx_n8n_prod getent hosts imap.gmail.com   # resuelve con el DNS propio
+```
+
+Después, una lista de prueba a `precios-dev-demo-margenx@margenx.tech` tiene que procesarse en 1 o 2 minutos.
+
+**Cómo revertirlo:** `systemctl disable --now n8n-imap-watchdog.timer` y, para el compose, volver al respaldo de `/root/docker-compose.bak-*` y correr `docker compose up -d --no-deps n8n`.
 
 ---
 

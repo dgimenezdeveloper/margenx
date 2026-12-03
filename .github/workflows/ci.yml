@@ -203,6 +203,10 @@ jobs:
       - name: Probar el script de sincronización del DevContainer
         run: bash .devcontainer/scripts/sync-dev-env.test.sh
 
+      # Vigilante del disparador IMAP de n8n (infra/vps): docker y curl simulados, más las reglas del compose.
+      - name: Probar el vigilante del disparador IMAP de n8n
+        run: bash infra/vps/scripts/n8n-imap-watchdog.test.sh
+
   # npm audit sobre dependencias de producción. Falla con cualquier advisory
   # alto o crítico que no esté en .github/audit-allowlist.json.
   dependency-audit:
