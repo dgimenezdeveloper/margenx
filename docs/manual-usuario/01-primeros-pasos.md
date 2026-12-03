@@ -2,7 +2,7 @@
 
 Bienvenido a MargenX. Esta guía te ayudará a dar tus primeros pasos en la plataforma para tomar el control de la rentabilidad de tu negocio en tiempo real.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-landing-mobile.webp | Vista inicial de la aplicación en pantalla móvil de 360px destacando los accesos principales] -->
+![Portada de MargenX en el celular, en Safari, con "Control de costos en tiempo real" y los botones "Ingresar al sistema" y "Ver innovaciones"](capturas/01-landing-mobile.webp)
 
 ## Tres formas de cargar tus insumos
 
@@ -19,7 +19,7 @@ Recomendado para comercios con pocos insumos o para dar de alta materias primas 
 5. Ingresá el costo unitario de compra actual en pesos argentinos (ej. `736,25`).
 6. Tocá **Crear insumo**.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-modal-nuevo-insumo.webp | Bottom sheet de alta manual de insumo con campos Nombre, Unidad y Costo Unitario] -->
+![Alta de un insumo en el celular: el nombre, la unidad de medida (kg, litro o unidad), el costo unitario y los botones Cancelar y Crear insumo](capturas/01-modal-nuevo-insumo.webp)
 
 ### 2. Desde una planilla (Carga Masiva de Despensa)
 
@@ -40,7 +40,7 @@ Recomendado para arrancar rápidamente si ya tenés tu lista de precios en Excel
    - **Con error:** filas que presentan problemas de formato (ej. unidades inexistentes o costos no numéricos), indicando el número exacto de fila para que puedas corregirlas.
 6. Tocá **Importar insumos**. Al terminar, un aviso confirma el resultado, por ejemplo *"Se cargaron 12 insumos. 2 repetidos y 1 con error."*, y la lista se actualiza.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-carga-masiva-preview.webp | Modal de carga masiva en móvil mostrando las pestañas Válidas, Repetidas y Con error con sus contadores] -->
+![Carga desde planilla en el celular, en el paso Revisión: el archivo lista-insumos.csv con 4 filas, los contadores 2 Válidas, 1 Repetida y 1 Con error, las dos filas válidas con su costo y el botón Importar 2 insumos](capturas/01-carga-masiva-preview.webp)
 
 Si guardás la planilla como CSV, conviene que esté separada por punto y coma (`;`), que es lo que hace Excel en español. Si está separada por comas y el costo lleva coma decimal sin comillas, la fila se marca con error para no cargar un costo equivocado.
 
@@ -70,7 +70,7 @@ Si necesitás corregir un error tipográfico en el nombre, rectificar la unidad 
 
    Después de guardar, la ficha sigue mostrando todos los proveedores del insumo, sin recargar la página.
 
-<!-- [CAPTURA 360PX SUGERIDA: 01-modal-edicion-insumo.webp | Ficha de insumo en edición con nombre, unidad, costo es-AR y bloque Se usa en] -->
+![Edición de "Manteca (demo)" en el celular: el nombre, la unidad kg bloqueada porque el insumo ya está en recetas, el costo $ 9.500, la presentación predeterminada de 2 kg a $19.000 y "Se usa en: 3 productos"](capturas/01-modal-edicion-insumo.webp)
 
 ---
 

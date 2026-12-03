@@ -1,0 +1,11 @@
+# Corre el vigilante del disparador IMAP cada 2 minutos (#519).
+[Unit]
+Description=MargenX: vigilante del disparador IMAP de n8n cada 2 minutos
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

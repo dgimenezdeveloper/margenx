@@ -10,7 +10,7 @@ Otros documentos históricos siguen en su carpeta original porque otros document
 
 - `docs/propuesta-proyecto.md` (histórico parcial: sus RF/RNF de §7 y §8 siguen vigentes salvo donde los reemplaza la especificación funcional).
 - `docs/plan-entregas-po-cliente.md`.
-- `docs/entregables/entrega-pps-sprint-1.md` a `entrega-pps-sprint-4.md` y `docs/entregables/acta-equipo-entrega1.md`.
 - `docs/qa/reporte-precision-sprint2.md`.
+- `docs/entregables/entrega-pps-sprint-1.md` a `entrega-pps-sprint-5.md` y `docs/entregables/acta-equipo-entrega1.md`.
 
 Las actas de `docs/retrospectivas/` son registros por naturaleza y mandan para fechas y cronograma; cuando tienen una imprecisión, llevan una aclaración al pie en vez de corregirse.

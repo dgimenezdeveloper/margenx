@@ -93,8 +93,8 @@ Si la base de datos de producción sufre corrupción, borrado accidental o falla
 
 ---
 
-## 5. Riesgos Identificados y Deuda Técnica (Sprint 6)
+## 5. Riesgos Identificados y Mejoras de Continuidad (Fase 2)
 
 - **Copia Externa Fuera de la VPS (Offsite Backup):** Actualmente los dumps residen en el mismo disco SSD que el sistema operativo y las bases de datos. Si el servidor físico sufriese una destrucción total, los backups locales se perderían.
 - **Uso de disco en VPS:** El volumen se encuentra al 77% de ocupación. La política de retención (7 diarios + 4 semanales) acota el espacio a menos de 50 MB adicionales, pero exige monitoreo.
-- **Mitigación para Sprint 6:** Automatizar el despacho cifrado de la copia semanal hacia almacenamiento S3 (Cloudflare R2 / AWS S3) a costo $0.
+- **Mitigación prevista para la Fase 2:** Automatizar el despacho cifrado de la copia semanal hacia almacenamiento S3 (Cloudflare R2 / AWS S3) a costo $0.

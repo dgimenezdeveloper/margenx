@@ -4,6 +4,20 @@ Todos los cambios notables de este proyecto serán documentados en este archivo 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-03 (Panel sin saltos al cargar, buscadores, ingesta por correo que se recupera sola y entregables finales)
+
+### Added
+- **Frontend / SEO:** El sitio se puede indexar completo y Google puede encontrar MargenX buscando "Margen X". `public/sitemap.xml` con `/`, `/instalar` y `/privacidad`, declarado en `robots.txt` y servido por `nginx.conf` como `application/xml` (antes caía en el `index.html` de la SPA). `index.html` suma `canonical`, Open Graph y Twitter con una imagen de 1200 × 630, y JSON-LD con `WebSite` y `Organization` y los nombres alternativos "Margen X" y "Margen-X"; el título y la descripción pasan a voseo y el título nombra "Margen X". Cada página pública corrige el canonical del shell al montar, para que `/instalar` y `/privacidad` no queden como duplicados de la portada. No se usa `SoftwareApplication` porque Google lo marca con errores sin precio ni calificaciones. Pruebas de Vitest y sección "Buscadores (SEO)" en `frontend/README.md` (#515).
+
+### Fixed
+- **DevOps / n8n:** La ingesta de listas por correo se recupera sola cuando el disparador IMAP se cuelga después de un corte de red. Con n8n 2.36.8 el workflow quedaba activo pero sin leer correos (el log repetía `No mailbox is currently selected`) hasta reiniciar n8n a mano; pasó dos veces el 01 y el 02/12. Un vigilante en la VPS (`infra/vps/scripts/n8n-imap-watchdog.sh`, con timer de systemd cada 2 minutos) desactiva y vuelve a activar solo ese workflow con la API de n8n, reinicia el contenedor si la API falla y avisa por Discord. En el compose de producción, n8n queda con la imagen fija `2.36.8`, DNS propio (`1.1.1.1` y `8.8.8.8`) y `N8N_PROXY_HOPS=1`. Prueba del vigilante en el job `n8n Nodes Tests`; instalación en `infra/vps/README.md` y el defecto en `infra/n8n/README.md` (#519).
+- **Frontend:** El Panel ya no salta al cargar (RNF-01). Lighthouse en producción medía CLS 0,173 en el Panel y casi todo (0,172) venía de "Distribución de salud financiera": el esqueleto medía 210 px y el gráfico, 402 px a 360 px. Al llegar las métricas el bloque crecía y empujaba el catálogo. El esqueleto ahora repite la estructura del gráfico con las mismas clases (título, descripción, columnas con su nombre y su rango, barras y pie) y mide lo mismo que el gráfico cargado a 360, 412, 768 y 1280 px. Solo a menos de 412 px y sin borradores el pie del gráfico ocupa dos líneas y queda 16,5 px más alto. El catálogo monitoreado no necesita el mismo cambio: es lo último del Panel y, en el celular, cuando crece no desplaza nada. Pruebas de Vitest que comparan las clases de alto de los dos estados (#514).
+
+### Documentación
+- **Docs:** Documentación técnica final de la v1.0.0 (`docs/entregables/documentacion-tecnica-v1.0.0.md`): requerimientos implementados, alcance de la cursada frente a la Fase 2, cómo levantar el proyecto, variables de entorno, endpoints y Swagger, modelo de datos (12 modelos, 18 migraciones), arquitectura con n8n y Gotenberg, y calidad con las mediciones de rendimiento (RNF-01) en caliente, en frío y con Lighthouse en producción del 01/12/2026 (#401).
+- **Docs:** README, SAD 3.3, especificación funcional, runbook de backup e índice de históricos al día con la v1.0.0 (tag `v1.0.0`, commit `317a364`); el reporte de la Entrega 5 queda marcado como documento histórico (#401).
+- **Docs:** Manual de usuario con capturas reales a 360 px en todos los capítulos: las tomadas por QA en Android e iPhone durante la regresión y las de la cuenta Demo de producción (alta de insumo, carga desde planilla, proveedores, alta y baja de proveedor, detalle del proveedor, ficha del colaborador, panel, reporte semanal en PDF, turno, nueva venta y ganancia real). Los correos que no son de la Demo están tapados (#401).
+
 ## [1.0.0] - 2026-11-28 (Sprints 6 y 7: compras, reporte semanal, ventas, invitaciones y cierre de la cursada)
 
 ### Added

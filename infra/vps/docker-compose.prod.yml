@@ -36,7 +36,8 @@ services:
   # n8n Satélite (Orquestador de Alertas y Reportes)
   # ========================================================
   n8n:
-    image: docker.n8n.io/n8nio/n8n
+    # Versión fija: con la etiqueta latest, un `docker compose pull` cambiaba n8n sin querer (#519).
+    image: docker.n8n.io/n8nio/n8n:2.36.8
     container_name: margenx_n8n_prod
     restart: unless-stopped
     environment:
@@ -45,6 +46,8 @@ services:
       - N8N_PROTOCOL=${N8N_PROTOCOL}
       - WEBHOOK_URL=${WEBHOOK_URL}
       - NODE_OPTIONS=--max-old-space-size=768
+      # n8n está detrás del Nginx del host: sin esto llena el log con ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
+      - N8N_PROXY_HOPS=1
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - INTERNAL_WEBHOOK_SECRET=${INTERNAL_WEBHOOK_SECRET}
       - MARGENX_API_URL=${MARGENX_API_URL}
@@ -59,6 +62,10 @@ services:
       - GENERIC_TIMEZONE=${GENERIC_TIMEZONE}
     volumes:
       - ./data/n8n:/home/node/.n8n
+    # DNS propio: los cortes del resolver de la VPS (EAI_AGAIN imap.gmail.com) colgaban el disparador IMAP (#519).
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     ports:
       - "127.0.0.1:5678:5678"
     networks:

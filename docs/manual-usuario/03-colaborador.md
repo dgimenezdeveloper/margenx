@@ -38,7 +38,9 @@ El colaborador ve únicamente los productos que se venden: los que tienen receta
 
 Si el colaborador abre una pantalla bloqueada (por ejemplo, desde un enlace guardado o escribiendo `/insumos` en la barra de direcciones), la app lo lleva al catálogo de productos y muestra el aviso **"Esa pantalla es solo para el administrador"** con el texto "Te trajimos al catálogo de productos.". El aviso se cierra solo a los pocos segundos o con la **X** (en el celular, también deslizándolo). Recargar el catálogo no lo vuelve a mostrar. Ninguna pantalla bloqueada llega a mostrarse, ni siquiera por un instante.
 
-<!-- [CAPTURA 360PX SUGERIDA: 03-colaborador-productos.webp | Pantalla /productos navegada por un COLLABORATOR mostrando únicamente nombres y precios de venta al público, sin costos ni porcentajes] -->
+![Catálogo de productos del colaborador con el aviso "Esa pantalla es solo para el administrador. Te trajimos al catálogo de productos."](capturas/03-colaborador-aviso-admin.webp)
+
+![Productos vistos por el colaborador en el celular: cada tarjeta con el nombre, "Atención al público" y el precio de venta, sin costos ni márgenes](capturas/03-colaborador-productos.webp)
 
 ---
 
@@ -49,7 +51,7 @@ Al abrir la ficha de un producto terminado (ej. *Medialunas de manteca*):
 - En la sección **Composición**, visualiza únicamente qué materias primas componen el producto a título informativo (útil para responder consultas sobre alérgenos o composición básica a los clientes), **sin conocer los gramos utilizados, los costos unitarios ni los subtotales de la tanda**.
 - No dispone de botones para agregar insumos, modificar cantidades, simular márgenes ni eliminar la ficha.
 
-<!-- [CAPTURA 360PX SUGERIDA: 03-colaborador-detalle-producto.webp | Ficha técnica vista por un COLLABORATOR con inputs estáticos de precio y receta conceptual sin cantidades numéricas] -->
+![Ficha de los alfajores vista por el colaborador en el celular: el nombre, el precio de venta al público de $5.200,00 y los insumos de la receta, sin cantidades, costos ni margen](capturas/03-colaborador-detalle-producto.webp)
 
 ---
 

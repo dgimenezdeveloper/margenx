@@ -1,8 +1,10 @@
 'use client'
 
+import { useEffect } from 'react'
 import { ArrowLeft, Building2, Database, Mail, ShieldCheck, UserRound, Users } from 'lucide-react'
 
 import { PublicSessionLink } from '@/components/public-session-link'
+import { aplicarCanonical } from '@/lib/seoPublico'
 
 const privacyPoints = [
   {
@@ -32,6 +34,10 @@ const privacyPoints = [
 ] as const
 
 export default function PrivacyPage() {
+  useEffect(() => {
+    aplicarCanonical('/privacidad')
+  }, [])
+
   return (
     <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-10 pt-5 md:max-w-4xl md:px-8 md:pt-8">

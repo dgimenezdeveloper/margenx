@@ -1,8 +1,8 @@
 # Documento de Arquitectura de Software
 
 ## Proyecto: MargenX — Control de Márgenes en Tiempo Real
-**Versión:** 3.2 (Sprint 7: módulo de ventas y control de módulos)
-**Fecha de Actualización:** 22 de Noviembre de 2026
+**Versión:** 3.3 (Release v1.0.0 — Cierre de cursada)
+**Fecha de Actualización:** 1 de Diciembre de 2026
 
 ---
 
@@ -91,7 +91,7 @@ Ante la observación de la cátedra respecto a que las PyMEs argentinas operan c
 
 ### Alcance de la cursada y Fase 2
 
-La entrega final de la cursada es el **05/12/2026** (aviso de la docente del 12/11/2026), con el congelamiento de funcionalidades el **28/11/2026** (§6). El equipo confirmó el 14/11/2026 que Smart Purchasing, el reporte semanal en PDF y la invitación de colaboradores entran en la cursada. Esta es la **tabla única** de alcance: la especificación funcional y los entregables la citan o la copian sin cambios. El estado de cada capacidad (*Disponible*, *Planificado* o *Propuesta*) está en `docs/especificacion-funcional.md` §11. En qué versión de la Fase 2 entra cada capacidad, con sus fechas estimadas, riesgos y milestones, está en la hoja de ruta (`docs/roadmap.md`).
+La entrega final de la cursada es el **05/12/2026** (aviso de la docente del 12/11/2026); el congelamiento de funcionalidades se concretó el **28/11/2026** con la publicación del release `v1.0.0` (commit `317a364dca1dda0ef390fed54b71a4048f59c75f`, §6). El equipo completó dentro de la cursada Smart Purchasing, el reporte semanal en PDF, la invitación de colaboradores, la documentación OpenAPI/Swagger, la auditoría Lighthouse/axe y el módulo opcional de ventas. Esta es la **tabla única** de alcance: la especificación funcional y los entregables la citan o la copian sin cambios. El estado de cada capacidad (*Disponible* o *Propuesta*) está en `docs/especificacion-funcional.md` §11. En qué versión de la Fase 2 entra cada capacidad, con sus fechas estimadas, riesgos y milestones, está en la hoja de ruta (`docs/roadmap.md`).
 
 | Capacidad | Alcance | Fuente |
 | :---- | :---- | :---- |
@@ -605,7 +605,7 @@ Para sostener los 6 contenedores de Staging y Producción dentro de los recursos
   - Backend (prod y dev): 512 MB c/u.
   - Frontend (prod y dev): 128 MB c/u.
   - Techo total del stack: ~3.3 GB, garantizando más de 4.5 GB libres en el servidor.
-  - Gotenberg (reporte semanal en PDF, ADR-009): 512 MB con reserva de 128 MB. Chromium arranca con la primera conversión y se apaga tras 60 s sin uso, así que en reposo ocupa ~25 MB; en la medición local llegó a 257 MB durante la conversión. Con él, el techo sube a ~3.8 GB. La memoria en la VPS se mide con `docker stats` y `monitor-memory.sh` durante una generación antes de activarlo.
+  - Gotenberg (reporte semanal en PDF, ADR-009): 512 MB con reserva de 128 MB (`gotenberg/gotenberg:8.40.0`). Chromium arranca con la primera conversión y se apaga tras 60 s sin uso, así que en reposo ocupa ~25 MB; en la medición previa llegó a 257 MB durante la conversión. Con él, el techo sube a ~3.8 GB, manteniéndose operativo en producción dentro de los 8 GB de la VPS.
 - **Rotación de logs** (`json-file`, `max-size: 10m`, `max-file: 3`) en todos los servicios, para evitar desbordes de disco.
 - **Postgres protegido:** el puerto se vincula a `127.0.0.1:5435:5432` (solo loopback del host), eliminando exposición pública directa a internet.
 - **`DATABASE_URL` por entorno:** cada servicio de backend la toma de su propio archivo de entorno (`.env.prod` / `.env.dev`).
@@ -849,10 +849,10 @@ La distribución del trabajo adopta un enfoque **Contract-First**: en los primer
   * [DOCS] SAD, especificación funcional y plan de entregas alineados en alcance y calendario.
   * [SCRUM] Retrospectiva pendiente del Sprint 5, Sprint Review del 21/11 y acta de cierre del Sprint 6.
 
-#### Sprint 7: Release v1.0.0 y Defensa (21/11 al 04/12)
-* **Hito Cátedra:** Entrega final de la cursada (05/12/2026). Entre el 21/11 y el 05/12 la revisión de la cátedra es en línea.
-* **Congelamiento de funcionalidades:** 28/11/2026. Desde ese día `develop` solo recibe correcciones de defectos de la regresión y documentación.
-* **Entregable:** Release `v1.0.0` en producción, documentación interactiva de la API, regresión completa con matriz de trazabilidad, documentos finales actualizados, video demo comercial de 3 minutos y defensa ensayada.
+#### Sprint 7: Release v1.0.0 y Defensa (21/11 al 04/12) — [Completado — Tag v1.0.0]
+* **Hito Cátedra:** Entrega final de la cursada (05/12/2026).
+* **Congelamiento de funcionalidades:** concretado el 28/11/2026 (tag `v1.0.0`, commit `317a364dca1dda0ef390fed54b71a4048f59c75f`).
+* **Entregable:** Release `v1.0.0` en producción, documentación interactiva de la API (`/api/docs`), regresión completa con matriz de trazabilidad (0 defectos graves, 13/13 colecciones Newman en verde), documentos finales actualizados, video demo comercial y defensa.
 * **Cambio de alcance del 22/11/2026:** entra el módulo de ventas con ticket no fiscal, caja por turnos y ganancia real, detrás del control de módulos (ADR-010). El 27/11 se decidió mostrarlo también en la cuenta Demo de producción, desde la v1.0.0. El monitor de disponibilidad pasa a la Fase 2 (v1.1).
 * **Backend:**
   * [BE] Documentación interactiva de la API con Swagger / OpenAPI en `/api/docs`.
@@ -909,6 +909,9 @@ Para evitar la obsolescencia documental y garantizar que la arquitectura evoluci
   * **ADR-006:** Sesión persistente en la app instalada (PWA standalone), regida solo por la duración configurada en Clerk, y URL de retorno tras el login.
   * **ADR-007:** Modelo RBAC con dos roles fijos (`ADMIN` y `COLLABORATOR`) en lugar de permisos granulares, con sanitización de datos financieros en el backend.
   * **ADR-008:** Alta de colaboradores por invitación de Clerk: el ADMIN invita por mail, la cuenta y el rol viajan en `publicMetadata` y el `User` se crea en el primer inicio de sesión. La creación de cuentas sigue en Concierge MVP.
-* **Contratos de API Vivos (Living Documentation):** La documentación de endpoints se mantiene sincronizada con el código mediante colecciones de Postman versionadas en `backend/tests/postman/` (formato JSON v2.1) y su posterior exportación a especificación OpenAPI / Swagger.
+  * **ADR-009:** Reporte semanal en PDF generado en n8n con Gotenberg (`gotenberg/gotenberg:8.40.0`) y endpoints internos `/api/internal/reports/*` protegidos en Nginx.
+  * **ADR-010:** Módulo de ventas con ticket no fiscal, caja por turnos y ganancia real detrás de un control de módulos por plan y por cuenta (`AccountFeature`), y reenfoque de Compras sugeridas por impacto en el margen.
+  * **ADR-011:** Resolución transaccional del costo manual de un insumo cuando contradice su presentación predeterminada (`update-presentation` o `clear-default`).
+* **Contratos de API Vivos (Living Documentation):** La documentación de endpoints se mantiene sincronizada con el código mediante la especificación OpenAPI 3.1 (`backend/openapi/openapi.yaml`), servida en vivo en `/api/docs` y `/api/docs/openapi.json` con verificación automática contra Express (`backend/src/docs/routeInspector.ts`), además de las 13 colecciones de Postman/Newman versionadas en `backend/tests/postman/`.
 * **Registro de Cambios y Versionado Semántico (CHANGELOG):** Se adopta el estándar Keep a Changelog en el archivo raíz `CHANGELOG.md` junto a versionado semántico (SemVer), etiquetando cada cierre de sprint con tags anotados en Git (ej. `v0.1.0`, `v0.4.0`, `v1.0.0`).
 * **README como Fuente Única de Onboarding:** El archivo `README.md` principal garantiza que cualquier desarrollador levante el stack local completo en menos de 10 minutos utilizando Docker DevContainers, documentando variables de entorno (`.env.example`), diagramas y comandos de test.
