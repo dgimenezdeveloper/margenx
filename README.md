@@ -11,7 +11,7 @@
 >
 > 🌐 **Navegación rápida / Quick Navigation:** [English Documentation](#-english-documentation) | [Documentación en Español](#-documentación-en-español)
 >
-> 🚀 **Versión / Release:** v1.0.0 (28/11/2026) · Producción: <https://margenx.tech> · Staging: <https://dev.margenx.tech> · API: <https://api.margenx.tech/api/docs> · Cambios: [CHANGELOG](CHANGELOG.md)
+> 🚀 **Versión / Release:** v1.0.1 (03/12/2026) · Producción: <https://margenx.tech> · Staging: <https://dev.margenx.tech> · API: <https://api.margenx.tech/api/docs> · Cambios: [CHANGELOG](CHANGELOG.md)
 
 ---
 
