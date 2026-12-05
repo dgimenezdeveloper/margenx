@@ -4,6 +4,9 @@ Todos los cambios notables de este proyecto serán documentados en este archivo 
 
 ## [Unreleased]
 
+### Documentación
+- **Docs:** Acta de cierre del Sprint 7 y retrospectiva final (`docs/retrospectivas/acta-cierre-sprint-7.md`): incremento de la `v1.0.0` y la `v1.0.1`, métricas (44 de 45 issues y 115 de 120 SP al 04/12), hitos por integrante para la defensa individual, Sprint Review del 05/12, registro de horas acumulado (942 h) y checklist de la entrega final. Balance de impacto en los comercios piloto (`docs/qa/balance-impacto-comercios-piloto.md`), con cada cifra con su fuente y lo que no tiene dato (#402).
+
 ## [1.0.1] - 2026-12-03 (Panel sin saltos al cargar, buscadores, ingesta por correo que se recupera sola y entregables finales)
 
 ### Added
