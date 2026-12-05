@@ -130,13 +130,13 @@ Verificado el 05/12/2026 a las 20:13 (hora de Argentina).
 - [x] **URL viva:** `https://margenx.tech` y `https://dev.margenx.tech` responden HTTP 200; `https://api.margenx.tech/api/health` responde `status: ok` en `production`.
 - [x] **Repositorio accesible:** `https://github.com/dgimenezdeveloper/margenx`, público, con `main` en `v1.0.1`.
 - [x] **README que funciona:** versión `v1.0.1`, enlaces a producción, staging, la API y el CHANGELOG, e instalación local.
-- [ ] **Datos de prueba cargados:** volver a sembrar la cuenta Demo de producción y de staging después de la defensa (`infra/scripts/seed-remoto.sh`, `docs/runbook-operacion.md`).
-- [ ] **Tablero cerrado:** 44 de 45 issues del Sprint 7 en `Done`; `#402` pasa a `Done` al mergear el PR de esta acta. Lo que sigue abierto es de la Fase 2 (§8).
-- [x] **Video demo de 3 a 5 minutos sobre el producto desplegado:** 3:04, grabado sobre `margenx.tech`, con subtítulos.
+- [x] **Datos de prueba cargados:** la cuenta Demo de producción y la de staging se volvieron a sembrar después de la defensa del 05/12 (`infra/scripts/seed-remoto.sh`, `docs/runbook-operacion.md`).
+- [x] **Tablero cerrado:** 45 de 45 issues del Sprint 7 en `Done`; `#402` se cierra con el PR de esta acta. Lo que sigue abierto es de la Fase 2 (§8).
+- [x] **Video demo de 3 a 5 minutos sobre el producto desplegado:** 3:04, grabado sobre `margenx.tech`, con subtítulos. Publicado en Drive junto con el video comercial de 55 s; los enlaces están en la entrega del campus.
 - [x] **Documentación técnica y manual de usuario:** `docs/entregables/documentacion-tecnica-v1.0.0.md` y `docs/manual-usuario/`.
 - [x] **Presentación final:** la de la defensa del 05/12.
 - [x] **Registro de horas por integrante:** §6.
-- [ ] **Entrega en el campus en un solo lugar,** con el archivo `MargenX_EntregaFinal.pdf` (nombre del proyecto, guion bajo, entrega; sin mayúsculas sostenidas, guiones largos, acentos ni espacios), como pidió la docente en las Entregas 3, 4 y 5.
+- [x] **Entrega en el campus en un solo lugar,** con el archivo `MargenX_EntregaFinal.pdf` (nombre del proyecto, guion bajo, entrega; sin mayúsculas sostenidas, guiones largos, acentos ni espacios), como pidió la docente en las Entregas 3, 4 y 5.
 
 ## 8. Lo que pasa a la Fase 2
 
